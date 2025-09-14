@@ -1,0 +1,22 @@
+---
+alwaysApply: true
+---
+This project uses the following tooling:
+
+## General
+
+- asdf
+  - asdf is a tool version manager
+  - loaded and setup properly in the environment. Tool versions managed in .tool-versions
+  - https://asdf-vm.com/manage/commands.html
+- bun
+  - Bun is an all-in-one toolkit for JavaScript and TypeScript apps
+  - https://bun.com/docs/quickstart
+- typescript
+  - programming language, used throughout the project in favor of javascript
+- react
+- tailwindCSS 4.x
+  - css framework
+  - https://tailwindcss.com/docs/installation/using-vite
+
+Inspect the `app/package.json` & `app/bun.lock` to see the used versions.

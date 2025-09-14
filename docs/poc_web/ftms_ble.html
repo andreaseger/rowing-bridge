@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>FTMS Rowing (Web Bluetooth) PoC</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0b0c10;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --card: #111827;
+        --accent: #22c55e;
+        --warn: #fbbf24;
+        --err: #ef4444;
+        --border: #1f2937;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .container {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin: 0 0 8px 0;
+      }
+      .subtle {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin-bottom: 16px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        align-items: center;
+      }
+      button {
+        background: #1f2937;
+        color: var(--fg);
+        border: 1px solid var(--border);
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        color: #0b0c10;
+        border-color: transparent;
+        font-weight: 600;
+      }
+      button.danger {
+        background: var(--err);
+        color: #0b0c10;
+        border-color: transparent;
+        font-weight: 600;
+      }
+      label.toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.9rem;
+        color: var(--muted);
+        user-select: none;
+        margin-left: 6px;
+      }
+      .kvs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 12px;
+        font-size: 0.95rem;
+      }
+      .kvs div {
+        min-height: 20px;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.9rem;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .status-dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 6px;
+        background: #6b7280;
+      }
+      .status-dot.ok {
+        background: var(--accent);
+      }
+      .status-dot.warn {
+        background: var(--warn);
+      }
+      .status-dot.err {
+        background: var(--err);
+      }
+      .section-title {
+        font-weight: 600;
+        margin: 4px 0 8px 0;
+      }
+      .small {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      @media (max-width: 720px) {
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+      }
+      a {
+        color: #93c5fd;
+      }
+      .banner {
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: #4338ca22;
+        border: 1px solid #4338ca55;
+        margin-bottom: 10px;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>FTMS Rowing (Web Bluetooth) PoC</h1>
+      <div class="subtle">
+        Secure context required (HTTPS or localhost). Works on Chromium-based
+        browsers on desktop and Android. Connect to an FTMS rowing machine,
+        subscribe to Rowing Machine Data notifications, and view live data.
+      </div>
+
+      <div id="bannerNoBT" class="banner hidden">
+        Web Bluetooth is not available in this browser/device (e.g., iOS Safari
+        and all iOS browsers). Use Chrome/Edge on desktop or Android.
+      </div>
+
+      <div class="controls">
+        <button id="btnConnect" class="primary">Connect</button>
+        <button id="btnReconnect" disabled>Reconnect last</button>
+        <button id="btnDisconnect" class="danger" disabled>
+          Disconnect
+        </button>
+        <button id="btnStart" disabled>Request control + start</button>
+        <button id="btnStop" disabled>Stop/Pause</button>
+
+        <label class="toggle">
+          <input id="keepAwake" type="checkbox" checked />
+          Keep screen awake while connected
+        </label>
+        <label class="toggle">
+          <input id="autoReconnect" type="checkbox" checked />
+          Auto reconnect while open
+        </label>
+      </div>
+
+      <div class="row">
+        <div class="card">
+          <div class="section-title">Connection</div>
+          <div class="kvs">
+            <div>Device:</div>
+            <div id="metaDevice">—</div>
+
+            <div>Connected:</div>
+            <div id="metaConn">
+              <span class="status-dot" id="dotConn"></span>No
+            </div>
+
+            <div>Service (FTMS 0x1826):</div>
+            <div id="metaSvc">—</div>
+
+            <div>Rowing Data (0x2AD1):</div>
+            <div id="metaChar">—</div>
+
+            <div>Notifications:</div>
+            <div id="metaNotif">—</div>
+
+            <div>Last update:</div>
+            <div id="metaUpdate">—</div>
+
+            <div>Packets:</div>
+            <div id="metaPackets">0</div>
+
+            <div>Wake lock:</div>
+            <div id="metaWake">—</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Device Info (if available)</div>
+          <div class="kvs">
+            <div>Manufacturer:</div>
+            <div id="diManufacturer">—</div>
+            <div>Model:</div>
+            <div id="diModel">—</div>
+            <div>Firmware:</div>
+            <div id="diFirmware">—</div>
+            <div>Hardware:</div>
+            <div id="diHardware">—</div>
+            <div>Serial #:</div>
+            <div id="diSerial">—</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Latest Rowing Data</div>
+          <div class="kvs" id="dataGrid">
+            <div>Stroke rate:</div>
+            <div id="dStrokeRate">—</div>
+
+            <div>Stroke count:</div>
+            <div id="dStrokeCount">—</div>
+
+            <div>Avg stroke rate:</div>
+            <div id="dAvgStrokeRate">—</div>
+
+            <div>Total distance:</div>
+            <div id="dDistance">—</div>
+
+            <div>Instant pace:</div>
+            <div id="dInstPace">—</div>
+
+            <div>Average pace:</div>
+            <div id="dAvgPace">—</div>
+
+            <div>Instant power:</div>
+            <div id="dInstPower">—</div>
+
+            <div>Average power:</div>
+            <div id="dAvgPower">—</div>
+
+            <div>Resistance:</div>
+            <div id="dResistance">—</div>
+
+            <div>Total energy:</div>
+            <div id="dTotEnergy">—</div>
+
+            <div>Energy/hr:</div>
+            <div id="dEnergyHr">—</div>
+
+            <div>Energy/min:</div>
+            <div id="dEnergyMin">—</div>
+
+            <div>Heart rate:</div>
+            <div id="dHr">—</div>
+
+            <div>MET:</div>
+            <div id="dMet">—</div>
+
+            <div>Elapsed time:</div>
+            <div id="dElapsed">—</div>
+
+            <div>Remaining time:</div>
+            <div id="dRemaining">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top: 12px">
+        <div class="card">
+          <div class="section-title">Raw packet (hex)</div>
+          <div id="rawHex" class="mono small">—</div>
+        </div>
+        <div class="card">
+          <div class="section-title">Parsed object</div>
+          <div id="rawJson" class="mono small">—</div>
+        </div>
+        <div class="card">
+          <div class="section-title">Log</div>
+          <div id="log" class="mono small">Ready.</div>
+        </div>
+      </div>
+
+      <div class="subtle" style="margin-top: 12px">
+        Tips:
+        - If no data after connect, click “Request control + start” (some
+        devices require it).
+        - The “Reconnect last” button appears after you grant device access
+        once, and lets you reconnect without prompts (Chrome 122+).
+        - Wake lock keeps the display on; OS power policies may still force
+        system sleep.
+      </div>
+    </div>
+
+    <script>
+      // Prettier-style formatting; print width ~80
+      const FTMS_SERVICE = 0x1826;
+      const CHAR_ROWING_DATA = 0x2ad1;
+      const CHAR_CONTROL_POINT = 0x2ad9;
+
+      // Device Information Service
+      const DIS_SERVICE = 0x180a;
+      const DIS = {
+        manufacturerName: 0x2a29,
+        modelNumber: 0x2a24,
+        firmwareRevision: 0x2a26,
+        hardwareRevision: 0x2a27,
+        serialNumber: 0x2a25,
+      };
+
+      const qs = (s) => document.querySelector(s);
+      const logEl = qs("#log");
+      function log(msg) {
+        const ts = new Date().toLocaleTimeString();
+        logEl.textContent += "\n[" + ts + "] " + msg;
+        logEl.scrollTop = logEl.scrollHeight;
+        console.log("[FTMS]", msg);
+      }
+
+      const app = {
+        device: null,
+        server: null,
+        ftms: null,
+        rowingChar: null,
+        controlPoint: null,
+        notifActive: false,
+        packets: 0,
+        lastUpdate: null,
+
+        // Wake lock
+        wakeLock: null,
+        keepAwakePref: true,
+
+        // Connection + reconnect
+        connected: false,
+        lastDeviceId: null,
+        autoReconnect: true,
+        reconnectAttempts: 0,
+      };
+
+      function supported() {
+        const ok = !!navigator.bluetooth;
+        qs("#bannerNoBT").classList.toggle("hidden", ok);
+        if (!ok) {
+          log("Web Bluetooth not supported in this browser/device.");
+        }
+        return ok;
+      }
+
+      function setConnState(connected) {
+        app.connected = connected;
+        qs("#dotConn").className =
+          "status-dot " + (connected ? "ok" : "");
+        qs("#metaConn").innerHTML =
+          '<span class="status-dot ' +
+          (connected ? "ok" : "") +
+          '"></span>' +
+          (connected ? "Yes" : "No");
+        qs("#btnDisconnect").disabled = !connected;
+        qs("#btnStart").disabled = !connected;
+        qs("#btnStop").disabled = !connected;
+
+        // Wake lock per preference
+        if (connected && app.keepAwakePref) {
+          ensureWakeLock(true).catch(() => {});
+        } else {
+          ensureWakeLock(false).catch(() => {});
+        }
+      }
+
+      function setMeta(k, v) {
+        qs(k).textContent = v;
+      }
+
+      function hexDump(buf) {
+        if (!buf || buf.byteLength === 0) return "—";
+        const a = Array.from(new Uint8Array(buf));
+        return a
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join(" ");
+      }
+
+      function readUInt24LE(dv, off) {
+        return (
+          dv.getUint8(off) |
+          (dv.getUint8(off + 1) << 8) |
+          (dv.getUint8(off + 2) << 16)
+        );
+      }
+
+      function secondsToHMS(s) {
+        if (s == null) return null;
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = Math.floor(s % 60);
+        const pad = (n) => String(n).padStart(2, "0");
+        if (h > 0) return `${h}:${pad(m)}:${pad(sec)}`;
+        return `${m}:${pad(sec)}`;
+      }
+
+      // Rowing Machine Data flags (common FTMS layout)
+      const FLAG = {
+        MoreData: 0,
+        AverageStrokeRatePresent: 1,
+        TotalDistancePresent: 2,
+        InstantaneousPacePresent: 3,
+        AveragePacePresent: 4,
+        InstantaneousPowerPresent: 5,
+        AveragePowerPresent: 6,
+        ResistanceLevelPresent: 7,
+        ExpendedEnergyPresent: 8,
+        HeartRatePresent: 9,
+        MetabolicEquivalentPresent: 10,
+        ElapsedTimePresent: 11,
+        RemainingTimePresent: 12,
+      };
+      const hasFlag = (f, b) => (f & (1 << b)) !== 0;
+
+      function parseRowingMachineData(dv) {
+        let o = 0;
+        const flags = dv.getUint16(o, true);
+        o += 2;
+
+        const obj = { flags, moreData: hasFlag(flags, FLAG.MoreData) };
+
+        // Mandatory/common fields
+        const strokeRateRaw = dv.getUint8(o);
+        o += 1;
+        const strokeCount = dv.getUint16(o, true);
+        o += 2;
+        obj.strokeRateSpm = strokeRateRaw / 2; // 0.5 spm units
+        obj.strokeCount = strokeCount;
+
+        if (hasFlag(flags, FLAG.AverageStrokeRatePresent)) {
+          const avgSRRaw = dv.getUint8(o);
+          o += 1;
+          obj.avgStrokeRateSpm = avgSRRaw / 2;
+        }
+        if (hasFlag(flags, FLAG.TotalDistancePresent)) {
+          const dist = readUInt24LE(dv, o);
+          o += 3;
+          obj.totalDistanceMeters = dist;
+        }
+        if (hasFlag(flags, FLAG.InstantaneousPacePresent)) {
+          const p = dv.getUint16(o, true);
+          o += 2;
+          obj.instantaneousPace_s_per_500m = p / 10;
+        }
+        if (hasFlag(flags, FLAG.AveragePacePresent)) {
+          const p = dv.getUint16(o, true);
+          o += 2;
+          obj.averagePace_s_per_500m = p / 10;
+        }
+        if (hasFlag(flags, FLAG.InstantaneousPowerPresent)) {
+          const w = dv.getInt16(o, true);
+          o += 2;
+          obj.instantaneousPowerWatts = w;
+        }
+        if (hasFlag(flags, FLAG.AveragePowerPresent)) {
+          const w = dv.getInt16(o, true);
+          o += 2;
+          obj.averagePowerWatts = w;
+        }
+        if (hasFlag(flags, FLAG.ResistanceLevelPresent)) {
+          const r = dv.getInt16(o, true);
+          o += 2;
+          obj.resistanceLevel = r;
+        }
+        if (hasFlag(flags, FLAG.ExpendedEnergyPresent)) {
+          const totalKcal = dv.getUint16(o, true);
+          o += 2;
+          const kcalPerHour = dv.getUint16(o, true);
+          o += 2;
+          const kcalPerMin = dv.getUint8(o);
+          o += 1;
+          obj.totalEnergy_kcal = totalKcal;
+          obj.energyPerHour_kcal = kcalPerHour;
+          obj.energyPerMinute_kcal = kcalPerMin;
+        }
+        if (hasFlag(flags, FLAG.HeartRatePresent)) {
+          const hr = dv.getUint8(o);
+          o += 1;
+          obj.heartRate_bpm = hr;
+        }
+        if (hasFlag(flags, FLAG.MetabolicEquivalentPresent)) {
+          const met10 = dv.getUint8(o);
+          o += 1;
+          obj.met = met10 / 10;
+        }
+        if (hasFlag(flags, FLAG.ElapsedTimePresent)) {
+          const sec = dv.getUint16(o, true);
+          o += 2;
+          obj.elapsedTime_s = sec;
+        }
+        if (hasFlag(flags, FLAG.RemainingTimePresent)) {
+          const sec = dv.getUint16(o, true);
+          o += 2;
+          obj.remainingTime_s = sec;
+        }
+
+        return obj;
+      }
+
+      function updateDataUI(obj, buf) {
+        const hms = (s) => (s == null ? null : secondsToHMS(s));
+        setMeta("#dStrokeRate", fmt(obj.strokeRateSpm, "spm"));
+        setMeta("#dStrokeCount", nOrDash(obj.strokeCount));
+        setMeta("#dAvgStrokeRate", fmt(obj.avgStrokeRateSpm, "spm"));
+        setMeta("#dDistance", fmt(obj.totalDistanceMeters, "m"));
+
+        setMeta(
+          "#dInstPace",
+          obj.instantaneousPace_s_per_500m != null
+            ? formatPace(obj.instantaneousPace_s_per_500m)
+            : "—"
+        );
+        setMeta(
+          "#dAvgPace",
+          obj.averagePace_s_per_500m != null
+            ? formatPace(obj.averagePace_s_per_500m)
+            : "—"
+        );
+
+        setMeta("#dInstPower", fmt(obj.instantaneousPowerWatts, "W"));
+        setMeta("#dAvgPower", fmt(obj.averagePowerWatts, "W"));
+        setMeta("#dResistance", nOrDash(obj.resistanceLevel));
+        setMeta("#dTotEnergy", fmt(obj.totalEnergy_kcal, "kcal"));
+        setMeta("#dEnergyHr", fmt(obj.energyPerHour_kcal, "kcal/h"));
+        setMeta("#dEnergyMin", fmt(obj.energyPerMinute_kcal, "kcal/min"));
+        setMeta("#dHr", fmt(obj.heartRate_bpm, "bpm"));
+        setMeta("#dMet", fmt(obj.met, "MET"));
+        setMeta("#dElapsed", hms(obj.elapsedTime_s) ?? "—");
+        setMeta("#dRemaining", hms(obj.remainingTime_s) ?? "—");
+
+        setMeta("#rawHex", hexDump(buf));
+        setMeta("#rawJson", JSON.stringify(obj, null, 2));
+      }
+
+      function nOrDash(v) {
+        return v == null ? "—" : String(v);
+      }
+      function fmt(v, unit) {
+        if (v == null || Number.isNaN(v)) return "—";
+        const n =
+          typeof v === "number" && Math.abs(v) % 1 !== 0 ? v.toFixed(1) : v;
+        return unit ? `${n} ${unit}` : String(n);
+      }
+      function formatPace(secPer500) {
+        if (secPer500 == null) return "—";
+        const s = Math.round(secPer500);
+        const m = Math.floor(s / 60);
+        const ss = String(s % 60).padStart(2, "0");
+        return `${m}:${ss} /500m`;
+      }
+
+      async function connect() {
+        if (!supported()) return;
+        try {
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [{ services: [FTMS_SERVICE] }],
+            optionalServices: [DIS_SERVICE],
+          });
+          app.device = device;
+          app.packets = 0;
+          app.lastUpdate = null;
+          app.reconnectAttempts = 0;
+
+          app.lastDeviceId = device.id;
+          qs("#btnReconnect").disabled = false;
+
+          setMeta(
+            "#metaDevice",
+            `${device.name || "Unknown"} (${device.id})`
+          );
+          log("Selected device: " + (device.name || "Unknown"));
+
+          device.addEventListener(
+            "gattserverdisconnected",
+            onDisconnected
+          );
+
+          const server = await device.gatt.connect();
+          await postConnectedSetup(server);
+        } catch (err) {
+          log("Connect error: " + err.message);
+          await cleanup();
+        }
+      }
+
+      async function postConnectedSetup(server) {
+        app.server = server;
+        setConnState(true);
+        setMeta("#metaSvc", "Connecting...");
+        setMeta("#metaChar", "—");
+        setMeta("#metaNotif", "—");
+
+        // FTMS Service
+        const service = await server.getPrimaryService(FTMS_SERVICE);
+        app.ftms = service;
+        setMeta("#metaSvc", "OK");
+
+        // Rowing Data
+        const rowingChar = await service.getCharacteristic(
+          CHAR_ROWING_DATA
+        );
+        app.rowingChar = rowingChar;
+
+        await rowingChar.startNotifications();
+        rowingChar.addEventListener(
+          "characteristicvaluechanged",
+          onRowingData
+        );
+        app.notifActive = true;
+        setMeta("#metaChar", "OK");
+        setMeta("#metaNotif", "Active");
+        log("Subscribed to Rowing Machine Data notifications.");
+
+        // Control Point (optional)
+        try {
+          app.controlPoint = await service.getCharacteristic(
+            CHAR_CONTROL_POINT
+          );
+          log("Control Point available.");
+        } catch (e) {
+          log("Control Point not available (optional).");
+        }
+
+        // Device Information (best-effort)
+        await readDeviceInfo(server).catch((e) =>
+          log("DIS read failed: " + e.message)
+        );
+      }
+
+      async function readDeviceInfo(server) {
+        try {
+          const dis = await server.getPrimaryService(DIS_SERVICE);
+          const readStr = async (uuid) => {
+            try {
+              const ch = await dis.getCharacteristic(uuid);
+              const v = await ch.readValue();
+              const td = new TextDecoder("utf-8");
+              return td.decode(v);
+            } catch {
+              return null;
+            }
+          };
+          const m = await readStr(DIS.manufacturerName);
+          const model = await readStr(DIS.modelNumber);
+          const fw = await readStr(DIS.firmwareRevision);
+          const hw = await readStr(DIS.hardwareRevision);
+          const sn = await readStr(DIS.serialNumber);
+          setMeta("#diManufacturer", nOrDash(m));
+          setMeta("#diModel", nOrDash(model));
+          setMeta("#diFirmware", nOrDash(fw));
+          setMeta("#diHardware", nOrDash(hw));
+          setMeta("#diSerial", nOrDash(sn));
+        } catch (e) {
+          log("DIS not present.");
+        }
+      }
+
+      async function sendControl(opcodeBytes) {
+        if (!app.controlPoint) {
+          log("Control Point not available.");
+          return;
+        }
+        await app.controlPoint.writeValue(new Uint8Array(opcodeBytes));
+      }
+
+      async function onRowingData(e) {
+        try {
+          const dv = e.target.value;
+          app.packets += 1;
+          app.lastUpdate = new Date();
+          setMeta("#metaPackets", String(app.packets));
+          setMeta("#metaUpdate", app.lastUpdate.toLocaleTimeString());
+
+          const obj = parseRowingMachineData(dv);
+          updateDataUI(obj, dv.buffer);
+        } catch (err) {
+          log("Parse error: " + err.message);
+        }
+      }
+
+      async function onDisconnected() {
+        log("Device disconnected.");
+        await cleanup();
+        // Auto reconnect (Chrome 122+ getDevices)
+        if (app.autoReconnect && navigator.bluetooth?.getDevices) {
+          scheduleReconnect();
+        }
+      }
+
+      async function disconnect() {
+        try {
+          if (app.rowingChar && app.notifActive) {
+            try {
+              await app.rowingChar.stopNotifications();
+            } catch {}
+          }
+          if (app.device?.gatt.connected) {
+            app.device.gatt.disconnect();
+          }
+        } catch (e) {
+          // ignore
+        } finally {
+          await cleanup();
+        }
+      }
+
+      async function cleanup() {
+        app.notifActive = false;
+        setMeta("#metaNotif", "—");
+        setMeta("#metaSvc", "—");
+        setMeta("#metaChar", "—");
+        setMeta("#metaUpdate", "—");
+        setMeta("#metaPackets", "0");
+        setMeta("#rawHex", "—");
+        setMeta("#rawJson", "—");
+        [
+          "#dStrokeRate",
+          "#dStrokeCount",
+          "#dAvgStrokeRate",
+          "#dDistance",
+          "#dInstPace",
+          "#dAvgPace",
+          "#dInstPower",
+          "#dAvgPower",
+          "#dResistance",
+          "#dTotEnergy",
+          "#dEnergyHr",
+          "#dEnergyMin",
+          "#dHr",
+          "#dMet",
+          "#dElapsed",
+          "#dRemaining",
+        ].forEach((id) => setMeta(id, "—"));
+
+        setConnState(false);
+        if (app.device) {
+          app.device.removeEventListener(
+            "gattserverdisconnected",
+            onDisconnected
+          );
+        }
+        app.server = null;
+        app.ftms = null;
+        app.rowingChar = null;
+        app.controlPoint = null;
+        app.packets = 0;
+        // Keep app.device and lastDeviceId so "Reconnect last" remains usable
+      }
+
+      // Reconnect features (Chrome 122+)
+      async function tryRestorePrevious() {
+        try {
+          if (!navigator.bluetooth?.getDevices) return;
+          const devices = await navigator.bluetooth.getDevices();
+          if (!devices.length) return;
+          // Prefer the first remembered device
+          const d = devices[0];
+          app.lastDeviceId = d.id;
+          qs("#btnReconnect").disabled = false;
+          log(
+            "Previously granted device available: " + (d.name || d.id)
+          );
+        } catch (e) {
+          log("getDevices failed: " + e.message);
+        }
+      }
+
+      async function reconnectLast() {
+        if (!navigator.bluetooth?.getDevices) {
+          log("getDevices not available in this browser.");
+          return;
+        }
+        const devices = await navigator.bluetooth.getDevices();
+        if (!devices.length) {
+          log("No previously granted devices.");
+          return;
+        }
+        const d =
+          devices.find((x) => x.id === app.lastDeviceId) || devices[0];
+
+        app.device = d;
+        setMeta(
+          "#metaDevice",
+          `${d.name || "Unknown"} (${d.id})`
+        );
+
+        d.addEventListener("gattserverdisconnected", onDisconnected);
+        try {
+          const server = await d.gatt.connect();
+          app.reconnectAttempts = 0;
+          await postConnectedSetup(server);
+          log("Reconnected to previously granted device.");
+        } catch (e) {
+          log("Reconnect failed: " + e.message);
+          throw e;
+        }
+      }
+
+      function scheduleReconnect() {
+        const maxAttempts = 5;
+        if (app.reconnectAttempts >= maxAttempts) return;
+        const delay = Math.min(30000, 1000 * 2 ** app.reconnectAttempts);
+        app.reconnectAttempts++;
+        log(
+          `Reconnecting in ${Math.round(delay / 1000)}s ` +
+            `(attempt ${app.reconnectAttempts}/${maxAttempts})...`
+        );
+        setTimeout(() => {
+          reconnectLast()
+            .then(() => {
+              app.reconnectAttempts = 0;
+            })
+            .catch((e) => {
+              if (app.autoReconnect) scheduleReconnect();
+            });
+        }, delay);
+      }
+
+      // Wake Lock support
+      function updateWakeStatus(text) {
+        setMeta("#metaWake", text);
+      }
+
+      async function ensureWakeLock(shouldLock) {
+        if (!("wakeLock" in navigator)) {
+          if (shouldLock) updateWakeStatus("Not supported");
+          else updateWakeStatus("—");
+          return;
+        }
+        try {
+          if (shouldLock) {
+            if (!app.wakeLock) {
+              app.wakeLock = await navigator.wakeLock.request("screen");
+              updateWakeStatus("Active");
+              app.wakeLock.addEventListener("release", () => {
+                updateWakeStatus("Released");
+                app.wakeLock = null;
+                if (
+                  document.visibilityState === "visible" &&
+                  app.keepAwakePref &&
+                  app.connected
+                ) {
+                  ensureWakeLock(true).catch(() => {});
+                }
+              });
+              log("Screen wake lock acquired.");
+            }
+          } else if (app.wakeLock) {
+            await app.wakeLock.release();
+            app.wakeLock = null;
+            updateWakeStatus("Released");
+            log("Screen wake lock released.");
+          }
+        } catch (e) {
+          updateWakeStatus("Error: " + e.name);
+          log("Wake lock error: " + e.message);
+        }
+      }
+
+      // Reacquire wake lock when tab visible
+      document.addEventListener("visibilitychange", () => {
+        if (
+          document.visibilityState === "visible" &&
+          app.keepAwakePref &&
+          app.connected
+        ) {
+          ensureWakeLock(true).catch(() => {});
+        }
+      });
+
+      // UI bindings
+      qs("#btnConnect").addEventListener("click", () => connect());
+      qs("#btnDisconnect").addEventListener("click", () => disconnect());
+      qs("#btnStart").addEventListener("click", async () => {
+        try {
+          if (!app.server || !app.ftms) return;
+          if (!app.controlPoint) {
+            try {
+              app.controlPoint =
+                await app.ftms.getCharacteristic(
+                  CHAR_CONTROL_POINT
+                );
+            } catch {
+              log("Control Point not available.");
+              return;
+            }
+          }
+          // FTMS Control Point: 0x00 Request Control, 0x07 Start/Resume
+          await sendControl([0x00]);
+          log("Sent: Request Control");
+          await new Promise((r) => setTimeout(r, 200));
+          await sendControl([0x07]);
+          log("Sent: Start/Resume");
+        } catch (e) {
+          log("Control error: " + e.message);
+        }
+      });
+      qs("#btnStop").addEventListener("click", async () => {
+        try {
+          if (!app.controlPoint) return;
+          // 0x08 Stop/Pause
+          await sendControl([0x08]);
+          log("Sent: Stop/Pause");
+        } catch (e) {
+          log("Control error: " + e.message);
+        }
+      });
+
+      qs("#btnReconnect").addEventListener("click", () =>
+        reconnectLast()
+      );
+
+      qs("#keepAwake").addEventListener("change", (e) => {
+        app.keepAwakePref = e.target.checked;
+        if (app.connected) {
+          ensureWakeLock(app.keepAwakePref).catch(() => {});
+        } else {
+          updateWakeStatus(app.keepAwakePref ? "—" : "Off");
+        }
+      });
+
+      qs("#autoReconnect").addEventListener("change", (e) => {
+        app.autoReconnect = e.target.checked;
+      });
+
+      // Init
+      supported();
+      tryRestorePrevious().catch(() => {});
+    </script>
+  </body>
+</html>

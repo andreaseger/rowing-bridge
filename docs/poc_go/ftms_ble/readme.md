@@ -1,0 +1,2 @@
+- Connection is seemless (no pairing popups)
+- no rowing data yet

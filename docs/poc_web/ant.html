@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ANT+ FE Rower Broadcaster (WebUSB, Spec-Accurate)</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, user-scalable=no"
+    />
+    <style>
+      html,
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        margin: 0;
+        padding: 0;
+        background: #0f1320;
+        color: #eef1f7;
+      }
+      header {
+        padding: 16px;
+        background: #171c2b;
+        border-bottom: 1px solid #27304a;
+      }
+      main {
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+        max-width: 980px;
+        margin: 0 auto;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 8px;
+      }
+      input[type="text"],
+      input[type="number"] {
+        width: 260px;
+        max-width: 100%;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid #2f3a5b;
+        background: #0f1320;
+        color: #eef1f7;
+      }
+      button {
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid #2f3a5b;
+        background: #1e2740;
+        color: #eef1f7;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      pre {
+        background: #0b0f1a;
+        border: 1px solid #27304a;
+        border-radius: 8px;
+        padding: 12px;
+        max-height: 50vh;
+        overflow: auto;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid #2f3a5b;
+        background: #131a2e;
+        font-size: 12px;
+        color: #a7b3d3;
+      }
+      label {
+        font-size: 12px;
+        color: #a9b6d8;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="row">
+        <div class="badge">ANT+ FE Rower Broadcaster</div>
+        <div id="status" class="badge">Disconnected</div>
+      </div>
+    </header>
+    <main>
+      <div class="row">
+        <button id="btnConnect">Connect ANT+ Dongle</button>
+        <button id="btnStart" disabled>Start Broadcast</button>
+        <button id="btnStop" disabled>Stop</button>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label>ANT+ Network Key (hex, 16 chars)</label>
+          <input
+            id="key"
+            type="text"
+            placeholder="b3b3b3b3b3b3b3b3"
+            maxlength="16"
+          />
+        </div>
+        <div>
+          <label>Device Number (1-65535)</label>
+          <input id="devNum" type="number" min="1" max="65535" value="13555" />
+        </div>
+        <div>
+          <label>Manufacturer ID</label>
+          <input id="manufId" type="number" min="0" max="65535" value="1" />
+        </div>
+        <div>
+          <label>Model (Product ID)</label>
+          <input id="prodId" type="number" min="0" max="65535" value="1" />
+        </div>
+        <div>
+          <label>HW Rev</label>
+          <input id="hwRev" type="number" min="0" max="255" value="1" />
+        </div>
+        <div>
+          <label>SW Rev (main.supp)</label>
+          <input id="swMain" type="number" min="0" max="255" value="1" />
+          <input id="swSupp" type="number" min="0" max="255" value="0" />
+        </div>
+      </div>
+
+      <div>
+        <div style="margin: 8px 0">Mock Rower Data</div>
+        <div class="grid">
+          <div>
+            <label>Elapsed Time (s)</label>
+            <input id="elapsed" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <label>Distance (m)</label>
+            <input id="distance" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <label>Speed (m/s)</label>
+            <input id="speed" type="number" min="0" step="0.01" value="2.8" />
+          </div>
+          <div>
+            <label>Heart Rate (bpm, 255=invalid)</label>
+            <input id="hr" type="number" min="0" max="255" value="255" />
+          </div>
+          <div>
+            <label>Stroke Rate (spm)</label>
+            <input id="spm" type="number" min="0" max="254" value="24" />
+          </div>
+          <div>
+            <label>Power (W)</label>
+            <input id="power" type="number" min="0" max="2000" value="180" />
+          </div>
+          <div>
+            <label>Stroke Count (accum)</label>
+            <input id="strokes" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <label>Resistance Level (%)</label>
+            <input id="resPct" type="number" min="0" max="100" value="20" />
+          </div>
+          <div>
+            <label>Stroke Length (m, 0xFF=invalid)</label>
+            <input id="strokeLen" type="number" min="0" max="2.54" value="1.2" />
+          </div>
+        </div>
+        <div class="row">
+          <button id="btnLap">Toggle Lap</button>
+          <button id="btnStateReady">State: READY</button>
+          <button id="btnStateUse">State: IN_USE</button>
+          <button id="btnStatePause">State: FINISHED</button>
+        </div>
+      </div>
+
+      <div>
+        <div style="margin: 8px 0">Log</div>
+        <pre id="log"></pre>
+      </div>
+    </main>
+
+    <script>
+      // ================= ANT protocol constants =================
+      const ANT = {
+        SYNC: 0xa4,
+        ASSIGN_CHANNEL: 0x42,
+        SET_CHANNEL_PERIOD: 0x43,
+        SET_CHANNEL_SEARCH_TIMEOUT: 0x44,
+        SET_CHANNEL_RF_FREQ: 0x45,
+        SET_NETWORK_KEY: 0x46,
+        SET_TX_POWER: 0x47,
+        SYSTEM_RESET: 0x4a,
+        OPEN_CHANNEL: 0x4b,
+        CLOSE_CHANNEL: 0x4c,
+        REQUEST: 0x4d,
+        BROADCAST_DATA: 0x4e,
+        ACK_DATA: 0x4f,
+        BURST_DATA: 0x50,
+        SET_CHANNEL_ID: 0x51,
+        CHANNEL_STATUS: 0x52,
+        UNASSIGN_CHANNEL: 0x41,
+
+        NETWORK_NUMBER: 0x00,
+        CHANNEL_NUMBER: 0x00,
+        CHANNEL_TYPE_MASTER: 0x10,
+        RF_FREQ_2457: 57,
+        PERIOD_4HZ: 8192,
+
+        DEVICE_TYPE_FE: 0x11,
+      };
+
+      const ANT_USB_FILTERS = [
+        { vendorId: 0x0fcf, productId: 0x1006 },
+        { vendorId: 0x0fcf, productId: 0x1008 },
+        { vendorId: 0x0fcf, productId: 0x1009 },
+        { vendorId: 0x0fcf, productId: 0x1011 },
+      ];
+
+      // ================= Helpers/UI =================
+      const $ = (id) => document.getElementById(id);
+      const log = (msg) => {
+        const el = $("log");
+        el.textContent += msg + "\n";
+        el.scrollTop = el.scrollHeight;
+      };
+      const setStatus = (s) => ($("status").textContent = s);
+
+      function hex(n, pad = 2) {
+        return "0x" + n.toString(16).toUpperCase().padStart(pad, "0");
+      }
+      function toHexArray(arr) {
+        return [...arr].map((b) => b.toString(16).padStart(2, "0")).join(" ");
+      }
+      function sleep(ms) {
+        return new Promise((res) => setTimeout(res, ms));
+      }
+      function parseKey(hexStr) {
+        const s = hexStr.replace(/[^0-9a-fA-F]/g, "");
+        if (s.length !== 16) return null;
+        const out = [];
+        for (let i = 0; i < 16; i += 2) out.push(parseInt(s.slice(i, i + 2), 16));
+        return out;
+      }
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const u16le = (n) => [n & 0xff, (n >> 8) & 0xff];
+      const s16le = (n) => u16le(n & 0xffff);
+
+      // ================= USB state =================
+      let device = null;
+      let ifaceNumber = null;
+      let epIn = null;
+      let epOut = null;
+      let reading = false;
+      let rxBuf = new Uint8Array(0);
+
+      function buildAntMessage(msgId, payload = []) {
+        const len = payload.length & 0xff;
+        const frameWithoutCk = [ANT.SYNC, len, msgId, ...payload];
+        let ck = 0x00;
+        for (const b of frameWithoutCk) ck ^= b;
+        return new Uint8Array([...frameWithoutCk, ck]);
+      }
+
+      async function sendAnt(msgId, payload = []) {
+        if (!device || epOut === null) throw new Error("No device OUT EP");
+        const frame = buildAntMessage(msgId, payload);
+        await device.transferOut(epOut, frame);
+        log(`TX ${hex(msgId)} (${frame.length}): ${toHexArray(frame)}`);
+      }
+
+      function appendRx(data) {
+        const combined = new Uint8Array(rxBuf.length + data.length);
+        combined.set(rxBuf, 0);
+        combined.set(data, rxBuf.length);
+        rxBuf = combined;
+
+        let offset = 0;
+        while (rxBuf.length - offset >= 4) {
+          if (rxBuf[offset] !== ANT.SYNC) {
+            offset += 1;
+            continue;
+          }
+          const len = rxBuf[offset + 1];
+          const total = 4 + len;
+          if (rxBuf.length - offset < total) break;
+          const frame = rxBuf.slice(offset, offset + total);
+          let ck = 0x00;
+          for (let i = 0; i < total - 1; i++) ck ^= frame[i];
+          if (ck === frame[total - 1]) handleAntFrame(frame);
+          else log(`RX checksum fail: ${toHexArray(frame)}`);
+          offset += total;
+        }
+        rxBuf = rxBuf.slice(offset);
+      }
+
+      function handleAntFrame(frame) {
+        const len = frame[1];
+        const msgId = frame[2];
+        const payload = frame.slice(3, 3 + len);
+        log(`RX ${hex(msgId)}: ${toHexArray(frame)}`);
+
+        // payload layouts for incoming from radio:
+        // - BROADCAST_DATA/ACK_DATA: [channel][8 data bytes]
+        if (
+          (msgId === ANT.BROADCAST_DATA || msgId === ANT.ACK_DATA) &&
+          payload.length >= 9
+        ) {
+          const page = payload[1]; // first byte of 8-byte ANT+ payload
+          const data = payload.slice(1, 9);
+
+          // Handle Common Page 70 (Request Data Page) minimal:
+          if (page === 0x46) {
+            // Heuristic per doc figures: Byte 6 holds requested page number
+            const requested = data[6];
+            onRequestPage(requested);
+          }
+        }
+      }
+
+      async function readLoop() {
+        if (!device || epIn === null) return;
+        reading = true;
+        try {
+          while (reading) {
+            const res = await device.transferIn(epIn, 64);
+            if (res.status === "ok" && res.data && res.data.byteLength) {
+              appendRx(new Uint8Array(res.data.buffer));
+            } else if (res.status === "stall") {
+              await device.clearHalt("in", epIn);
+            }
+          }
+        } catch (err) {
+          log("Read error: " + err);
+          reading = false;
+        }
+      }
+
+      async function connectDongle() {
+        if (!("usb" in navigator)) {
+          alert("WebUSB not supported in this browser.");
+          return;
+        }
+        try {
+          device = await navigator.usb.requestDevice({ filters: ANT_USB_FILTERS });
+          await device.open();
+          if (device.configuration === null) {
+            await device.selectConfiguration(1);
+          }
+          ifaceNumber = null;
+          epIn = null;
+          epOut = null;
+          for (const iface of device.configuration.interfaces) {
+            for (const alt of iface.alternates) {
+              const hasIn = alt.endpoints.some(
+                (e) => e.direction === "in" && e.type === "bulk"
+              );
+              const hasOut = alt.endpoints.some(
+                (e) => e.direction === "out" && e.type === "bulk"
+              );
+              if (hasIn && hasOut) {
+                ifaceNumber = iface.interfaceNumber;
+                await device.claimInterface(ifaceNumber);
+                await device.selectAlternateInterface(
+                  ifaceNumber,
+                  alt.alternateSetting
+                );
+                const inEp = alt.endpoints.find(
+                  (e) => e.direction === "in" && e.type === "bulk"
+                );
+                const outEp = alt.endpoints.find(
+                  (e) => e.direction === "out" && e.type === "bulk"
+                );
+                epIn = inEp.endpointNumber;
+                epOut = outEp.endpointNumber;
+                break;
+              }
+            }
+            if (ifaceNumber !== null) break;
+          }
+          if (ifaceNumber === null)
+            throw new Error("No suitable bulk in/out interface found.");
+
+          setStatus(
+            `Connected: VID ${hex(device.vendorId, 4)} PID ${hex(
+              device.productId,
+              4
+            )} IF ${ifaceNumber} IN ${hex(epIn)} OUT ${hex(epOut)}`
+          );
+          $("btnStart").disabled = false;
+          $("btnStop").disabled = false;
+          readLoop();
+        } catch (err) {
+          console.error(err);
+          alert("Failed to connect: " + err);
+        }
+      }
+
+      $("btnConnect").addEventListener("click", connectDongle);
+
+      // ================= Rower model and encoders =================
+      const FE_TYPES = {
+        TREADMILL: 19,
+        ELLIPTICAL: 20,
+        ROWER: 22,
+        CLIMBER: 23,
+        NORDIC: 24,
+        TRAINER: 25,
+      };
+
+      const FE_STATE = {
+        ASLEEP: 1,
+        READY: 2,
+        IN_USE: 3,
+        FINISHED: 4,
+      };
+
+      const rower = {
+        // Identity
+        devNum: Math.floor(10000 + Math.random() * 50000),
+        manufId: 118, // garmin: 1, waterrower: 118 
+        prodId: 1,
+        hwRev: 1,
+        swMain: 1,
+        swSupp: 0,
+        serial32: Math.floor(Math.random() * 0xffffffff) >>> 0,
+
+        // Telemetry accumulators (spec units/rollovers)
+        elapsed_s: 0, // full seconds (we convert to 0.25 s ticks per page)
+        distance_m: 0, // accum meters (Byte3 rolls every 256m)
+        speed_ms: 0, // instantaneous m/s (0.001 m/s encoded)
+        hr_bpm: 0xff, // 0xFF invalid
+        spm: 24,
+        power_w: 180,
+        strokes_acc: 0,
+
+        // Settings (Page 17)
+        resistance_pct: 20, // percent of max, encoded in 0.5% steps
+        stroke_len_m: 1.2, // 0.01 m units, or 0xFF invalid
+
+        // State and lap
+        feState: FE_STATE.READY,
+        lapToggle: 0, // toggles on lap
+
+        // Scheduling
+        tick: 0,
+        timer: null,
+        running: false,
+      };
+      window.rower = rower;
+
+      function feStateNibble() {
+        // FE state (bits 0..2) + lap toggle (bit 3), then this nibble goes
+        // into Byte7 high nibble for all main/common pages in this profile.
+        const st = rower.feState & 0x07;
+        const lap = rower.lapToggle ? 0x08 : 0x00;
+        return (lap | st) & 0x0f;
+      }
+
+      // Page 16: General FE Data (exact per Table 8-7)
+      function buildPage16() {
+        const d = new Uint8Array(8);
+        d[0] = 0x10;
+
+        // Byte1: Equipment Type bit field (bits 0..4 = FE type value, 22 for rower)
+        d[1] = FE_TYPES.ROWER & 0x1f;
+
+        // Byte2: Elapsed time accumulated in 0.25 s ticks (rollover every 64 s)
+        const elapsedTicks = Math.floor(rower.elapsed_s * 4) & 0xff;
+        d[2] = elapsedTicks;
+
+        // Byte3: Distance traveled accumulated meters (rollover every 256 m)
+        d[3] = Math.floor(rower.distance_m) & 0xff;
+
+        // Bytes4-5: Speed 0.001 m/s, 0xFFFF invalid if not used
+        const sp = Math.floor(rower.speed_ms * 1000);
+        if (Number.isFinite(sp) && sp >= 0 && sp <= 65534) {
+          const [sl, sh] = u16le(sp);
+          d[4] = sl;
+          d[5] = sh;
+        } else {
+          d[4] = 0xff;
+          d[5] = 0xff;
+        }
+
+        // Byte6: Heart rate (0..254 bpm), 0xFF invalid
+        d[6] = rower.hr_bpm & 0xff;
+
+        // Byte7: Low nibble Capabilities, High nibble FE State
+        // Capabilities (Table 8-9):
+        // bits0-1 HR source: 0=unknown/other
+        // bit2 Distance Enabled: 1 (we send distance in Byte3)
+        // bit3 Virtual Speed: 0 (we send real speed)
+        let caps = 0;
+        caps |= 1 << 2; // distance enabled
+        // HR source left at 0, virtual speed at 0
+        d[7] = (feStateNibble() << 4) | (caps & 0x0f);
+
+        return d;
+      }
+
+      // Page 22: Specific Rower Data (exact per Table 8-19/20)
+      function buildPage22() {
+        const d = new Uint8Array(8);
+        d[0] = 0x16; // 22 decimal
+
+        d[1] = 0xff; // reserved
+        d[2] = 0xff; // reserved
+
+        // Byte3: Stroke Count (accum 1 stroke, rollover 256)
+        d[3] = Math.floor(rower.strokes_acc) & 0xff;
+
+        // Byte4: Cadence (strokes/min), 0xFF invalid
+        const cad = clamp(Math.floor(rower.spm), 0, 254);
+        d[4] = cad;
+
+        // Bytes5-6: Instantaneous Power (W), 0xFFFF invalid if not used
+        const pw = clamp(Math.floor(rower.power_w), 0, 65534);
+        const [pl, ph] = u16le(pw);
+        d[5] = pl;
+        d[6] = ph;
+
+        // Byte7: low nibble capabilities, high nibble FE state
+        // Page 22 capabilities bit0: Accumulated Strokes present (1)
+        const caps = 0x01;
+        d[7] = (feStateNibble() << 4) | caps;
+
+        return d;
+      }
+
+      // Page 17: General Settings (exact per Table 8-11/12)
+      function buildPage17() {
+        const d = new Uint8Array(8);
+        d[0] = 0x11;
+
+        d[1] = 0xff; // reserved
+        d[2] = 0xff; // reserved
+
+        // Byte3: Cycle length (0.01 m). For rower: Stroke Length.
+        // 0xFF = invalid
+        if (
+          Number.isFinite(rower.stroke_len_m) &&
+          rower.stroke_len_m > 0 &&
+          rower.stroke_len_m <= 2.54
+        ) {
+          d[3] = clamp(Math.round(rower.stroke_len_m * 100), 0, 254);
+        } else {
+          d[3] = 0xff;
+        }
+
+        // Bytes4-5: Incline % in 0.01%, 0x7FFF invalid. Not applicable to rower.
+        d[4] = 0xff;
+        d[5] = 0x7f;
+
+        // Byte6: Resistance Level: percentage of max in 0.5% units (1..200 valid)
+        const resHalf = clamp(Math.round(rower.resistance_pct * 2), 0, 200);
+        d[6] = resHalf; // 0 permitted if not using? Spec: values 1..200; 0 treated as 0%
+
+        // Byte7: caps nibble reserved 0 + FE state nibble
+        d[7] = feStateNibble() << 4;
+
+        return d;
+      }
+
+      // Common Page 80: Manufacturer's Identification (typical field layout)
+      function buildPage80() {
+        const d = new Uint8Array(8);
+        d[0] = 0x50;
+        d[1] = rower.hwRev & 0xff; // HW revision
+        const [mL, mH] = u16le(rower.manufId);
+        const [pL, pH] = u16le(rower.prodId);
+        d[2] = mL;
+        d[3] = mH; // Manufacturer ID
+        d[4] = pL;
+        d[5] = pH; // Model Number (Product ID)
+        // Many field variants exist for bytes 6-7; leave 0xFF per common pages
+        d[6] = 0xff;
+        d[7] = feStateNibble() << 4; // add FE state nibble in high nibble
+        return d;
+      }
+
+      // Common Page 81: Product Information (typical: SW rev + 32-bit serial)
+      function buildPage81() {
+        const d = new Uint8Array(8);
+        d[0] = 0x51;
+        d[1] = rower.swSupp & 0xff; // SW rev supplemental
+        d[2] = rower.swMain & 0xff; // SW rev main
+        const s = rower.serial32 >>> 0;
+        d[3] = s & 0xff;
+        d[4] = (s >>> 8) & 0xff;
+        d[5] = (s >>> 16) & 0xff;
+        d[6] = (s >>> 24) & 0xff;
+        d[7] = feStateNibble() << 4;
+        return d;
+      }
+
+      // Page 54: FE Capabilities (send on request) – non-controllable rower
+      function buildPage54() {
+        const d = new Uint8Array(8);
+        d[0] = 0x36;
+        d[1] = 0xff;
+        d[2] = 0xff;
+        d[3] = 0xff;
+        d[4] = 0xff;
+        // Bytes 5-6: Maximum Resistance (0xFFFF invalid)
+        d[5] = 0xff;
+        d[6] = 0xff;
+        // Byte7: Capabilities Bit Field – no control modes supported
+        // bit0 Basic Resistance, bit1 Target Power, bit2 Simulation
+        d[7] = feStateNibble() << 4; // no bits set
+        return d;
+      }
+
+      // Inject-on-request queue
+      const injectQueue = [];
+      function onRequestPage(pageNum) {
+        log(`REQ Page ${pageNum}`);
+        if (pageNum === 0x50) injectQueue.push(buildPage80);
+        else if (pageNum === 0x51) injectQueue.push(buildPage81);
+        else if (pageNum === 0x36) injectQueue.push(buildPage54);
+        // For other requests, ignore (non-controllable rower)
+      }
+
+      // ================= ANT master init =================
+      async function initAntMaster(keyBytes, devNum) {
+        await sendAnt(ANT.SYSTEM_RESET, [0x00]);
+        await sleep(500);
+
+        await sendAnt(ANT.SET_NETWORK_KEY, [ANT.NETWORK_NUMBER, ...keyBytes]);
+
+        // Master channel on network 0
+        await sendAnt(ANT.ASSIGN_CHANNEL, [
+          ANT.CHANNEL_NUMBER,
+          ANT.CHANNEL_TYPE_MASTER,
+          ANT.NETWORK_NUMBER,
+        ]);
+
+        // Channel ID: device number (LE), device type 0x11, transmission type LSN=0x5
+        const devNumLSB = devNum & 0xff;
+        const devNumMSB = (devNum >> 8) & 0xff;
+        const devType = ANT.DEVICE_TYPE_FE;
+        const txType = 0x05; // per Table 7-2 LSN=5
+        await sendAnt(ANT.SET_CHANNEL_ID, [
+          ANT.CHANNEL_NUMBER,
+          devNumLSB,
+          devNumMSB,
+          devType,
+          txType,
+        ]);
+
+        await sendAnt(ANT.SET_CHANNEL_RF_FREQ, [
+          ANT.CHANNEL_NUMBER,
+          ANT.RF_FREQ_2457,
+        ]);
+
+        await sendAnt(ANT.SET_CHANNEL_PERIOD, [
+          ANT.CHANNEL_NUMBER,
+          ANT.PERIOD_4HZ & 0xff,
+          (ANT.PERIOD_4HZ >> 8) & 0xff,
+        ]);
+
+        try {
+          await sendAnt(ANT.SET_TX_POWER, [0x00, 0x03]); // 0 dBm
+        } catch (e) {
+          // ignore if unsupported
+        }
+
+        await sendAnt(ANT.OPEN_CHANNEL, [ANT.CHANNEL_NUMBER]);
+        log("ANT master initialized. Broadcasting at 4 Hz...");
+      }
+
+      async function stopAnt() {
+        try {
+          if (rower.timer) {
+            clearInterval(rower.timer);
+            rower.timer = null;
+          }
+          await sendAnt(ANT.CLOSE_CHANNEL, [ANT.CHANNEL_NUMBER]);
+          await sendAnt(ANT.UNASSIGN_CHANNEL, [ANT.CHANNEL_NUMBER]);
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      async function sendBroadcast(data8) {
+        const payload = [ANT.CHANNEL_NUMBER, ...data8];
+        await sendAnt(ANT.BROADCAST_DATA, payload);
+      }
+
+      // ================= Transmission scheduling =================
+      // Pattern c) from Fig 8-1 adapted (omit page 18 as optional):
+      // Repeating 8-msg pattern inside 64-msg block:
+      // [16,16,22,17,16,16,22,17] x 8 => satisfies 16, 22, 17 timing
+      const pattern8 = [0x10, 0x10, 0x16, 0x11, 0x10, 0x10, 0x16, 0x11];
+
+      function nextPageForTick(tick) {
+        // Front-load identity for first 3 seconds to help pairing UIs:
+        if (tick < 8) return 0x10; // first 2s: page 16
+        if (tick < 12) return 0x50; // then 80,80
+        if (tick < 16) return 0x51; // then 81,81
+        // After that, normal cadence with common pages every 65/66 and 131/132
+        const mod132 = (tick % 132) + 1; // 1..132
+        if (mod132 === 65 || mod132 === 66) return 0x50; // page 80 twice
+        if (mod132 === 131 || mod132 === 132) return 0x51; // page 81 twice
+
+        // Otherwise pattern within 64-block
+        const idx8 = tick % 64;
+        return pattern8[idx8 % 8];
+      }
+
+      function buildByPage(page) {
+        if (page === 0x10) return buildPage16();
+        if (page === 0x11) return buildPage17();
+        if (page === 0x16) return buildPage22();
+        if (page === 0x50) return buildPage80();
+        if (page === 0x51) return buildPage81();
+        return buildPage16();
+      }
+
+      function updateModelFromUI() {
+        rower.elapsed_s = Number($("elapsed").value) || 0;
+        rower.distance_m = Number($("distance").value) || 0;
+        rower.speed_ms = Number($("speed").value) || 0;
+        rower.hr_bpm = Number($("hr").value) || 255;
+        rower.spm = Number($("spm").value) || 0;
+        rower.power_w = Number($("power").value) || 0;
+        rower.strokes_acc = Number($("strokes").value) || 0;
+        rower.resistance_pct = clamp(Number($("resPct").value) || 0, 0, 100);
+        rower.stroke_len_m = Number($("strokeLen").value);
+      }
+
+      function startBroadcastLoop() {
+        if (rower.running) return;
+        rower.running = true;
+        rower.tick = 0;
+
+        rower.timer = setInterval(async () => {
+          try {
+            rower.tick++;
+
+            // Inject any requested pages immediately (send one per tick)
+            if (injectQueue.length > 0) {
+              const builder = injectQueue.shift();
+              await sendBroadcast(builder());
+            } else {
+              const page = nextPageForTick(rower.tick - 1);
+              await sendBroadcast(buildByPage(page));
+            }
+
+            // Update from UI each tick
+            updateModelFromUI();
+
+            // Simple mock progression if in IN_USE and page not driven externally
+            if (rower.feState === FE_STATE.IN_USE) {
+              // Advance elapsed/distance minimally to demonstrate rollover behavior
+              rower.elapsed_s += 0.25; // one ANT interval
+              // Distance increase from speed (m/s * 0.25 s)
+              rower.distance_m += rower.speed_ms * 0.25;
+              // Strokes accumulation from spm (per 0.25s)
+              rower.strokes_acc += rower.spm / 240;
+              $("elapsed").value = rower.elapsed_s.toFixed(2);
+              $("distance").value = Math.floor(rower.distance_m);
+              $("strokes").value = Math.floor(rower.strokes_acc);
+            }
+          } catch (e) {
+            log("Broadcast error: " + e);
+          }
+        }, 250);
+      }
+
+      // ================= UI events =================
+      $("btnStart").addEventListener("click", async () => {
+        const keyHex = $("key").value.trim();
+        const key = parseKey(keyHex);
+        if (!key) {
+          alert(
+            "Enter your 8-byte ANT+ network key as 16 hex characters (no spaces)."
+          );
+          return;
+        }
+        rower.devNum =
+          Number($("devNum").value) ||
+          rower.devNum ||
+          Math.floor(10000 + Math.random() * 50000);
+        rower.manufId = Number($("manufId").value || 1);
+        rower.prodId = Number($("prodId").value || 1);
+        rower.hwRev = Number($("hwRev").value || 1);
+        rower.swMain = Number($("swMain").value || 1);
+        rower.swSupp = Number($("swSupp").value || 0);
+
+        try {
+          await initAntMaster(key, rower.devNum);
+          startBroadcastLoop();
+          $("btnStart").disabled = true;
+        } catch (e) {
+          log("Init failed: " + e);
+        }
+      });
+
+      $("btnStop").addEventListener("click", async () => {
+        try {
+          await stopAnt();
+          $("btnStart").disabled = false;
+          rower.running = false;
+        } catch (e) {
+          log("Stop error: " + e);
+        }
+      });
+
+      $("btnLap").addEventListener("click", () => {
+        rower.lapToggle ^= 1;
+        log(`Lap toggle => ${rower.lapToggle}`);
+      });
+      $("btnStateReady").addEventListener("click", () => {
+        rower.feState = FE_STATE.READY;
+        log("State READY");
+      });
+      $("btnStateUse").addEventListener("click", () => {
+        rower.feState = FE_STATE.IN_USE;
+        log("State IN_USE");
+      });
+      $("btnStatePause").addEventListener("click", () => {
+        rower.feState = FE_STATE.FINISHED;
+        log("State FINISHED");
+      });
+
+      navigator.usb.addEventListener("disconnect", (ev) => {
+        if (device && ev.device === device) {
+          reading = false;
+          device = null;
+          setStatus("Disconnected");
+          $("btnStart").disabled = true;
+          $("btnStop").disabled = true;
+          if (rower.timer) clearInterval(rower.timer);
+          log("Device disconnected.");
+        }
+      });
+
+      // Connect button
+      $("btnConnect").addEventListener("click", connectDongle);
+    </script>
+  </body>
+</html>
