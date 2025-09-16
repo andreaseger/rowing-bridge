@@ -1,6 +1,7 @@
 import { test, expect } from "bun:test";
-import { INITIAL_VALUES, type SmartRowValues } from "../frontend/smartrow/parser";
+
 import { mapSmartRowToTelemetry } from "../frontend/smartrow/map";
+import { INITIAL_VALUES, type SmartRowValues } from "../frontend/smartrow/parser";
 
 test("mapSmartRowToTelemetry maps basic fields", () => {
   const v: SmartRowValues = {
@@ -30,5 +31,3 @@ test("mapSmartRowToTelemetry maps basic fields", () => {
   expect(out.strokeLength_m).toBeCloseTo(1.2);
   expect(out.speed_ms).toBeCloseTo(3.0);
 });
-
-

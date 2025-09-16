@@ -39,4 +39,3 @@ paths:
                 required: [status]
 components:
   schemas: {}
-

@@ -28,11 +28,5 @@
     "strokeLength_m": { "type": "number", "minimum": 0 },
     "speed_ms": { "type": "number", "minimum": 0 }
   },
-  "required": [
-    "timestamp_ms",
-    "strokeRate_spm",
-    "strokeCount"
-  ]
+  "required": ["timestamp_ms", "strokeRate_spm", "strokeCount"]
 }
-
-

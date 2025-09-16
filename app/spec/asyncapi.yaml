@@ -1,4 +1,4 @@
-asyncapi: '3.0.0'
+asyncapi: "3.0.0"
 info:
   title: Rowing Bridge WebSocket API
   version: 0.1.0
@@ -30,53 +30,53 @@ channels:
     description: Client → server stream of unified telemetry samples.
     messages:
       TelemetrySample:
-        $ref: '#/components/messages/TelemetrySample'
+        $ref: "#/components/messages/TelemetrySample"
   control.command:
     description: Control commands, bidirectional.
     messages:
       ControlCommand:
-        $ref: '#/components/messages/ControlCommand'
+        $ref: "#/components/messages/ControlCommand"
   server.event:
     description: Server-side events, errors, or status updates.
     messages:
       ServerEvent:
-        $ref: '#/components/messages/ServerEvent'
+        $ref: "#/components/messages/ServerEvent"
 operations:
   sendTelemetry:
     action: send
     channel:
-      $ref: '#/channels/telemetry.stream'
+      $ref: "#/channels/telemetry.stream"
     description: Send unified telemetry sample from client to server.
     messages:
-      - $ref: '#/channels/telemetry.stream/messages/TelemetrySample'
+      - $ref: "#/channels/telemetry.stream/messages/TelemetrySample"
   sendCommand:
     action: send
     channel:
-      $ref: '#/channels/control.command'
+      $ref: "#/channels/control.command"
     description: Send control command (start/stop/reset) from client to server.
     messages:
-      - $ref: '#/channels/control.command/messages/ControlCommand'
+      - $ref: "#/channels/control.command/messages/ControlCommand"
   receiveCommand:
     action: receive
     channel:
-      $ref: '#/channels/control.command'
+      $ref: "#/channels/control.command"
     description: Receive control command mirrored from server to client.
     messages:
-      - $ref: '#/channels/control.command/messages/ControlCommand'
+      - $ref: "#/channels/control.command/messages/ControlCommand"
   receiveServerEvent:
     action: receive
     channel:
-      $ref: '#/channels/server.event'
+      $ref: "#/channels/server.event"
     description: Receive server-side events and status updates.
     messages:
-      - $ref: '#/channels/server.event/messages/ServerEvent'
+      - $ref: "#/channels/server.event/messages/ServerEvent"
 components:
   messages:
     TelemetrySample:
       name: TelemetrySample
       contentType: application/json
       payload:
-        $ref: '#/components/schemas/Telemetry'
+        $ref: "#/components/schemas/Telemetry"
     ControlCommand:
       name: ControlCommand
       contentType: application/json
@@ -107,5 +107,4 @@ components:
         required: [type, timestamp_ms]
   schemas:
     Telemetry:
-      $ref: './schemas/telemetry.json'
-
+      $ref: "./schemas/telemetry.json"

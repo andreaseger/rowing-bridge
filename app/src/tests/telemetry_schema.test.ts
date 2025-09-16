@@ -1,5 +1,5 @@
-import { test, expect } from "bun:test";
 import Ajv2020 from "ajv/dist/2020";
+import { test, expect } from "bun:test";
 import { join } from "node:path";
 
 const appRoot = join(import.meta.dir, "..", "..");
@@ -44,5 +44,3 @@ test("Unified telemetry schema rejects missing required fields", async () => {
   const isValid = validate(invalidSample);
   expect(isValid).toBe(false);
 });
-
-

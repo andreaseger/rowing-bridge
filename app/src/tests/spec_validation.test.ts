@@ -1,8 +1,8 @@
-import { test, expect } from "bun:test";
-import { parse } from "yaml";
 import SwaggerParser from "@apidevtools/swagger-parser";
 import { Parser as AsyncAPIParser } from "@asyncapi/parser";
+import { test, expect } from "bun:test";
 import { join } from "node:path";
+import { parse } from "yaml";
 
 async function readYaml(filePath: string) {
   const text = await Bun.file(filePath).text();
@@ -65,5 +65,3 @@ test("AsyncAPI spec conforms to 3.0 (no validation errors)", async () => {
   }
   expect(errors.length).toBe(0);
 });
-
-

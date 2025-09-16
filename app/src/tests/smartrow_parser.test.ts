@@ -1,4 +1,5 @@
 import { test, expect } from "bun:test";
+
 import {
   INITIAL_VALUES,
   parseSmartRowEvent,
@@ -35,5 +36,3 @@ test("KEYLOCK response returns 0x23 when checksum invalid", () => {
   expect(Array.isArray(resp)).toBe(true);
   expect(resp[0]).toBe(0x23);
 });
-
-

@@ -1,5 +1,11 @@
-import { INITIAL_VALUES, type SmartRowValues, parseSmartRowEvent, parseV3Decrypt, calculateKeylockResponse } from "./parser";
 import { mapSmartRowToTelemetry } from "./map";
+import {
+  INITIAL_VALUES,
+  type SmartRowValues,
+  parseSmartRowEvent,
+  parseV3Decrypt,
+  calculateKeylockResponse,
+} from "./parser";
 
 const SERVICE_UUID = "00001234-0000-1000-8000-00805f9b34fb";
 const CHAR_UUID_WRITE = "00001235-0000-1000-8000-00805f9b34fb";
@@ -50,7 +56,9 @@ export class SmartRowClient {
       this.dataChar = await service.getCharacteristic(CHAR_UUID_DATA);
 
       await this.dataChar.startNotifications();
-      this.dataChar.addEventListener("characteristicvaluechanged", (evt: Event) => this.onNotify(evt as any));
+      this.dataChar.addEventListener("characteristicvaluechanged", (evt: Event) =>
+        this.onNotify(evt as any),
+      );
 
       this.smartRowV3 = null;
       this.halted = true;
@@ -71,7 +79,9 @@ export class SmartRowClient {
     try {
       this.stopHeartbeat();
       if (this.dataChar) {
-        try { await this.dataChar.stopNotifications(); } catch {}
+        try {
+          await this.dataChar.stopNotifications();
+        } catch {}
       }
       if (this.device?.gatt?.connected) {
         await this.device.gatt.disconnect();
@@ -87,7 +97,10 @@ export class SmartRowClient {
 
   private startHeartbeat() {
     if (this.hbTimer) return;
-    this.hbTimer = setInterval(() => this.sendByte(BYTE_PING).catch((e) => this.emitError(e)), 1000);
+    this.hbTimer = setInterval(
+      () => this.sendByte(BYTE_PING).catch((e) => this.emitError(e)),
+      1000,
+    );
   }
 
   private stopHeartbeat() {
@@ -148,12 +161,20 @@ export class SmartRowClient {
   }
 
   private async safeSend0x23() {
-    try { await this.sendByte(0x23); } catch {}
+    try {
+      await this.sendByte(0x23);
+    } catch {}
   }
 
-  private emitEvent(text: string) { this.callbacks.onEvent?.(text); }
-  private emitStatus(text: string) { this.callbacks.onStatus?.(text); }
-  private emitError(err: unknown) { this.callbacks.onError?.(err); }
+  private emitEvent(text: string) {
+    this.callbacks.onEvent?.(text);
+  }
+  private emitStatus(text: string) {
+    this.callbacks.onStatus?.(text);
+  }
+  private emitError(err: unknown) {
+    this.callbacks.onError?.(err);
+  }
 
   // Auto-reconnect helpers
   async enableReconnect() {
@@ -181,7 +202,9 @@ export class SmartRowClient {
           this.writeChar = await service.getCharacteristic(CHAR_UUID_WRITE);
           this.dataChar = await service.getCharacteristic(CHAR_UUID_DATA);
           await this.dataChar.startNotifications();
-          this.dataChar.addEventListener("characteristicvaluechanged", (evt: Event) => this.onNotify(evt as any));
+          this.dataChar.addEventListener("characteristicvaluechanged", (evt: Event) =>
+            this.onNotify(evt as any),
+          );
           this.emitStatus("reconnected");
           this.reconnectAttempt = 0;
           return;
@@ -191,9 +214,7 @@ export class SmartRowClient {
       }
       this.reconnectAttempt++;
       const delayMs = Math.min(30000, 1000 * Math.pow(2, this.reconnectAttempt));
-      await new Promise(r => setTimeout(r, delayMs));
+      await new Promise((r) => setTimeout(r, delayMs));
     }
   }
 }
-
-

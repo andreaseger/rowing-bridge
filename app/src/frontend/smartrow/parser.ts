@@ -33,7 +33,7 @@ export const INITIAL_VALUES: SmartRowValues = {
 export function parseSmartRowEvent(
   rawEvent: string,
   current: SmartRowValues,
-  options?: { halted?: boolean }
+  options?: { halted?: boolean },
 ): SmartRowValues {
   const event = rawEvent?.replace(/ /g, "0");
   if (!event || event.length < 1) return current;
@@ -66,7 +66,8 @@ export function parseSmartRowEvent(
     }
     case "e": {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
-      const paceInst = (parseInt(event[6] ?? "0") || 0) * 60 + (parseInt(event.slice(7, 9) || "0") || 0);
+      const paceInst =
+        (parseInt(event[6] ?? "0") || 0) * 60 + (parseInt(event.slice(7, 9) || "0") || 0);
       if (halted) {
         next.pace_inst = 0;
         next.speed = 0;
@@ -74,7 +75,8 @@ export function parseSmartRowEvent(
         next.pace_inst = paceInst;
         next.speed = paceInst !== 0 ? Math.floor((500 * 100) / paceInst) : 0;
       }
-      const paceAvg = (parseInt(event[9] ?? "0") || 0) * 60 + (parseInt(event.slice(10, 12) || "0") || 0);
+      const paceAvg =
+        (parseInt(event[9] ?? "0") || 0) * 60 + (parseInt(event.slice(10, 12) || "0") || 0);
       next.pace_avg = paceAvg;
       return next;
     }
@@ -118,5 +120,3 @@ export function calculateKeylockResponse(keylock: string): number[] {
   resp.push(0x0d);
   return resp;
 }
-
-

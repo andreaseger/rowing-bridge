@@ -1,4 +1,5 @@
 import { test, expect } from "bun:test";
+
 import { TelemetryWSClient } from "../frontend/ws";
 
 test("TelemetryWSClient connects only once and queues send when closed", () => {
@@ -10,5 +11,3 @@ test("TelemetryWSClient connects only once and queues send when closed", () => {
   expect(ok).toBe(false);
   client.disconnect();
 });
-
-

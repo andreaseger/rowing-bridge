@@ -14,7 +14,11 @@ export class TelemetryWSClient {
   }
 
   connect() {
-    if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) return;
+    if (
+      this.socket &&
+      (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)
+    )
+      return;
     this.socket = new WebSocket(this.opts.url);
     this.socket.addEventListener("open", () => this.opts.onOpen?.());
     this.socket.addEventListener("close", (ev) => this.opts.onClose?.(ev));
@@ -23,7 +27,9 @@ export class TelemetryWSClient {
 
   disconnect() {
     if (this.socket) {
-      try { this.socket.close(); } catch {}
+      try {
+        this.socket.close();
+      } catch {}
     }
     this.socket = null;
   }
@@ -34,5 +40,3 @@ export class TelemetryWSClient {
     return true;
   }
 }
-
-

@@ -12,13 +12,13 @@ export function App() {
   const [values, setValues] = useState<any>(null);
   const [log, setLog] = useState<string[]>([]);
 
-  const appendLog = (line: string) => setLog(prev => [...prev.slice(-200), line]);
+  const appendLog = (line: string) => setLog((prev) => [...prev.slice(-200), line]);
 
   const ensureClient = () => {
     if (!clientRef.current) {
       clientRef.current = new SmartRowClient({
         onStatus: setStatus,
-        onUpdate: v => {
+        onUpdate: (v) => {
           setValues({ ...v });
           const ws = wsRef.current;
           if (ws) {
@@ -26,8 +26,8 @@ export function App() {
             ws.sendTelemetry({ source: "smartrow", values: v });
           }
         },
-        onEvent: t => appendLog(t),
-        onError: e => appendLog("ERR: " + ((e as any)?.message ?? String(e))),
+        onEvent: (t) => appendLog(t),
+        onError: (e) => appendLog("ERR: " + ((e as any)?.message ?? String(e))),
       });
     }
     return clientRef.current;
@@ -63,19 +63,31 @@ export function App() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-6 grid gap-4">
+    <div className="mx-auto grid max-w-4xl gap-4 p-6">
       <h1 className="text-2xl font-bold">Rowing Bridge</h1>
       <div className="flex gap-2">
-        <button className="px-3 py-1 border rounded" onClick={onConnect}>Connect SmartRow</button>
-        <button className="px-3 py-1 border rounded" onClick={onDisconnect}>Disconnect</button>
-        <button className="px-3 py-1 border rounded" onClick={onWsConnect}>Connect WS</button>
-        <button className="px-3 py-1 border rounded" onClick={onWsDisconnect}>Disconnect WS</button>
+        <button className="rounded border px-3 py-1" onClick={onConnect}>
+          Connect SmartRow
+        </button>
+        <button className="rounded border px-3 py-1" onClick={onDisconnect}>
+          Disconnect
+        </button>
+        <button className="rounded border px-3 py-1" onClick={onWsConnect}>
+          Connect WS
+        </button>
+        <button className="rounded border px-3 py-1" onClick={onWsDisconnect}>
+          Disconnect WS
+        </button>
       </div>
-      <div className="text-sm text-gray-200">Status: {status} • {wsStatus}</div>
-      <pre className="text-xs bg-white text-gray-900 p-2 rounded max-h-48 overflow-auto">{JSON.stringify(values, null, 2)}</pre>
+      <div className="text-sm text-gray-200">
+        Status: {status} • {wsStatus}
+      </div>
+      <pre className="max-h-48 overflow-auto rounded bg-white p-2 text-xs text-gray-900">
+        {JSON.stringify(values, null, 2)}
+      </pre>
       <div>
-        <div className="font-medium mb-1">Log</div>
-        <div className="text-xs bg-white text-gray-900 p-2 rounded max-h-48 overflow-auto">
+        <div className="mb-1 font-medium">Log</div>
+        <div className="max-h-48 overflow-auto rounded bg-white p-2 text-xs text-gray-900">
           {log.map((l, i) => (
             <div key={i}>{l}</div>
           ))}

@@ -30,5 +30,3 @@ export function mapSmartRowToTelemetry(v: SmartRowValues, now: number = Date.now
     speed_ms: v.speed ? v.speed / 100 : undefined,
   };
 }
-
-
