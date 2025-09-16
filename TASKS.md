@@ -19,11 +19,12 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 
 ## Milestones
 1) Foundations and Specs
-2) Web App BLE integrations (FTMS, SmartRow, HRM)
-3) Unified Telemetry Model + Validation
-4) Backend WS + ANT+ Bridge
-5) End-to-End MVP
-6) Hardening and UX polish
+2) Web App SmartRow BLE integration (priority)
+3) Web App FTMS + HRM integrations
+4) Unified Telemetry Validation (end-to-end)
+5) Backend WS + ANT+ Bridge
+6) End-to-End MVP
+7) Hardening and UX polish
 
 ---
 
@@ -36,18 +37,18 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - [x] Define unified telemetry data model
 
 ## In Progress Tasks
-
+- [ ] Implement SmartRow BLE connector in web app
 
 ## Future Tasks
 
-- [ ] Implement WebSocket server in backend
-- [ ] Implement ANT+ broadcast bridge
 - [ ] Implement FTMS BLE connector in web app
-- [ ] Implement SmartRow BLE connector in web app
 - [ ] Implement optional BLE HRM connector in web app
 - [ ] Activity control UI (start/stop/reset)
 - [ ] Live metrics UI (pace, stroke rate, power, distance, HR)
 - [ ] WebSocket client in web app, send unified telemetry
+- [ ] Implement WebSocket server in backend
+- [ ] Validate incoming telemetry against JSON Schema
+- [ ] Implement ANT+ broadcast bridge
 - [ ] Backend control mirroring and safety checks
 - [ ] Minimal persistence of session summary (optional)
 - [ ] CI script to validate OpenAPI/AsyncAPI
@@ -76,8 +77,8 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - [x] Add JSON Schema; validate on both client and server
 
 ### 3) Web App BLE Connectors
+- [ ] SmartRow connector: scan service UUIDs, parse notifications, handshake
 - [ ] FTMS connector: scan, pair, subscribe to characteristics; control ops
-- [ ] SmartRow connector: scan service UUIDs, parse notifications
 - [ ] HRM connector (standard Heart Rate service)
 - [ ] Connection lifecycle handling (reconnect, permissions, errors)
 - [ ] Unit tests using mock Bluetooth (TDD)
