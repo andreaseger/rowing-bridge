@@ -1,0 +1,153 @@
+import { INITIAL_VALUES, SmartRowValues, parseSmartRowEvent, parseV3Decrypt, calculateKeylockResponse } from "./parser";
+
+const SERVICE_UUID = "00001234-0000-1000-8000-00805f9b34fb";
+const CHAR_UUID_WRITE = "00001235-0000-1000-8000-00805f9b34fb";
+const CHAR_UUID_DATA = "00001236-0000-1000-8000-00805f9b34fb";
+
+const BYTE_PING = 0x24; // heartbeat
+const RESET_SEQUENCE = [13, 86, 64, 13];
+
+export type SmartRowCallbacks = {
+  onUpdate?: (values: SmartRowValues) => void;
+  onEvent?: (text: string) => void;
+  onStatus?: (status: string) => void;
+  onError?: (err: unknown) => void;
+};
+
+export class SmartRowClient {
+  private device: BluetoothDevice | null = null;
+  private server: BluetoothRemoteGATTServer | null = null;
+  private writeChar: BluetoothRemoteGATTCharacteristic | null = null;
+  private dataChar: BluetoothRemoteGATTCharacteristic | null = null;
+  private hbTimer: any = null;
+  private smartRowV3: boolean | null = null;
+  private halted: boolean = true;
+  private values: SmartRowValues = { ...INITIAL_VALUES };
+  private callbacks: SmartRowCallbacks;
+
+  constructor(callbacks: SmartRowCallbacks = {}) {
+    this.callbacks = callbacks;
+  }
+
+  async connect(): Promise<void> {
+    try {
+      this.emitStatus("requesting-device");
+      this.device = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: "SmartRow" }],
+        optionalServices: [SERVICE_UUID],
+      });
+
+      this.device.addEventListener("gattserverdisconnected", () => this.disconnect());
+
+      this.emitStatus("connecting");
+      this.server = await this.device.gatt!.connect();
+
+      const service = await this.server.getPrimaryService(SERVICE_UUID);
+      this.writeChar = await service.getCharacteristic(CHAR_UUID_WRITE);
+      this.dataChar = await service.getCharacteristic(CHAR_UUID_DATA);
+
+      await this.dataChar.startNotifications();
+      this.dataChar.addEventListener("characteristicvaluechanged", (evt: Event) => this.onNotify(evt as any));
+
+      this.smartRowV3 = null;
+      this.halted = true;
+      this.values = { ...INITIAL_VALUES };
+      this.emitStatus("connected");
+
+      this.startHeartbeat();
+      // delayed reset as in PoC
+      setTimeout(() => this.sendReset().catch((e) => this.emitError(e)), 3000);
+    } catch (e) {
+      this.emitError(e);
+      await this.disconnect();
+      throw e;
+    }
+  }
+
+  async disconnect(): Promise<void> {
+    try {
+      this.stopHeartbeat();
+      if (this.dataChar) {
+        try { await this.dataChar.stopNotifications(); } catch {}
+      }
+      if (this.device?.gatt?.connected) {
+        await this.device.gatt.disconnect();
+      }
+    } finally {
+      this.device = null;
+      this.server = null;
+      this.writeChar = null;
+      this.dataChar = null;
+      this.emitStatus("disconnected");
+    }
+  }
+
+  private startHeartbeat() {
+    if (this.hbTimer) return;
+    this.hbTimer = setInterval(() => this.sendByte(BYTE_PING).catch((e) => this.emitError(e)), 1000);
+  }
+
+  private stopHeartbeat() {
+    if (this.hbTimer) clearInterval(this.hbTimer);
+    this.hbTimer = null;
+  }
+
+  private async sendReset() {
+    for (const b of RESET_SEQUENCE) {
+      await this.sendByte(b);
+      await new Promise((r) => setTimeout(r, 20));
+    }
+  }
+
+  private async sendByte(b: number) {
+    if (!this.writeChar) throw new Error("Write characteristic not ready");
+    await this.writeChar.writeValue(new Uint8Array([b]));
+  }
+
+  private async onNotify(evt: { target: { value: DataView } }) {
+    try {
+      const dv = evt.target.value;
+      const u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+      const text = new TextDecoder("ascii").decode(u8);
+      this.emitEvent("RX: " + text);
+      this.handleEvent(text);
+    } catch (e) {
+      this.emitError(e);
+    }
+  }
+
+  private async handleEvent(raw: string) {
+    if (raw.includes("V3.00")) {
+      this.smartRowV3 = true;
+      await this.safeSend0x23();
+      return;
+    }
+    if (raw.includes("KEYLOCK")) {
+      this.smartRowV3 = true;
+      const resp = calculateKeylockResponse(raw);
+      await this.writeChar!.writeValue(new Uint8Array(resp));
+      return;
+    }
+
+    const event = this.smartRowV3 ? parseV3Decrypt(raw) : raw;
+    // halt detection
+    if (event[0] === "f") {
+      this.halted = event[11] === "!" ? true : this.halted;
+      if (!this.halted) {
+        // running state
+      }
+    }
+    this.values = parseSmartRowEvent(event, this.values, { halted: this.halted });
+    this.callbacks.onUpdate?.(this.values);
+  }
+
+  private async safeSend0x23() {
+    try { await this.sendByte(0x23); } catch {}
+  }
+
+  private emitEvent(text: string) { this.callbacks.onEvent?.(text); }
+  private emitStatus(text: string) { this.callbacks.onStatus?.(text); }
+  private emitError(err: unknown) { this.callbacks.onError?.(err); }
+}
+
+

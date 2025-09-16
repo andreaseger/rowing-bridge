@@ -1,30 +1,57 @@
-import { APITester } from "./APITester";
+import { useRef, useState } from "react";
 import "./index.css";
 
-import logo from "./logo.svg";
-import reactLogo from "./react.svg";
+import { SmartRowClient } from "./frontend/smartrow/ble";
 
 export function App() {
-  return (
-    <div className="max-w-7xl mx-auto p-8 text-center relative z-10">
-      <div className="flex justify-center items-center gap-8 mb-8">
-        <img
-          src={logo}
-          alt="Bun Logo"
-          className="h-24 p-6 transition-all duration-300 hover:drop-shadow-[0_0_2em_#646cffaa] scale-120"
-        />
-        <img
-          src={reactLogo}
-          alt="React Logo"
-          className="h-24 p-6 transition-all duration-300 hover:drop-shadow-[0_0_2em_#61dafbaa] animate-[spin_20s_linear_infinite]"
-        />
-      </div>
+  const clientRef = useRef<SmartRowClient | null>(null);
+  const [status, setStatus] = useState("idle");
+  const [values, setValues] = useState<any>(null);
+  const [log, setLog] = useState<string[]>([]);
 
-      <h1 className="text-5xl font-bold my-4 leading-tight">Bun + React</h1>
-      <p>
-        Edit <code className="bg-[#1a1a1a] px-2 py-1 rounded font-mono">src/App.tsx</code> and save to test HMR
-      </p>
-      <APITester />
+  const appendLog = (line: string) => setLog(prev => [...prev.slice(-200), line]);
+
+  const ensureClient = () => {
+    if (!clientRef.current) {
+      clientRef.current = new SmartRowClient({
+        onStatus: setStatus,
+        onUpdate: v => setValues({ ...v }),
+        onEvent: t => appendLog(t),
+        onError: e => appendLog("ERR: " + ((e as any)?.message ?? String(e))),
+      });
+    }
+    return clientRef.current;
+  };
+
+  const onConnect = async () => {
+    try {
+      await ensureClient().connect();
+    } catch {}
+  };
+
+  const onDisconnect = async () => {
+    try {
+      await ensureClient().disconnect();
+    } catch {}
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto p-6 grid gap-4">
+      <h1 className="text-2xl font-bold">Rowing Bridge</h1>
+      <div className="flex gap-2">
+        <button className="px-3 py-1 border rounded" onClick={onConnect}>Connect SmartRow</button>
+        <button className="px-3 py-1 border rounded" onClick={onDisconnect}>Disconnect</button>
+      </div>
+      <div className="text-sm text-gray-600">Status: {status}</div>
+      <pre className="text-xs bg-gray-50 p-2 rounded max-h-48 overflow-auto">{JSON.stringify(values, null, 2)}</pre>
+      <div>
+        <div className="font-medium mb-1">Log</div>
+        <div className="text-xs bg-gray-50 p-2 rounded max-h-48 overflow-auto">
+          {log.map((l, i) => (
+            <div key={i}>{l}</div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

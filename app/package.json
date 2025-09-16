@@ -7,7 +7,7 @@
     "dev": "bun --hot src/index.tsx",
     "start": "NODE_ENV=production bun src/index.tsx",
     "build": "bun run build.ts",
-    "spectral": "bun run spectral lint spec/*.yaml"
+    "validate": "bun run spectral lint spec/*.yaml"
   },
   "dependencies": {
     "bun-plugin-tailwind": "^0.0.15",

@@ -6,7 +6,7 @@ alwaysApply: true
 ## Core Directives
 
 1.  **TDD (Test-Driven Development) is Mandatory**:
-    *   Always write a failing test *before* writing implementation code.
+    *   Always write and run a failing test *before* writing implementation code.
     *   Write the minimum amount of code required to make the test pass.
     *   Refactor the code after the test passes.
     *   Ensure all new code is accompanied by corresponding tests.
