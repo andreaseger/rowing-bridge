@@ -27,9 +27,9 @@ You MUST follow these rules whenever you are operating inside a Git repository.
 
 ### Committing Changes
 
-- Each commit MUST correspond to a successful, verified subtask. Do not commit failing code.
+- Each commit MUST correspond to a successful, verified task. Do not commit failing code.
 - All commit messages MUST adhere strictly to the [Conventional Commits v1.0.0 specification](https://www.conventionalcommits.org/en/v1.0.0/).
-- Commit frequently after each verified subtask, using code_execution for Git commands.
+- Commit frequently after each verified task, using code_execution for Git commands. Do not split changes into multiple commits.
 
 ### Situational Awareness
 

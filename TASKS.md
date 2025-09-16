@@ -31,6 +31,7 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 
 - [x] Repo initialized with Bun React Tailwind template
 - [x] PoCs present under `docs/poc_web/`
+- [x] Analyze `docs/poc_web/*`
 
 ## In Progress Tasks
 
