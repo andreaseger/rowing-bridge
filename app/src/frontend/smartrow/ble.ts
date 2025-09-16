@@ -1,4 +1,5 @@
 import { INITIAL_VALUES, type SmartRowValues, parseSmartRowEvent, parseV3Decrypt, calculateKeylockResponse } from "./parser";
+import { mapSmartRowToTelemetry } from "./map";
 
 const SERVICE_UUID = "00001234-0000-1000-8000-00805f9b34fb";
 const CHAR_UUID_WRITE = "00001235-0000-1000-8000-00805f9b34fb";
@@ -141,6 +142,9 @@ export class SmartRowClient {
     }
     this.values = parseSmartRowEvent(event, this.values, { halted: this.halted });
     this.callbacks.onUpdate?.(this.values);
+    // Prepare telemetry payload for future WS streaming
+    const telemetry = mapSmartRowToTelemetry(this.values);
+    this.callbacks.onEvent?.("telemetry: " + JSON.stringify(telemetry));
   }
 
   private async safeSend0x23() {
