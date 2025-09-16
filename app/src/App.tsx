@@ -42,11 +42,11 @@ export function App() {
         <button className="px-3 py-1 border rounded" onClick={onConnect}>Connect SmartRow</button>
         <button className="px-3 py-1 border rounded" onClick={onDisconnect}>Disconnect</button>
       </div>
-      <div className="text-sm text-gray-600">Status: {status}</div>
-      <pre className="text-xs bg-gray-50 p-2 rounded max-h-48 overflow-auto">{JSON.stringify(values, null, 2)}</pre>
+      <div className="text-sm text-gray-200">Status: {status}</div>
+      <pre className="text-xs bg-white text-gray-900 p-2 rounded max-h-48 overflow-auto">{JSON.stringify(values, null, 2)}</pre>
       <div>
         <div className="font-medium mb-1">Log</div>
-        <div className="text-xs bg-gray-50 p-2 rounded max-h-48 overflow-auto">
+        <div className="text-xs bg-white text-gray-900 p-2 rounded max-h-48 overflow-auto">
           {log.map((l, i) => (
             <div key={i}>{l}</div>
           ))}
