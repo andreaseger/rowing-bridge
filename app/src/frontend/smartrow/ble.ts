@@ -1,4 +1,4 @@
-import { INITIAL_VALUES, SmartRowValues, parseSmartRowEvent, parseV3Decrypt, calculateKeylockResponse } from "./parser";
+import { INITIAL_VALUES, type SmartRowValues, parseSmartRowEvent, parseV3Decrypt, calculateKeylockResponse } from "./parser";
 
 const SERVICE_UUID = "00001234-0000-1000-8000-00805f9b34fb";
 const CHAR_UUID_WRITE = "00001235-0000-1000-8000-00805f9b34fb";
@@ -15,15 +15,17 @@ export type SmartRowCallbacks = {
 };
 
 export class SmartRowClient {
-  private device: BluetoothDevice | null = null;
-  private server: BluetoothRemoteGATTServer | null = null;
-  private writeChar: BluetoothRemoteGATTCharacteristic | null = null;
-  private dataChar: BluetoothRemoteGATTCharacteristic | null = null;
+  private device: any | null = null;
+  private server: any | null = null;
+  private writeChar: any | null = null;
+  private dataChar: any | null = null;
   private hbTimer: any = null;
   private smartRowV3: boolean | null = null;
   private halted: boolean = true;
   private values: SmartRowValues = { ...INITIAL_VALUES };
   private callbacks: SmartRowCallbacks;
+  private reconnecting: boolean = false;
+  private reconnectAttempt: number = 0;
 
   constructor(callbacks: SmartRowCallbacks = {}) {
     this.callbacks = callbacks;
@@ -32,7 +34,7 @@ export class SmartRowClient {
   async connect(): Promise<void> {
     try {
       this.emitStatus("requesting-device");
-      this.device = await navigator.bluetooth.requestDevice({
+      this.device = await (navigator as any).bluetooth.requestDevice({
         filters: [{ namePrefix: "SmartRow" }],
         optionalServices: [SERVICE_UUID],
       });
@@ -148,6 +150,46 @@ export class SmartRowClient {
   private emitEvent(text: string) { this.callbacks.onEvent?.(text); }
   private emitStatus(text: string) { this.callbacks.onStatus?.(text); }
   private emitError(err: unknown) { this.callbacks.onError?.(err); }
+
+  // Auto-reconnect helpers
+  async enableReconnect() {
+    this.reconnecting = true;
+    this.reconnectAttempt = 0;
+    await this.tryReconnectLoop();
+  }
+
+  disableReconnect() {
+    this.reconnecting = false;
+  }
+
+  private async tryReconnectLoop() {
+    while (this.reconnecting) {
+      try {
+        const devices = await (navigator as any).bluetooth.getDevices?.();
+        const dev = Array.isArray(devices)
+          ? devices.find((d: any) => d.name && String(d.name).startsWith("SmartRow"))
+          : null;
+        if (dev) {
+          this.device = dev;
+          this.emitStatus("reconnecting");
+          this.server = await dev.gatt.connect();
+          const service = await this.server.getPrimaryService(SERVICE_UUID);
+          this.writeChar = await service.getCharacteristic(CHAR_UUID_WRITE);
+          this.dataChar = await service.getCharacteristic(CHAR_UUID_DATA);
+          await this.dataChar.startNotifications();
+          this.dataChar.addEventListener("characteristicvaluechanged", (evt: Event) => this.onNotify(evt as any));
+          this.emitStatus("reconnected");
+          this.reconnectAttempt = 0;
+          return;
+        }
+      } catch (e) {
+        this.emitError(e);
+      }
+      this.reconnectAttempt++;
+      const delayMs = Math.min(30000, 1000 * Math.pow(2, this.reconnectAttempt));
+      await new Promise(r => setTimeout(r, delayMs));
+    }
+  }
 }
 
 
