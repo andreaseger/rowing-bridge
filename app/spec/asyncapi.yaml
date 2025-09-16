@@ -1,0 +1,74 @@
+asyncapi: '2.6.0'
+info:
+  title: Rowing Bridge WebSocket API
+  version: 0.1.0
+  description: >-
+    WebSocket messaging for unified telemetry streaming, control commands,
+    and server events between the web app and backend.
+defaultContentType: application/json
+servers:
+  local:
+    url: ws://localhost:3000/ws
+    protocol: ws
+channels:
+  telemetry.stream:
+    description: Client → server stream of unified telemetry samples.
+    publish:
+      summary: Telemetry sample
+      message:
+        $ref: '#/components/messages/TelemetrySample'
+  control.command:
+    description: Control commands, bidirectional.
+    publish:
+      summary: Client → server command
+      message:
+        $ref: '#/components/messages/ControlCommand'
+    subscribe:
+      summary: Server → client command (mirroring or server-initiated)
+      message:
+        $ref: '#/components/messages/ControlCommand'
+  server.event:
+    description: Server-side events, errors, or status updates.
+    subscribe:
+      summary: Server → client events
+      message:
+        $ref: '#/components/messages/ServerEvent'
+components:
+  messages:
+    TelemetrySample:
+      name: TelemetrySample
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/Telemetry'
+    ControlCommand:
+      name: ControlCommand
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            enum: [start, stop, reset]
+          timestamp_ms:
+            type: integer
+            minimum: 0
+        required: [type, timestamp_ms]
+    ServerEvent:
+      name: ServerEvent
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          type:
+            type: string
+            enum: [status, error]
+          message:
+            type: string
+          timestamp_ms:
+            type: integer
+            minimum: 0
+        required: [type, timestamp_ms]
+  schemas:
+    Telemetry:
+      $ref: './schemas/telemetry.json'
+

@@ -1,0 +1,32 @@
+openapi: 3.1.0
+info:
+  title: Rowing Bridge API
+  version: 0.1.0
+  description: >-
+    Minimal REST API for health and optional control endpoints for the
+    Rowing Bridge backend service.
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      operationId: healthz
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                required: [status]
+components:
+  schemas:
+    Empty:
+      type: object
+

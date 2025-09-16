@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/telemetry.json",
+  "title": "Unified Rowing Telemetry",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "timestamp_ms": { "type": "integer", "minimum": 0 },
+    "sampleIndex": { "type": "integer", "minimum": 0 },
+    "strokeRate_spm": { "type": "number", "minimum": 0 },
+    "strokeCount": { "type": "integer", "minimum": 0 },
+    "distance_m": { "type": "number", "minimum": 0 },
+    "pace_s_500m": { "type": "number", "minimum": 0 },
+    "avgPace_s_500m": { "type": "number", "minimum": 0 },
+    "power_w": { "type": "number" },
+    "avgPower_w": { "type": "number" },
+    "dragFactor": { "type": "number", "minimum": 0 },
+    "heartRate_bpm": { "type": "integer", "minimum": 0 },
+    "calories_kcal": { "type": "number", "minimum": 0 },
+    "energy_total_kcal": { "type": "number", "minimum": 0 },
+    "energy_per_hour_kcal": { "type": "number", "minimum": 0 },
+    "energy_per_min_kcal": { "type": "number", "minimum": 0 },
+    "met": { "type": "number", "minimum": 0 },
+    "totalTime_s": { "type": "number", "minimum": 0 },
+    "elapsedTime_s": { "type": "number", "minimum": 0 },
+    "remainingTime_s": { "type": "number", "minimum": 0 },
+    "resistance": { "type": "number" },
+    "strokeLength_m": { "type": "number", "minimum": 0 },
+    "speed_ms": { "type": "number", "minimum": 0 }
+  },
+  "required": [
+    "timestamp_ms",
+    "strokeRate_spm",
+    "strokeCount"
+  ]
+}
+
+
