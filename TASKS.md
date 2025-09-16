@@ -32,11 +32,11 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - [x] Repo initialized with Bun React Tailwind template
 - [x] PoCs present under `docs/poc_web/`
 - [x] Analyze `docs/poc_web/*`
+- [x] Create OpenAPI/AsyncAPI specs in `/app/spec`
+- [x] Define unified telemetry data model
 
 ## In Progress Tasks
 
-- [ ] Create OpenAPI/AsyncAPI specs in `/app/spec`
-- [ ] Define unified telemetry data model
 
 ## Future Tasks
 
@@ -57,23 +57,23 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 ## Detailed Task List
 
 ### 1) Foundations and Specs
-- [ ] Establish spec files under `/app/spec`:
+- [x] Establish spec files under `/app/spec`:
   - `openapi.yaml`: REST endpoints (health, device stats, optional control)
   - `asyncapi.yaml`: WebSocket channels and message schemas
-- [ ] Define message contracts:
+- [x] Define message contracts:
   - `telemetry.stream` (client→server): unified rowing samples
   - `control.command` (both ways): start/stop/reset, broadcast state
   - `server.event` (server→client): status, errors
 - [ ] Document device capability detection and fallbacks.
 
 ### 2) Unified Telemetry Model
-- [ ] Design shape with required fields independent of source:
+- [x] Design shape with required fields independent of source:
   - timestamp (ms), sampleIndex, strokeRate_spm, pace_s_500m, power_w,
     distance_m, totalTime_s, dragFactor (optional), heartRate_bpm (optional),
     calories_kcal (optional), splitN (optional)
-- [ ] Map FTMS characteristics to unified fields
-- [ ] Map SmartRow notifications to unified fields
-- [ ] Add JSON Schema; validate on both client and server
+- [x] Map FTMS characteristics to unified fields
+- [x] Map SmartRow notifications to unified fields
+- [x] Add JSON Schema; validate on both client and server
 
 ### 3) Web App BLE Connectors
 - [ ] FTMS connector: scan, pair, subscribe to characteristics; control ops

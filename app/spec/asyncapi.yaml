@@ -1,38 +1,75 @@
-asyncapi: '2.6.0'
+asyncapi: '3.0.0'
 info:
   title: Rowing Bridge WebSocket API
   version: 0.1.0
   description: >-
     WebSocket messaging for unified telemetry streaming, control commands,
     and server events between the web app and backend.
+  contact:
+    name: Rowing Bridge
+    url: https://github.com/ane/rowing_bridge
+    email: devnull@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  tags:
+    - name: telemetry
+      description: Unified telemetry streaming
+    - name: control
+      description: Control commands
+    - name: status
+      description: Server status events
 defaultContentType: application/json
 servers:
   local:
-    url: ws://localhost:3000/ws
+    host: localhost:3000
     protocol: ws
+    pathname: /ws
 channels:
   telemetry.stream:
     description: Client → server stream of unified telemetry samples.
-    publish:
-      summary: Telemetry sample
-      message:
+    messages:
+      TelemetrySample:
         $ref: '#/components/messages/TelemetrySample'
   control.command:
     description: Control commands, bidirectional.
-    publish:
-      summary: Client → server command
-      message:
-        $ref: '#/components/messages/ControlCommand'
-    subscribe:
-      summary: Server → client command (mirroring or server-initiated)
-      message:
+    messages:
+      ControlCommand:
         $ref: '#/components/messages/ControlCommand'
   server.event:
     description: Server-side events, errors, or status updates.
-    subscribe:
-      summary: Server → client events
-      message:
+    messages:
+      ServerEvent:
         $ref: '#/components/messages/ServerEvent'
+operations:
+  sendTelemetry:
+    action: send
+    channel:
+      $ref: '#/channels/telemetry.stream'
+    description: Send unified telemetry sample from client to server.
+    messages:
+      - $ref: '#/channels/telemetry.stream/messages/TelemetrySample'
+  sendCommand:
+    action: send
+    channel:
+      $ref: '#/channels/control.command'
+    description: Send control command (start/stop/reset) from client to server.
+    messages:
+      - $ref: '#/channels/control.command/messages/ControlCommand'
+  receiveCommand:
+    action: receive
+    channel:
+      $ref: '#/channels/control.command'
+    description: Receive control command mirrored from server to client.
+    messages:
+      - $ref: '#/channels/control.command/messages/ControlCommand'
+  receiveServerEvent:
+    action: receive
+    channel:
+      $ref: '#/channels/server.event'
+    description: Receive server-side events and status updates.
+    messages:
+      - $ref: '#/channels/server.event/messages/ServerEvent'
 components:
   messages:
     TelemetrySample:

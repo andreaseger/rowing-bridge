@@ -5,13 +5,25 @@ info:
   description: >-
     Minimal REST API for health and optional control endpoints for the
     Rowing Bridge backend service.
+  contact:
+    name: Rowing Bridge
+    url: https://github.com/ane/rowing_bridge
+    email: devnull@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
 servers:
   - url: http://localhost:3000
     description: Local development server
+tags:
+  - name: health
+    description: Liveness and readiness endpoints
 paths:
   /healthz:
     get:
       summary: Health check
+      description: Returns service health status.
+      tags: [health]
       operationId: healthz
       responses:
         "200":
@@ -26,7 +38,5 @@ paths:
                     enum: [ok]
                 required: [status]
 components:
-  schemas:
-    Empty:
-      type: object
+  schemas: {}
 
