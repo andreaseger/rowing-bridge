@@ -6,16 +6,17 @@
   "scripts": {
     "dev": "bun --hot src/index.tsx",
     "start": "NODE_ENV=production bun src/index.tsx",
-    "build": "bun run build.ts"
+    "build": "bun run build.ts",
+    "spectral": "bun run spectral lint spec/*.yaml"
   },
   "dependencies": {
-    "@stoplight/spectral-cli": "^6.15.0",
     "bun-plugin-tailwind": "^0.0.15",
     "react": "^19",
     "react-dom": "^19",
     "tailwindcss": "^4.1.11"
   },
   "devDependencies": {
+    "@stoplight/spectral-cli": "^6.15.0",
     "@apidevtools/swagger-parser": "^12.0.0",
     "@asyncapi/parser": "^3.4.0",
     "@types/bun": "latest",
