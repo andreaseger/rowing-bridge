@@ -1,0 +1,124 @@
+# Rowing Bridge – Roadmap and Task List
+
+High-level plan and actionable tasks to deliver a two-part tool:
+- Web app: Connects to BLE FTMS or SmartRow rowing machines (and optional BLE HRM), controls activity, visualizes live metrics, and streams unified telemetry to backend via WebSocket.
+- Backend service: Manages ANT+ USB dongle, exposes as Rowing Fitness Machine, mirrors control state, forwards unified telemetry to ANT+ broadcast so a Garmin watch can record the workout.
+
+References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, `ant.html`) demonstrate device discovery, connection, and data shapes.
+
+## Goals and Non-Goals
+- Deliver a minimally viable end-to-end workout: connect → row → data rebroadcast over ANT+ → Garmin records.
+- Unified telemetry model independent of source (FTMS vs SmartRow).
+- TDD and API-first for all new modules.
+- Non-goals: historical storage, auth, multi-user tenancy, cloud deploy.
+
+## Architecture Overview
+- Web App (Bun + React + Tailwind): Web Bluetooth for devices; WebSocket to backend; HMR for dev.
+- Backend (Bun server): WebSocket endpoint; ANT+ bridge module (USB dongle) to broadcast rowing machine profile; shared schema validation.
+- Specs: `/app/spec` holds OpenAPI (websocket handshake + control REST) and AsyncAPI (WS message schemas).
+
+## Milestones
+1) Foundations and Specs
+2) Web App BLE integrations (FTMS, SmartRow, HRM)
+3) Unified Telemetry Model + Validation
+4) Backend WS + ANT+ Bridge
+5) End-to-End MVP
+6) Hardening and UX polish
+
+---
+
+## Completed Tasks
+
+- [x] Repo initialized with Bun React Tailwind template
+- [x] PoCs present under `docs/poc_web/`
+
+## In Progress Tasks
+
+- [ ] Create OpenAPI/AsyncAPI specs in `/app/spec`
+- [ ] Define unified telemetry data model
+
+## Future Tasks
+
+- [ ] Implement WebSocket server in backend
+- [ ] Implement ANT+ broadcast bridge
+- [ ] Implement FTMS BLE connector in web app
+- [ ] Implement SmartRow BLE connector in web app
+- [ ] Implement optional BLE HRM connector in web app
+- [ ] Activity control UI (start/stop/reset)
+- [ ] Live metrics UI (pace, stroke rate, power, distance, HR)
+- [ ] WebSocket client in web app, send unified telemetry
+- [ ] Backend control mirroring and safety checks
+- [ ] Minimal persistence of session summary (optional)
+- [ ] CI script to validate OpenAPI/AsyncAPI
+
+---
+
+## Detailed Task List
+
+### 1) Foundations and Specs
+- [ ] Establish spec files under `/app/spec`:
+  - `openapi.yaml`: REST endpoints (health, device stats, optional control)
+  - `asyncapi.yaml`: WebSocket channels and message schemas
+- [ ] Define message contracts:
+  - `telemetry.stream` (client→server): unified rowing samples
+  - `control.command` (both ways): start/stop/reset, broadcast state
+  - `server.event` (server→client): status, errors
+- [ ] Document device capability detection and fallbacks.
+
+### 2) Unified Telemetry Model
+- [ ] Design shape with required fields independent of source:
+  - timestamp (ms), sampleIndex, strokeRate_spm, pace_s_500m, power_w,
+    distance_m, totalTime_s, dragFactor (optional), heartRate_bpm (optional),
+    calories_kcal (optional), splitN (optional)
+- [ ] Map FTMS characteristics to unified fields
+- [ ] Map SmartRow notifications to unified fields
+- [ ] Add JSON Schema; validate on both client and server
+
+### 3) Web App BLE Connectors
+- [ ] FTMS connector: scan, pair, subscribe to characteristics; control ops
+- [ ] SmartRow connector: scan service UUIDs, parse notifications
+- [ ] HRM connector (standard Heart Rate service)
+- [ ] Connection lifecycle handling (reconnect, permissions, errors)
+- [ ] Unit tests using mock Bluetooth (TDD)
+
+### 4) Web App UI/UX
+- [ ] Device selector (FTMS/SmartRow/HRM)
+- [ ] Activity controls (start/stop/reset)
+- [ ] Live metrics dashboard (large, workout-friendly)
+- [ ] Error/status toasts
+- [ ] Settings: units, display preferences
+
+### 5) Backend Service
+- [ ] Bun.serve WebSocket endpoint `/ws`
+- [ ] Validate incoming telemetry against JSON Schema
+- [ ] ANT+ bridge module: initialize dongle, broadcast rowing metrics
+- [ ] Control mirroring (start/stop/reset) → ANT+ state
+- [ ] Health endpoint `/healthz`
+- [ ] E2E test harness (simulated client pushing samples)
+
+### 6) End-to-End MVP
+- [ ] Manual E2E: Connect to machine, push to backend, verify ANT+ seen by Garmin
+- [ ] Capture example logs and document steps in `/docs`
+
+### 7) Hardening & Tooling
+- [ ] Add CI to validate spec files and run `bun test`
+- [ ] Performance checks: WS backpressure, sample rate handling
+- [ ] Error handling and retries, exponential backoff
+- [ ] Minimal session summary generation
+
+---
+
+## Implementation Plan Notes
+- Follow TDD: write failing tests for schema validation, BLE parsing adapters, WS framing.
+- API-first: evolve `/app/spec/{openapi.yaml,asyncapi.yaml}` before coding.
+- Reuse PoC parsing logic by extracting value decoding into pure functions with tests.
+- Prefer simple data flow; avoid over-engineering; no DB for MVP.
+
+### Relevant Files
+- `app/spec/openapi.yaml` – REST endpoints spec (health, optional control)
+- `app/spec/asyncapi.yaml` – WebSocket channel and message schemas
+- `app/src/backend/index.ts` – Bun server entry
+- `app/src/backend/ant/bridge.ts` – ANT+ broadcast bridge
+- `app/src/frontend/index.html` – Web UI entry
+- `app/src/frontend/app.tsx` – React app, UI and BLE connectors
+- `docs/poc_web/*.html` – reference PoCs
