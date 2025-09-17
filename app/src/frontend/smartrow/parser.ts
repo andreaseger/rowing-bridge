@@ -39,6 +39,82 @@ function sanitizeEvent(raw: string): string {
   return stripped.replace(/ /g, "0");
 }
 
+export function parseEnergyKcalMessage(
+  event: string,
+  current: SmartRowValues,
+  _halted: boolean,
+): Partial<SmartRowValues> {
+  return {
+    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
+    total_kcal: parseInt(event.slice(6, 10)) || current.total_kcal,
+  };
+}
+
+export function parseWorkStrokeLengthMessage(
+  event: string,
+  current: SmartRowValues,
+  _halted: boolean,
+): Partial<SmartRowValues> {
+  return {
+    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
+    work: (parseInt(event.slice(7, 11)) || 0) / 10.0,
+    stroke_length: parseInt(event.slice(11, 14)) || current.stroke_length,
+  };
+}
+
+export function parsePowerMessage(
+  event: string,
+  current: SmartRowValues,
+  halted: boolean,
+): Partial<SmartRowValues> {
+  return {
+    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
+    watts: halted ? 0 : parseInt(event.slice(6, 9)) || current.watts,
+    watts_avg: (parseInt(event.slice(9, 14)) || 0) / 10.0,
+  };
+}
+
+export function parseStrokeRateStrokeCountMessage(
+  event: string,
+  current: SmartRowValues,
+  halted: boolean,
+): Partial<SmartRowValues> {
+  return {
+    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
+    stroke_rate: halted ? 0 : (parseInt(event.slice(6, 8)) || 0) * 2,
+    total_strokes: parseInt(event.slice(9, 13)) || current.total_strokes,
+  };
+}
+
+export function parsePaceMessage(
+  event: string,
+  current: SmartRowValues,
+  halted: boolean,
+): Partial<SmartRowValues> {
+  const paceInst =
+    (parseInt(event[6] ?? "0") || 0) * 60 + (parseInt(event.slice(7, 9) || "0") || 0);
+  const paceAvg =
+    (parseInt(event[9] ?? "0") || 0) * 60 + (parseInt(event.slice(10, 12) || "0") || 0);
+  return {
+    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
+    pace_inst: halted ? 0 : paceInst,
+    speed: halted ? 0 : paceInst !== 0 ? Math.floor((500 * 100) / paceInst) : 0,
+    pace_avg: paceAvg,
+  };
+}
+
+export function parseForceMessage(
+  event: string,
+  current: SmartRowValues,
+  _halted: boolean,
+): Partial<SmartRowValues> {
+  return {
+    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
+    // force present only for non-V3
+    force: parseInt(event.slice(7, 11)) || current.force,
+  };
+}
+
 export function parseSmartRowEvent(
   rawEvent: string,
   current: SmartRowValues,
@@ -46,58 +122,29 @@ export function parseSmartRowEvent(
 ): SmartRowValues {
   const event = sanitizeEvent(rawEvent);
   if (!event || event.length < 1) return current;
-  const next: SmartRowValues = { ...current };
   const type = event[0];
   const halted = options?.halted === true;
-  switch (type) {
-    case FRAMES.ENERGY_KCAL_MESSAGE: {
-      next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
-      next.total_kcal = parseInt(event.slice(6, 10)) || current.total_kcal;
-      break;
+
+  const updates = (() => {
+    switch (type) {
+      case FRAMES.ENERGY_KCAL_MESSAGE:
+        return parseEnergyKcalMessage(event, current, halted);
+      case FRAMES.WORK_STROKE_LENGTH_MESSAGE:
+        return parseWorkStrokeLengthMessage(event, current, halted);
+      case FRAMES.POWER_MESSAGE:
+        return parsePowerMessage(event, current, halted);
+      case FRAMES.STROKE_RATE_STROKE_COUNT_MESSAGE:
+        return parseStrokeRateStrokeCountMessage(event, current, halted);
+      case FRAMES.PACE_MESSAGE:
+        return parsePaceMessage(event, current, halted);
+      case FRAMES.FORCE_MESSAGE:
+        return parseForceMessage(event, current, halted);
+      default:
+        return {};
     }
-    case FRAMES.WORK_STROKE_LENGTH_MESSAGE: {
-      next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
-      next.work = (parseInt(event.slice(7, 11)) || 0) / 10.0;
-      next.stroke_length = parseInt(event.slice(11, 14)) || current.stroke_length;
-      break;
-    }
-    case FRAMES.POWER_MESSAGE: {
-      next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
-      next.watts = halted ? 0 : parseInt(event.slice(6, 9)) || current.watts;
-      next.watts_avg = (parseInt(event.slice(9, 14)) || 0) / 10.0;
-      break;
-    }
-    case FRAMES.STROKE_RATE_STROKE_COUNT_MESSAGE: {
-      next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
-      next.stroke_rate = halted ? 0 : (parseInt(event.slice(6, 8)) || 0) * 2;
-      next.total_strokes = parseInt(event.slice(9, 13)) || current.total_strokes;
-      break;
-    }
-    case FRAMES.PACE_MESSAGE: {
-      next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
-      const paceInst =
-        (parseInt(event[6] ?? "0") || 0) * 60 + (parseInt(event.slice(7, 9) || "0") || 0);
-      if (halted) {
-        next.pace_inst = 0;
-        next.speed = 0;
-      } else {
-        next.pace_inst = paceInst;
-        next.speed = paceInst !== 0 ? Math.floor((500 * 100) / paceInst) : 0;
-      }
-      const paceAvg =
-        (parseInt(event[9] ?? "0") || 0) * 60 + (parseInt(event.slice(10, 12) || "0") || 0);
-      next.pace_avg = paceAvg;
-      break;
-    }
-    case FRAMES.FORCE_MESSAGE: {
-      next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
-      // force present only for non-V3
-      next.force = parseInt(event.slice(7, 11)) || current.force;
-      break;
-    }
-    default:
-      break;
-  }
+  })();
+
+  const next: SmartRowValues = { ...current, ...updates };
   if (typeof options?.startMs === "number" && typeof options?.nowMs === "number") {
     const deltaSec = Math.max(0, Math.floor((options.nowMs - options.startMs) / 1000));
     next.elapsedtime = deltaSec;
