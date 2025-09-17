@@ -30,12 +30,19 @@ export const INITIAL_VALUES: SmartRowValues = {
   elapsedtime: 0,
 };
 
+function sanitizeEvent(raw: string): string {
+  if (!raw) return raw;
+  // Remove trailing checksum patterns like " WF0" or " AB" (space + letters/digits)
+  const stripped = raw.replace(/\s+[A-Z]?[0-9A-F]{2}$/i, "");
+  return stripped.replace(/ /g, "0");
+}
+
 export function parseSmartRowEvent(
   rawEvent: string,
   current: SmartRowValues,
-  options?: { halted?: boolean },
+  options?: { halted?: boolean; startMs?: number; nowMs?: number },
 ): SmartRowValues {
-  const event = rawEvent?.replace(/ /g, "0");
+  const event = sanitizeEvent(rawEvent);
   if (!event || event.length < 1) return current;
   const next: SmartRowValues = { ...current };
   const type = event[0];
@@ -44,25 +51,25 @@ export function parseSmartRowEvent(
     case "a": {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
       next.total_kcal = parseInt(event.slice(6, 10)) || current.total_kcal;
-      return next;
+      break;
     }
     case "b": {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
       next.work = (parseInt(event.slice(7, 11)) || 0) / 10.0;
       next.stroke_length = parseInt(event.slice(11, 14)) || current.stroke_length;
-      return next;
+      break;
     }
     case "c": {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
       next.watts = halted ? 0 : parseInt(event.slice(6, 9)) || current.watts;
       next.watts_avg = (parseInt(event.slice(9, 14)) || 0) / 10.0;
-      return next;
+      break;
     }
     case "d": {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
       next.stroke_rate = halted ? 0 : (parseInt(event.slice(6, 8)) || 0) * 2;
       next.total_strokes = parseInt(event.slice(9, 13)) || current.total_strokes;
-      return next;
+      break;
     }
     case "e": {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
@@ -78,17 +85,22 @@ export function parseSmartRowEvent(
       const paceAvg =
         (parseInt(event[9] ?? "0") || 0) * 60 + (parseInt(event.slice(10, 12) || "0") || 0);
       next.pace_avg = paceAvg;
-      return next;
+      break;
     }
     case "f": {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
       // force present only for non-V3
       next.force = parseInt(event.slice(7, 11)) || current.force;
-      return next;
+      break;
     }
     default:
-      return current;
+      break;
   }
+  if (typeof options?.startMs === "number" && typeof options?.nowMs === "number") {
+    const deltaSec = Math.max(0, Math.floor((options.nowMs - options.startMs) / 1000));
+    next.elapsedtime = deltaSec;
+  }
+  return next;
 }
 
 export function parseV3Decrypt(event: string): string {

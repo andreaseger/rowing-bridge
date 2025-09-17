@@ -33,6 +33,7 @@ export class SmartRowClient {
   private callbacks: SmartRowCallbacks;
   private reconnecting: boolean = false;
   private reconnectAttempt: number = 0;
+  private sessionStartMs: number | null = null;
 
   constructor(callbacks: SmartRowCallbacks = {}) {
     this.callbacks = callbacks;
@@ -63,6 +64,7 @@ export class SmartRowClient {
       this.smartRowV3 = null;
       this.halted = true;
       this.values = { ...INITIAL_VALUES };
+      this.sessionStartMs = null;
       this.emitStatus("connected");
 
       this.startHeartbeat();
@@ -125,6 +127,7 @@ export class SmartRowClient {
       const dv = evt.target.value;
       const u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
       const text = new TextDecoder("ascii").decode(u8);
+      if (this.sessionStartMs == null) this.sessionStartMs = Date.now();
       this.emitEvent("RX: " + text);
       this.handleEvent(text);
     } catch (e) {
@@ -148,12 +151,15 @@ export class SmartRowClient {
     const event = this.smartRowV3 ? parseV3Decrypt(raw) : raw;
     // halt detection
     if (event[0] === "f") {
-      this.halted = event[11] === "!" ? true : this.halted;
-      if (!this.halted) {
-        // running state
-      }
+      this.halted = event.includes("!");
     }
-    this.values = parseSmartRowEvent(event, this.values, { halted: this.halted });
+    const nowMs = Date.now();
+    const startMs = this.sessionStartMs ?? nowMs;
+    this.values = parseSmartRowEvent(event, this.values, {
+      halted: this.halted,
+      startMs,
+      nowMs,
+    });
     this.callbacks.onUpdate?.(this.values);
     // Prepare telemetry payload for future WS streaming
     const telemetry = mapSmartRowToTelemetry(this.values);

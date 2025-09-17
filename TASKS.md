@@ -52,6 +52,7 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - [ ] Backend control mirroring and safety checks
 - [ ] Minimal persistence of session summary (optional)
 - [ ] CI script to validate OpenAPI/AsyncAPI
+- [ ] SmartRow longer hardware session: record 5–10 min, save JSON, extend replay and stroke-rate consistency tests
 
 ---
 
