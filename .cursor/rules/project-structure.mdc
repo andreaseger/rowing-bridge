@@ -6,11 +6,12 @@ alwaysApply: true
 - /readme.md: Overall project overview, with quickstart and build instructions 
 - /app: actual source code for both frontend and backend, you should primary work within this directory unless otherwise instructed
   - spec: formal specification, like API specifications
+  - test_cases: manual test cases needed to validate things like real hardware interaction
 - /scripts: helper scripts to setup git hooks or similar
 - /git-setup: git hooks and config for secret handling
 - /docs: Any kind of deeper / more detailed documentation, you may injest this whenever needed to work on the app source code. Add anything worth keeping as documentation within this directory
   - refs: specifications for ANT+ & BLE FTMS/FTMP
-  - poc_*: various PoCs validating different components in isolation, like web-usb with ant+, web-bluetooth with ftms-ble or smartrow
+  - poc_*: various PoCs validating different components in isolation, like web-usb with ant+, web-bluetooth with ftms-ble or smartrow. Treat them as read only
 
 ## Secrets
 

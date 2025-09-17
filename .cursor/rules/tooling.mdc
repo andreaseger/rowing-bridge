@@ -19,6 +19,8 @@ This project uses the following tooling:
   - css framework
   - https://tailwindcss.com/docs/installation/using-vite
 - spectral
-  - validator for openapi and asyncapi, run with `bun run validate`
-  
-Inspect the `app/package.json` & `app/bun.lock` to see the used versions.
+  - validator for openapi and asyncapi, run with `bun spec`
+
+Run `bun pre-commit` and validate it's output before attempting to commit changes. 
+
+Inspect the `app/package.json` & `app/bun.lock` to see the used versions if needed.
