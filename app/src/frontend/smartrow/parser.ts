@@ -1,3 +1,5 @@
+import { FRAMES } from "./frames";
+
 export type SmartRowValues = {
   stroke_rate: number;
   total_strokes: number;
@@ -48,30 +50,30 @@ export function parseSmartRowEvent(
   const type = event[0];
   const halted = options?.halted === true;
   switch (type) {
-    case "a": {
+    case FRAMES.ENERGY_KCAL_MESSAGE: {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
       next.total_kcal = parseInt(event.slice(6, 10)) || current.total_kcal;
       break;
     }
-    case "b": {
+    case FRAMES.WORK_STROKE_LENGTH_MESSAGE: {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
       next.work = (parseInt(event.slice(7, 11)) || 0) / 10.0;
       next.stroke_length = parseInt(event.slice(11, 14)) || current.stroke_length;
       break;
     }
-    case "c": {
+    case FRAMES.POWER_MESSAGE: {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
       next.watts = halted ? 0 : parseInt(event.slice(6, 9)) || current.watts;
       next.watts_avg = (parseInt(event.slice(9, 14)) || 0) / 10.0;
       break;
     }
-    case "d": {
+    case FRAMES.STROKE_RATE_STROKE_COUNT_MESSAGE: {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
       next.stroke_rate = halted ? 0 : (parseInt(event.slice(6, 8)) || 0) * 2;
       next.total_strokes = parseInt(event.slice(9, 13)) || current.total_strokes;
       break;
     }
-    case "e": {
+    case FRAMES.PACE_MESSAGE: {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
       const paceInst =
         (parseInt(event[6] ?? "0") || 0) * 60 + (parseInt(event.slice(7, 9) || "0") || 0);
@@ -87,7 +89,7 @@ export function parseSmartRowEvent(
       next.pace_avg = paceAvg;
       break;
     }
-    case "f": {
+    case FRAMES.FORCE_MESSAGE: {
       next.total_distance_m = parseInt(event.slice(1, 6)) || current.total_distance_m;
       // force present only for non-V3
       next.force = parseInt(event.slice(7, 11)) || current.force;

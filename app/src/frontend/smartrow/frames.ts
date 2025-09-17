@@ -1,0 +1,13 @@
+export const FRAMES = {
+  ENERGY_KCAL_MESSAGE: "a",
+  WORK_STROKE_LENGTH_MESSAGE: "b",
+  POWER_MESSAGE: "c",
+  STROKE_RATE_STROKE_COUNT_MESSAGE: "d",
+  PACE_MESSAGE: "e",
+  FORCE_MESSAGE: "f",
+  FIRST_PART_FORCE_CURVE_MESSAGE: "x",
+  SECOND_PART_FORCE_CURVE_MESSAGE: "y",
+  THIRD_PART_FORCE_CURVE_MESSAGE: "z",
+} as const;
+
+export type FrameCode = (typeof FRAMES)[keyof typeof FRAMES];

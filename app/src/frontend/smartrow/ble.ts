@@ -1,3 +1,4 @@
+import { FRAMES } from "./frames";
 import { mapSmartRowToTelemetry } from "./map";
 import {
   INITIAL_VALUES,
@@ -150,7 +151,7 @@ export class SmartRowClient {
 
     const event = this.smartRowV3 ? parseV3Decrypt(raw) : raw;
     // halt detection
-    if (event[0] === "f") {
+    if (event[0] === FRAMES.FORCE_MESSAGE) {
       this.halted = event.includes("!");
     }
     const nowMs = Date.now();
