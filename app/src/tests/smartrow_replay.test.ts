@@ -8,7 +8,6 @@ const RECORDING_PATH =
 
 function fileExists(path: string): boolean {
   try {
-    // @ts-expect-error Bun.file typing differs in test env
     return Bun.file(path).size > 0;
   } catch {
     return false;
@@ -20,7 +19,6 @@ test("replay recorded SmartRow stream yields non-zero metrics while not halted",
     console.warn("Recording file not found; skipping replay test");
     return;
   }
-  // @ts-expect-error Bun.file typing differs in test env
   const text = await Bun.file(RECORDING_PATH).text();
   const json = JSON.parse(text);
   const items: Array<{ t: number; d: string }> = json.items;

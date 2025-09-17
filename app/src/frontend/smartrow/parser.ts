@@ -1,4 +1,4 @@
-import { FRAMES } from "./frames";
+import { FRAMES, FRAME_SPECS, type IndexRange } from "./frames";
 
 export type SmartRowValues = {
   stroke_rate: number;
@@ -39,14 +39,20 @@ function sanitizeEvent(raw: string): string {
   return stripped.replace(/ /g, "0");
 }
 
+function readInt(event: string, range: IndexRange, fallback: number = 0): number {
+  const v = parseInt(event.slice(range[0], range[1]));
+  return Number.isFinite(v) ? v : fallback;
+}
+
 export function parseEnergyKcalMessage(
   event: string,
   current: SmartRowValues,
   _halted: boolean,
 ): Partial<SmartRowValues> {
   return {
-    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
-    total_kcal: parseInt(event.slice(6, 10)) || current.total_kcal,
+    total_distance_m:
+      readInt(event, FRAME_SPECS.a.distance, current.total_distance_m) || current.total_distance_m,
+    total_kcal: readInt(event, FRAME_SPECS.a.kcal, current.total_kcal) || current.total_kcal,
   };
 }
 
@@ -56,9 +62,11 @@ export function parseWorkStrokeLengthMessage(
   _halted: boolean,
 ): Partial<SmartRowValues> {
   return {
-    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
-    work: (parseInt(event.slice(7, 11)) || 0) / 10.0,
-    stroke_length: parseInt(event.slice(11, 14)) || current.stroke_length,
+    total_distance_m:
+      readInt(event, FRAME_SPECS.b.distance, current.total_distance_m) || current.total_distance_m,
+    work: (readInt(event, FRAME_SPECS.b.work, 0) || 0) / 10.0,
+    stroke_length:
+      readInt(event, FRAME_SPECS.b.stroke_length, current.stroke_length) || current.stroke_length,
   };
 }
 
@@ -68,9 +76,10 @@ export function parsePowerMessage(
   halted: boolean,
 ): Partial<SmartRowValues> {
   return {
-    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
-    watts: halted ? 0 : parseInt(event.slice(6, 9)) || current.watts,
-    watts_avg: (parseInt(event.slice(9, 14)) || 0) / 10.0,
+    total_distance_m:
+      readInt(event, FRAME_SPECS.c.distance, current.total_distance_m) || current.total_distance_m,
+    watts: halted ? 0 : readInt(event, FRAME_SPECS.c.watts, current.watts) || current.watts,
+    watts_avg: (readInt(event, FRAME_SPECS.c.watts_avg, 0) || 0) / 10.0,
   };
 }
 
@@ -80,9 +89,11 @@ export function parseStrokeRateStrokeCountMessage(
   halted: boolean,
 ): Partial<SmartRowValues> {
   return {
-    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
-    stroke_rate: halted ? 0 : (parseInt(event.slice(6, 8)) || 0) * 2,
-    total_strokes: parseInt(event.slice(9, 13)) || current.total_strokes,
+    total_distance_m:
+      readInt(event, FRAME_SPECS.d.distance, current.total_distance_m) || current.total_distance_m,
+    stroke_rate: halted ? 0 : (readInt(event, FRAME_SPECS.d.stroke_rate, 0) || 0) * 2,
+    total_strokes:
+      readInt(event, FRAME_SPECS.d.total_strokes, current.total_strokes) || current.total_strokes,
   };
 }
 
@@ -92,11 +103,14 @@ export function parsePaceMessage(
   halted: boolean,
 ): Partial<SmartRowValues> {
   const paceInst =
-    (parseInt(event[6] ?? "0") || 0) * 60 + (parseInt(event.slice(7, 9) || "0") || 0);
+    (readInt(event, FRAME_SPECS.e.pace_min, 0) || 0) * 60 +
+    (readInt(event, FRAME_SPECS.e.pace_sec, 0) || 0);
   const paceAvg =
-    (parseInt(event[9] ?? "0") || 0) * 60 + (parseInt(event.slice(10, 12) || "0") || 0);
+    (readInt(event, FRAME_SPECS.e.avg_min, 0) || 0) * 60 +
+    (readInt(event, FRAME_SPECS.e.avg_sec, 0) || 0);
   return {
-    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
+    total_distance_m:
+      readInt(event, FRAME_SPECS.e.distance, current.total_distance_m) || current.total_distance_m,
     pace_inst: halted ? 0 : paceInst,
     speed: halted ? 0 : paceInst !== 0 ? Math.floor((500 * 100) / paceInst) : 0,
     pace_avg: paceAvg,
@@ -109,9 +123,10 @@ export function parseForceMessage(
   _halted: boolean,
 ): Partial<SmartRowValues> {
   return {
-    total_distance_m: parseInt(event.slice(1, 6)) || current.total_distance_m,
+    total_distance_m:
+      readInt(event, FRAME_SPECS.f.distance, current.total_distance_m) || current.total_distance_m,
     // force present only for non-V3
-    force: parseInt(event.slice(7, 11)) || current.force,
+    force: readInt(event, FRAME_SPECS.f.force, current.force) || current.force,
   };
 }
 

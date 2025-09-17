@@ -6,7 +6,6 @@ const RECORDING = "/home/ane/code/rowing_brige/app/log/smartrow-raw-2025-09-17T1
 
 function exists(p: string): boolean {
   try {
-    // @ts-expect-error Bun.file typing differs in test env
     return Bun.file(p).size > 0;
   } catch {
     return false;
@@ -15,7 +14,6 @@ function exists(p: string): boolean {
 
 test("stroke rate is consistent with strokes/time (within ~x1 or ~x2)", async () => {
   if (!exists(RECORDING)) return;
-  // @ts-expect-error Bun.file typing differs in test env
   const text = await Bun.file(RECORDING).text();
   const json = JSON.parse(text);
   const items: Array<{ t: number; d: string }> = json.items;

@@ -11,3 +11,51 @@ export const FRAMES = {
 } as const;
 
 export type FrameCode = (typeof FRAMES)[keyof typeof FRAMES];
+
+// Index ranges are [start, end) for String.prototype.slice
+export type IndexRange = readonly [start: number, end: number];
+
+// Specs based on observed frames. Distances are cumulative meters.
+// Units:
+// - stroke_rate: spm (SmartRow encodes half-spm; parser multiplies by 2)
+// - pace_*: seconds / 500m (mm:ss fields combined by parser)
+// - speed: cm/s (derived from pace by parser)
+// - watts_avg: 0.1 W resolution (parser divides by 10)
+// - work: 0.1 J resolution (parser divides by 10)
+// - stroke_length: cm
+// - force: unit depends on firmware; non-V3 only
+export const FRAME_SPECS = {
+  a: {
+    distance: [1, 6] as IndexRange,
+    kcal: [6, 10] as IndexRange,
+  },
+  b: {
+    distance: [1, 6] as IndexRange,
+    // note: index 6 is unused in observed frames
+    work: [7, 11] as IndexRange,
+    stroke_length: [11, 14] as IndexRange,
+  },
+  c: {
+    distance: [1, 6] as IndexRange,
+    watts: [6, 9] as IndexRange,
+    watts_avg: [9, 14] as IndexRange,
+  },
+  d: {
+    distance: [1, 6] as IndexRange,
+    stroke_rate: [6, 8] as IndexRange,
+    // index 8 is a separator/placeholder
+    total_strokes: [9, 13] as IndexRange,
+  },
+  e: {
+    distance: [1, 6] as IndexRange,
+    pace_min: [6, 7] as IndexRange,
+    pace_sec: [7, 9] as IndexRange,
+    avg_min: [9, 10] as IndexRange,
+    avg_sec: [10, 12] as IndexRange,
+  },
+  f: {
+    distance: [1, 6] as IndexRange,
+    // index 6 is likely a flag; force present only non-V3
+    force: [7, 11] as IndexRange,
+  },
+} as const;
