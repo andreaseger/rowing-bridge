@@ -39,7 +39,7 @@ test("replay recorded SmartRow stream yields non-zero metrics while not halted",
       // derive halted state from recorded frame: '!' indicates halted
       halted = d.includes("!");
     }
-    if (/[a-f]/.test(d[0])) {
+    if (/[a-f]/.test(d[0] ?? "")) {
       values = parseSmartRowEvent(d, values, { halted, startMs, nowMs: it.t });
       if (!halted) {
         if (values.stroke_rate > 0) sawNonZeroSR = true;

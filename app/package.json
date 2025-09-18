@@ -6,13 +6,13 @@
   "scripts": {
     "dev": "bun --hot src/index.tsx",
     "start": "NODE_ENV=production bun src/index.tsx",
-    "build": "bun run build.ts",
     "spec": "bun run spectral lint spec/*.yaml",
     "format": "prettier --cache --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "pre-commit": "bun format && bun lint:fix && bun test && bun spec"
+    "type-check": "bunx tsc --noEmit",
+    "pre-commit": "bun lint:fix && bun format && bun type-check && bun test && bun spec"
   },
   "dependencies": {
     "bun-plugin-tailwind": "^0.0.15",

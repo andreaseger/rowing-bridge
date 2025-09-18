@@ -88,7 +88,7 @@ export function App() {
 
   const onRecDownload = () => {
     const rec = ensureRecorder().export();
-    const blob = new Blob([rec.content], { type: rec.mime });
+    const blob = new Blob([rec.content as unknown as ArrayBuffer], { type: rec.mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

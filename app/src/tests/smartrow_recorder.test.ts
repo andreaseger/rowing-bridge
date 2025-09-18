@@ -29,10 +29,10 @@ test("recorder captures RX lines with timestamps while running", () => {
   const data = r.toJSON();
   expect(data.active).toBe(false);
   expect(data.items.length).toBe(2);
-  expect(data.items[0].t).toBe(100);
-  expect(data.items[0].d).toBe("abc");
-  expect(data.items[1].t).toBe(300);
-  expect(data.items[1].d).toBe("def");
+  expect(data.items[0]?.t).toBe(100);
+  expect(data.items[0]?.d).toBe("abc");
+  expect(data.items[1]?.t).toBe(300);
+  expect(data.items[1]?.d).toBe("def");
 });
 
 test("recorder ignores data when not active", () => {
