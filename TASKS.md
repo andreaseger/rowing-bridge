@@ -35,9 +35,9 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - [x] Analyze `docs/poc_web/*`
 - [x] Create OpenAPI/AsyncAPI specs in `/app/spec`
 - [x] Define unified telemetry data model
+- [x] Implement SmartRow BLE connector in web app
 
 ## In Progress Tasks
-- [ ] Implement SmartRow BLE connector in web app
 
 ## Future Tasks
 

@@ -1,21 +1,7 @@
 import { test, expect } from "bun:test";
 
+import { fakeNowSequence } from "./helpers";
 import { SmartRowRecorder } from "../frontend/smartrow/recorder";
-
-function fakeNowSequence(times: number[], fn: () => void) {
-  const realNow = Date.now;
-  let i = -1;
-  // @ts-expect-error override Date.now for testing
-  Date.now = () => {
-    i = Math.min(i + 1, times.length - 1);
-    return times[i];
-  };
-  try {
-    fn();
-  } finally {
-    Date.now = realNow;
-  }
-}
 
 test("recorder captures RX lines with timestamps while running", () => {
   const r = new SmartRowRecorder();
