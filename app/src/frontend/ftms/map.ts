@@ -1,24 +1,5 @@
 import type { FtmsRowingData } from "./parser";
-
-export type Telemetry = {
-  timestamp_ms: number;
-  strokeRate_spm: number;
-  strokeCount: number;
-  distance_m?: number;
-  pace_s_500m?: number;
-  avgPace_s_500m?: number;
-  power_w?: number;
-  avgPower_w?: number;
-  energy_total_kcal?: number;
-  energy_per_hour_kcal?: number;
-  energy_per_min_kcal?: number;
-  heartRate_bpm?: number;
-  met?: number;
-  elapsedTime_s?: number;
-  remainingTime_s?: number;
-  resistance?: number;
-};
-
+import type { Telemetry } from "../telemetry";
 export function mapFtmsToTelemetry(v: FtmsRowingData, now: number = Date.now()): Telemetry {
   return {
     timestamp_ms: now,

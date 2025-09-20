@@ -1,20 +1,5 @@
 import type { SmartRowValues } from "./parser";
-
-export type Telemetry = {
-  timestamp_ms: number;
-  strokeRate_spm: number;
-  strokeCount: number;
-  distance_m?: number;
-  pace_s_500m?: number;
-  power_w?: number;
-  avgPower_w?: number;
-  heartRate_bpm?: number;
-  energy_total_kcal?: number;
-  avgPace_s_500m?: number;
-  strokeLength_m?: number;
-  speed_ms?: number;
-};
-
+import type { Telemetry } from "../telemetry";
 export function mapSmartRowToTelemetry(v: SmartRowValues, now: number = Date.now()): Telemetry {
   return {
     timestamp_ms: now,

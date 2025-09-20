@@ -36,12 +36,14 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - [x] Create OpenAPI/AsyncAPI specs in `/app/spec`
 - [x] Define unified telemetry data model
 - [x] Implement SmartRow BLE connector in web app
-- [x] Implement FTMS BLE connector in web app
 
 ## In Progress Tasks
+- [ ] Implement FTMS BLE connector in web app
 
 ## Future Tasks
 
+- [ ] Add recorder to FTMS impl. - similar to the one we have for smartrow
+- [ ] Align Telemetry type with actual available data from the rower
 - [ ] Implement optional BLE HRM connector in web app
 - [ ] Activity control UI (start/stop/reset)
 - [ ] Live metrics UI (pace, stroke rate, power, distance, HR)
