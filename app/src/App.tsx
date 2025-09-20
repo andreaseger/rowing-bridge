@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import "./index.css";
 
+import { FtmsClient } from "./frontend/ftms/client";
 import { SmartRowClient } from "./frontend/smartrow/ble";
 import { SmartRowRecorder } from "./frontend/smartrow/recorder";
 import { TelemetryWSClient } from "./frontend/ws";
@@ -48,6 +49,42 @@ export function App() {
   const onConnect = async () => {
     try {
       await ensureClient().connect();
+    } catch {}
+  };
+  // FTMS wiring
+  const ftmsRef = useRef<FtmsClient | null>(null);
+  const ensureFtms = () => {
+    if (!ftmsRef.current) {
+      ftmsRef.current = new FtmsClient({
+        onStatus: (s: string) => appendLog("ftms:" + s),
+        onUpdate: (o: any) => setValues((prev: any) => ({ ...prev, ftms: o })),
+        onTelemetry: (t: any) => {
+          const ws = wsRef.current;
+          if (ws) ws.sendTelemetry({ source: "ftms", values: t });
+        },
+        onError: (e: unknown) => appendLog("ftms-err: " + ((e as any)?.message ?? String(e))),
+      });
+    }
+    return ftmsRef.current;
+  };
+  const onFtmsConnect = async () => {
+    try {
+      await ensureFtms().connect();
+    } catch {}
+  };
+  const onFtmsDisconnect = async () => {
+    try {
+      await ensureFtms().disconnect();
+    } catch {}
+  };
+  const onFtmsStart = async () => {
+    try {
+      await ensureFtms().requestControlAndStart();
+    } catch {}
+  };
+  const onFtmsStop = async () => {
+    try {
+      await ensureFtms().stopOrPause();
     } catch {}
   };
 
@@ -109,6 +146,19 @@ export function App() {
         </button>
         <button className="rounded border px-3 py-1" onClick={onDisconnect}>
           Disconnect
+        </button>
+        <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
+        <button className="rounded border px-3 py-1" onClick={onFtmsConnect}>
+          Connect FTMS
+        </button>
+        <button className="rounded border px-3 py-1" onClick={onFtmsDisconnect}>
+          Disconnect FTMS
+        </button>
+        <button className="rounded border px-3 py-1" onClick={onFtmsStart}>
+          Start FTMS
+        </button>
+        <button className="rounded border px-3 py-1" onClick={onFtmsStop}>
+          Stop FTMS
         </button>
         <button className="rounded border px-3 py-1" onClick={onWsConnect}>
           Connect WS

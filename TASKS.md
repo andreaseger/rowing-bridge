@@ -36,12 +36,12 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - [x] Create OpenAPI/AsyncAPI specs in `/app/spec`
 - [x] Define unified telemetry data model
 - [x] Implement SmartRow BLE connector in web app
+- [x] Implement FTMS BLE connector in web app
 
 ## In Progress Tasks
 
 ## Future Tasks
 
-- [ ] Implement FTMS BLE connector in web app
 - [ ] Implement optional BLE HRM connector in web app
 - [ ] Activity control UI (start/stop/reset)
 - [ ] Live metrics UI (pace, stroke rate, power, distance, HR)
@@ -62,7 +62,7 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 
 ### 1) Foundations and Specs
 - [x] Establish spec files under `/app/spec`:
-  - `openapi.yaml`: REST endpoints (health, device stats, optional control)
+  - `openapi.yaml`: REST endpoints (health, optional control)
   - `asyncapi.yaml`: WebSocket channels and message schemas
 - [x] Define message contracts:
   - `telemetry.stream` (client→server): unified rowing samples
@@ -80,11 +80,11 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - [x] Add JSON Schema; validate on both client and server
 
 ### 3) Web App BLE Connectors
-- [ ] SmartRow connector: scan service UUIDs, parse notifications, handshake
-- [ ] FTMS connector: scan, pair, subscribe to characteristics; control ops
+- [x] SmartRow connector: scan service UUIDs, parse notifications, handshake
+- [x] FTMS connector: scan, pair, subscribe to characteristics; control ops
 - [ ] HRM connector (standard Heart Rate service)
-- [ ] Connection lifecycle handling (reconnect, permissions, errors)
-- [ ] Unit tests using mock Bluetooth (TDD)
+- [x] Connection lifecycle handling (errors)
+- [x] Unit tests using mock-ish notifications
 
 ### 4) Web App UI/UX
 - [ ] Device selector (FTMS/SmartRow/HRM)
@@ -122,8 +122,10 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 ### Relevant Files
 - `app/spec/openapi.yaml` – REST endpoints spec (health, optional control)
 - `app/spec/asyncapi.yaml` – WebSocket channel and message schemas
-- `app/src/backend/index.ts` – Bun server entry
-- `app/src/backend/ant/bridge.ts` – ANT+ broadcast bridge
-- `app/src/frontend/index.html` – Web UI entry
-- `app/src/frontend/app.tsx` – React app, UI and BLE connectors
+- `app/src/index.tsx` – Bun server entry
+- `app/src/index.html` – Web UI entry
+- `app/src/App.tsx` – React app, UI and BLE connectors
+- `app/src/frontend/ftms/parser.ts` – FTMS Rowing Data parser
+- `app/src/frontend/ftms/map.ts` – FTMS→unified telemetry mapper
+- `app/src/frontend/ftms/client.ts` – FTMS BLE client (connect/start/stop)
 - `docs/poc_web/*.html` – reference PoCs

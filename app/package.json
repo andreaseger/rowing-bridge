@@ -28,6 +28,7 @@
     "@types/bun": "latest",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-bluetooth": "^0.0.21",
     "ajv": "^8.17.1",
     "eslint": "^9.35.0",
     "eslint-config-prettier": "^10.1.8",
