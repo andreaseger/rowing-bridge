@@ -50,27 +50,44 @@ export class SmartRowClient {
 
       this.device.addEventListener("gattserverdisconnected", () => this.disconnect());
 
-      this.emitStatus("connecting");
-      this.server = await this.device.gatt!.connect();
+      // Try a few times because initial GATT connect can be flaky on some stacks
+      let lastError: unknown = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          this.emitStatus("connecting");
+          this.server = await this.device.gatt!.connect();
 
-      const service = await this.server.getPrimaryService(SERVICE_UUID);
-      this.writeChar = await service.getCharacteristic(CHAR_UUID_WRITE);
-      this.dataChar = await service.getCharacteristic(CHAR_UUID_DATA);
+          const service = await this.server.getPrimaryService(SERVICE_UUID);
+          this.writeChar = await service.getCharacteristic(CHAR_UUID_WRITE);
+          this.dataChar = await service.getCharacteristic(CHAR_UUID_DATA);
 
-      await this.dataChar.startNotifications();
-      this.dataChar.addEventListener("characteristicvaluechanged", (evt: Event) =>
-        this.onNotify(evt as any),
-      );
+          await this.dataChar.startNotifications();
+          this.dataChar.addEventListener("characteristicvaluechanged", (evt: Event) =>
+            this.onNotify(evt as any),
+          );
 
-      this.smartRowV3 = null;
-      this.halted = true;
-      this.values = { ...INITIAL_VALUES };
-      this.sessionStartMs = null;
-      this.emitStatus("connected");
+          this.smartRowV3 = null;
+          this.halted = true;
+          this.values = { ...INITIAL_VALUES };
+          this.sessionStartMs = null;
+          this.emitStatus("connected");
 
-      this.startHeartbeat();
-      // delayed reset as in PoC
-      setTimeout(() => this.sendReset().catch((e) => this.emitError(e)), 3000);
+          this.startHeartbeat();
+          // delayed reset as in PoC
+          setTimeout(() => this.sendReset().catch((e) => this.emitError(e)), 3000);
+          lastError = null;
+          break;
+        } catch (e) {
+          lastError = e;
+          this.emitError(e);
+          // small backoff before retrying
+          await new Promise((r) => setTimeout(r, 200 * attempt));
+        }
+      }
+
+      if (lastError) {
+        throw lastError;
+      }
     } catch (e) {
       this.emitError(e);
       await this.disconnect();
