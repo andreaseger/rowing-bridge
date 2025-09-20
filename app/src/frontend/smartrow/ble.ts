@@ -17,6 +17,7 @@ const RESET_SEQUENCE = [13, 86, 64, 13];
 
 export type SmartRowCallbacks = {
   onUpdate?: (values: SmartRowValues) => void;
+  onTelemetry?: (payload: ReturnType<typeof mapSmartRowToTelemetry>) => void;
   onEvent?: (text: string) => void;
   onStatus?: (status: string) => void;
   onError?: (err: unknown) => void;
@@ -181,7 +182,8 @@ export class SmartRowClient {
     this.callbacks.onUpdate?.(this.values);
     // Prepare telemetry payload for future WS streaming
     const telemetry = mapSmartRowToTelemetry(this.values);
-    this.callbacks.onEvent?.("telemetry: " + JSON.stringify(telemetry));
+    this.callbacks.onTelemetry?.(telemetry);
+    this.emitEvent("telemetry: " + JSON.stringify(telemetry));
   }
 
   private async safeSend0x23() {

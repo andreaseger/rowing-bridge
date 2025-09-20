@@ -9,6 +9,11 @@ function renderHTML(mode?: "smartrow" | "ftms") {
 }
 
 describe("App UI modes and telemetry panel", () => {
+  test("Page container has 3/4-approx viewport width (85vw currently)", () => {
+    const html = renderHTML("smartrow");
+    // first container div should include w-[85vw]
+    expect(html).toMatch(/<div[^>]*class="[^"]*w-\[85vw\][^"]*"/);
+  });
   test("SmartRow mode shows only SmartRow controls; FTMS hidden", () => {
     const html = renderHTML("smartrow");
     expect(html).toContain(">SmartRow<");
@@ -37,9 +42,10 @@ describe("App UI modes and telemetry panel", () => {
 
     expect(html).not.toContain(">Connect SmartRow<");
     expect(html).not.toContain(">Disconnect<");
-    expect(html).not.toContain(">Start Rec<");
-    expect(html).not.toContain(">Stop Rec<");
-    expect(html).not.toContain(">Download Rec<");
+    // Recorder controls are global and should be visible in FTMS mode too
+    expect(html).toContain(">Start Rec<");
+    expect(html).toContain(">Stop Rec<");
+    expect(html).toContain(">Download Rec<");
 
     expect(html).toContain(">Connect WS<");
     expect(html).toContain(">Disconnect WS<");
@@ -47,7 +53,10 @@ describe("App UI modes and telemetry panel", () => {
 
   test("Telemetry panel is always visible and has fixed height", () => {
     const html = renderHTML("smartrow");
-    expect(html).toMatch(/<pre[^>]*class="[^"]*overflow-auto[^"]*"/);
-    expect(html).toMatch(/<pre[^>]*class="[^"]*h-48[^"]*"/);
+    expect(html).toMatch(/data-testid="telemetry-panel"/);
+    expect(html).toMatch(
+      /<div[^>]*data-testid="telemetry-panel"[^>]*class="[^"]*overflow-auto[^"]*"/,
+    );
+    expect(html).toMatch(/<div[^>]*data-testid="telemetry-panel"[^>]*class="[^"]*h-48[^"]*"/);
   });
 });

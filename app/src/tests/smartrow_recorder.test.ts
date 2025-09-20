@@ -1,10 +1,10 @@
 import { test, expect } from "bun:test";
 
 import { fakeNowSequence } from "./helpers";
-import { SmartRowRecorder } from "../frontend/smartrow/recorder";
+import { Recorder } from "../frontend/recorder.ts";
 
 test("recorder captures RX lines with timestamps while running", () => {
-  const r = new SmartRowRecorder();
+  const r = new Recorder({ label: "smartrow" });
   fakeNowSequence([1000, 1100, 1200, 1300], () => {
     r.start(); // now=1000
     r.record("RX: abc"); // now=1100
@@ -22,20 +22,20 @@ test("recorder captures RX lines with timestamps while running", () => {
 });
 
 test("recorder ignores data when not active", () => {
-  const r = new SmartRowRecorder();
+  const r = new Recorder({ label: "smartrow" });
   r.record("RX: hello");
   expect(r.toJSON().items.length).toBe(0);
 });
 
 test("recorder exports blob-like object with filename", () => {
-  const r = new SmartRowRecorder();
+  const r = new Recorder({ label: "smartrow" });
   fakeNowSequence([2000, 2100, 2200], () => {
     r.start();
     r.record("RX: 123");
     r.stop();
   });
   const { filename, mime, content } = r.export();
-  expect(filename.includes("smartrow-raw-"));
+  expect(filename.includes("smartrow-raw-")).toBeTrue();
   expect(mime).toBe("application/json");
   const parsed = JSON.parse(new TextDecoder().decode(content));
   expect(parsed.items[0].d).toBe("123");

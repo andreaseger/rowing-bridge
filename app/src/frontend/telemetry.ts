@@ -23,3 +23,5 @@ export type Telemetry = {
   strokeLength_m?: number;
   speed_ms?: number;
 };
+
+export type UnifiedTelemetry = Telemetry & { source?: "smartrow" | "ftms" };

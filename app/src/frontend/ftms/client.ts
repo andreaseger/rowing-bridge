@@ -1,11 +1,12 @@
 import { mapFtmsToTelemetry } from "./map";
-import { parseFtmsRowingData } from "./parser";
+import { parseFtmsRowingData, type FtmsRowingData } from "./parser";
 const FTMS_SERVICE = 0x1826;
 const CHAR_ROWING_DATA = 0x2ad1;
 const CHAR_CONTROL_POINT = 0x2ad9;
 export type FtmsCallbacks = {
-  onUpdate?: (obj: ReturnType<typeof parseFtmsRowingData>) => void;
-  onTelemetry?: (payload: unknown) => void;
+  onUpdate?: (obj: FtmsRowingData) => void;
+  onTelemetry?: (payload: ReturnType<typeof mapFtmsToTelemetry>) => void;
+  onEvent?: (text: string) => void;
   onStatus?: (status: string) => void;
   onError?: (err: unknown) => void;
 };
@@ -17,6 +18,14 @@ export class FtmsClient {
   private callbacks: FtmsCallbacks;
   constructor(callbacks: FtmsCallbacks = {}) {
     this.callbacks = callbacks;
+  }
+  private dvToHex(dv: DataView): string {
+    const u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+    let out = "";
+    for (const b of u8) {
+      out += b.toString(16).toUpperCase().padStart(2, "0");
+    }
+    return out;
   }
   async connect(): Promise<void> {
     try {
@@ -67,9 +76,14 @@ export class FtmsClient {
   private onNotify(evt: { target: { value: DataView } }) {
     try {
       const dv = evt.target.value;
+      // Log raw bytes in hex for reproducibility in tests
+      this.emitEvent("RX: " + this.dvToHex(dv));
       const obj = parseFtmsRowingData(dv);
       this.callbacks.onUpdate?.(obj);
-      this.callbacks.onTelemetry?.(mapFtmsToTelemetry(obj));
+
+      const telemetry = mapFtmsToTelemetry(obj);
+      this.callbacks.onTelemetry?.(telemetry);
+      this.emitEvent("telemetry: " + JSON.stringify(telemetry));
     } catch (e) {
       this.emitError(e);
     }
@@ -82,6 +96,9 @@ export class FtmsClient {
   async stopOrPause(): Promise<void> {
     if (!this.controlPoint) return;
     await this.controlPoint.writeValue(new Uint8Array([0x08]));
+  }
+  private emitEvent(text: string) {
+    this.callbacks.onEvent?.(text);
   }
   private emitStatus(s: string) {
     this.callbacks.onStatus?.(s);

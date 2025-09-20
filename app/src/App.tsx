@@ -1,18 +1,82 @@
 import { useRef, useState } from "react";
 import "./index.css";
 
+import React from "react";
+
 import { FtmsClient } from "./frontend/ftms/client";
+import { Recorder } from "./frontend/recorder";
 import { SmartRowClient } from "./frontend/smartrow/ble";
-import { SmartRowRecorder } from "./frontend/smartrow/recorder";
+import type { UnifiedTelemetry } from "./frontend/telemetry";
 import { TelemetryWSClient } from "./frontend/ws";
+
+function formatPace(sec?: number): string {
+  if (!sec || sec <= 0) return "-";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60)
+    .toString()
+    .padStart(2, "0");
+  return `${m}:${s}/500m`;
+}
+
+function TelemetryPanel({ data }: { data: UnifiedTelemetry | null }) {
+  return (
+    <div
+      data-testid="telemetry-panel"
+      className="h-48 overflow-auto rounded bg-white p-3 text-sm text-gray-900"
+    >
+      {data ? (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div>
+            <div className="text-xs text-gray-500">Source</div>
+            <div className="text-base font-semibold uppercase">{data.source ?? "-"}</div>
+          </div>
+          <div>
+            <div className="text-xs text-gray-500">Stroke Rate</div>
+            <div className="text-base font-semibold">{data.strokeRate_spm ?? 0} spm</div>
+          </div>
+          <div>
+            <div className="text-xs text-gray-500">Power</div>
+            <div className="text-base font-semibold">{data.power_w ?? 0} W</div>
+          </div>
+          <div>
+            <div className="text-xs text-gray-500">Pace</div>
+            <div className="text-base font-semibold">{formatPace(data.pace_s_500m)}</div>
+          </div>
+          <div>
+            <div className="text-xs text-gray-500">Distance</div>
+            <div className="text-base font-semibold">{data.distance_m ?? 0} m</div>
+          </div>
+          <div>
+            <div className="text-xs text-gray-500">Strokes</div>
+            <div className="text-base font-semibold">{data.strokeCount ?? 0}</div>
+          </div>
+          <div>
+            <div className="text-xs text-gray-500">Avg Power</div>
+            <div className="text-base font-semibold">{data.avgPower_w ?? 0} W</div>
+          </div>
+          <div>
+            <div className="text-xs text-gray-500">Elapsed</div>
+            <div className="text-base font-semibold">{data.elapsedTime_s ?? 0} s</div>
+          </div>
+          <div>
+            <div className="text-xs text-gray-500">HR</div>
+            <div className="text-base font-semibold">{data.heartRate_bpm ?? 0} bpm</div>
+          </div>
+        </div>
+      ) : (
+        <div className="text-gray-500">No telemetry yet</div>
+      )}
+    </div>
+  );
+}
 
 export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {}) {
   const clientRef = useRef<SmartRowClient | null>(null);
   const wsRef = useRef<TelemetryWSClient | null>(null);
-  const recorderRef = useRef<SmartRowRecorder | null>(null);
+  const recorderRef = useRef<Recorder | null>(null);
   const [status, setStatus] = useState("idle");
   const [wsStatus, setWsStatus] = useState("ws:disconnected");
-  const [values, setValues] = useState<any>(null);
+  const [values, setValues] = useState<UnifiedTelemetry | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [recActive, setRecActive] = useState(false);
   const [mode, setMode] = useState<"smartrow" | "ftms">(initialMode ?? "smartrow");
@@ -20,7 +84,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const appendLog = (line: string) => setLog((prev) => [...prev.slice(-200), line]);
 
   const ensureRecorder = () => {
-    if (!recorderRef.current) recorderRef.current = new SmartRowRecorder();
+    if (!recorderRef.current) recorderRef.current = new Recorder({ label: mode });
     return recorderRef.current;
   };
 
@@ -28,17 +92,15 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     if (!clientRef.current) {
       clientRef.current = new SmartRowClient({
         onStatus: setStatus,
-        onUpdate: (v) => {
-          setValues({ ...v });
+        onTelemetry: (t) => {
+          setValues({ ...t, source: "smartrow" });
           const ws = wsRef.current;
           if (ws) {
-            // best-effort send; we already validated schema elsewhere
-            ws.sendTelemetry({ source: "smartrow", values: v });
+            ws.sendTelemetry({ source: "smartrow", values: t });
           }
         },
         onEvent: (t) => {
           appendLog(t);
-          // Capture raw RX lines for recording
           ensureRecorder().record(t);
         },
         onError: (e) => appendLog("ERR: " + ((e as any)?.message ?? String(e))),
@@ -57,13 +119,19 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const ensureFtms = () => {
     if (!ftmsRef.current) {
       ftmsRef.current = new FtmsClient({
-        onStatus: (s: string) => appendLog("ftms:" + s),
-        onUpdate: (o: any) => setValues((prev: any) => ({ ...prev, ftms: o })),
-        onTelemetry: (t: any) => {
+        onStatus: setStatus,
+        onTelemetry: (t) => {
           const ws = wsRef.current;
-          if (ws) ws.sendTelemetry({ source: "ftms", values: t });
+          setValues({ ...t, source: "ftms" });
+          if (ws) {
+            ws.sendTelemetry({ source: "ftms", values: t });
+          }
         },
-        onError: (e: unknown) => appendLog("ftms-err: " + ((e as any)?.message ?? String(e))),
+        onEvent: (t) => {
+          appendLog(t);
+          ensureRecorder().record(t);
+        },
+        onError: (e) => appendLog("ERR: " + ((e as any)?.message ?? String(e))),
       });
     }
     return ftmsRef.current;
@@ -139,7 +207,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   };
 
   return (
-    <div className="mx-auto grid max-w-4xl gap-4 p-6">
+    <div className="mx-auto grid w-[85vw] gap-4 p-6">
       <h1 className="text-2xl font-bold">Rowing Bridge</h1>
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -163,30 +231,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             <button className="rounded border px-3 py-1" onClick={onDisconnect}>
               Disconnect
             </button>
-            <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
-            <button
-              className="rounded border px-3 py-1"
-              onClick={onRecStart}
-              disabled={recActive}
-              title="Start recording raw SmartRow frames"
-            >
-              Start Rec
-            </button>
-            <button
-              className="rounded border px-3 py-1"
-              onClick={onRecStop}
-              disabled={!recActive}
-              title="Stop recording"
-            >
-              Stop Rec
-            </button>
-            <button
-              className="rounded border px-3 py-1"
-              onClick={onRecDownload}
-              title="Download last recording as JSON"
-            >
-              Download Rec
-            </button>
           </>
         )}
         {mode === "ftms" && (
@@ -205,20 +249,43 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             </button>
           </>
         )}
-        <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
         <button className="rounded border px-3 py-1" onClick={onWsConnect}>
           Connect WS
         </button>
         <button className="rounded border px-3 py-1" onClick={onWsDisconnect}>
           Disconnect WS
         </button>
+        <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
+        <button
+          className="rounded border px-3 py-1"
+          onClick={onRecStart}
+          disabled={recActive}
+          title="Start recording raw frames"
+        >
+          Start Rec
+        </button>
+        <button
+          className="rounded border px-3 py-1"
+          onClick={onRecStop}
+          disabled={!recActive}
+          title="Stop recording"
+        >
+          Stop Rec
+        </button>
+        <button
+          className="rounded border px-3 py-1"
+          onClick={onRecDownload}
+          title="Download last recording as JSON"
+        >
+          Download Rec
+        </button>
       </div>
       <div className="text-sm text-gray-200">
         Status: {status} • {wsStatus} • rec:{recActive ? "on" : "off"}
       </div>
-      <pre className="h-48 overflow-auto rounded bg-white p-2 text-xs text-gray-900">
-        {JSON.stringify(values, null, 2)}
-      </pre>
+      <TelemetryPanel data={values} />
       <div>
         <div className="mb-1 font-medium">Log</div>
         <div className="max-h-48 overflow-auto rounded bg-white p-2 text-xs text-gray-900">
