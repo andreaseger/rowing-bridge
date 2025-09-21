@@ -1,5 +1,5 @@
 import type { FtmsRowingData } from "./parser";
-import type { Telemetry } from "../telemetry";
+import type { Telemetry } from "../common";
 export function mapFtmsToTelemetry(v: FtmsRowingData, now: number = Date.now()): Telemetry {
   return {
     timestamp_ms: now,

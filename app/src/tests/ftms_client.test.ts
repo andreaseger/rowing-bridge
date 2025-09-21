@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 
-import { FtmsClient } from "../frontend/ftms/client";
+import { FtmsClient } from "../frontend/ftms/ble";
 function u16le(v: number): number[] {
   return [v & 0xff, (v >> 8) & 0xff];
 }

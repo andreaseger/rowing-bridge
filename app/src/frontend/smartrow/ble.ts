@@ -7,6 +7,12 @@ import {
   parseV3Decrypt,
   calculateKeylockResponse,
 } from "./parser";
+import {
+  BluetoothRowingClientBase,
+  type RowingClientCallbacks,
+  type BluetoothDeviceConfig,
+  type GattServiceConfig,
+} from "../common";
 
 const SERVICE_UUID = "00001234-0000-1000-8000-00805f9b34fb";
 const CHAR_UUID_WRITE = "00001235-0000-1000-8000-00805f9b34fb";
@@ -15,105 +21,54 @@ const CHAR_UUID_DATA = "00001236-0000-1000-8000-00805f9b34fb";
 const BYTE_PING = 0x24; // heartbeat
 const RESET_SEQUENCE = [13, 86, 64, 13];
 
-export type SmartRowCallbacks = {
-  onUpdate?: (values: SmartRowValues) => void;
-  onTelemetry?: (payload: ReturnType<typeof mapSmartRowToTelemetry>) => void;
-  onEvent?: (text: string) => void;
-  onStatus?: (status: string) => void;
-  onError?: (err: unknown) => void;
-};
+export type SmartRowCallbacks = RowingClientCallbacks<SmartRowValues>;
 
-export class SmartRowClient {
-  private device: any | null = null;
-  private server: any | null = null;
-  private writeChar: any | null = null;
-  private dataChar: any | null = null;
+export class SmartRowClient extends BluetoothRowingClientBase<SmartRowValues> {
   private hbTimer: any = null;
   private smartRowV3: boolean | null = null;
   private halted: boolean = true;
   private values: SmartRowValues = { ...INITIAL_VALUES };
-  private callbacks: SmartRowCallbacks;
-  private reconnecting: boolean = false;
-  private reconnectAttempt: number = 0;
   private sessionStartMs: number | null = null;
 
   constructor(callbacks: SmartRowCallbacks = {}) {
-    this.callbacks = callbacks;
+    super(callbacks);
   }
 
-  async connect(): Promise<void> {
-    try {
-      this.emitStatus("requesting-device");
-      this.device = await (navigator as any).bluetooth.requestDevice({
-        filters: [{ namePrefix: "SmartRow" }],
-        optionalServices: [SERVICE_UUID],
-      });
-
-      this.device.addEventListener("gattserverdisconnected", () => this.disconnect());
-
-      // Try a few times because initial GATT connect can be flaky on some stacks
-      let lastError: unknown = null;
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        try {
-          this.emitStatus("connecting");
-          this.server = await this.device.gatt!.connect();
-
-          const service = await this.server.getPrimaryService(SERVICE_UUID);
-          this.writeChar = await service.getCharacteristic(CHAR_UUID_WRITE);
-          this.dataChar = await service.getCharacteristic(CHAR_UUID_DATA);
-
-          await this.dataChar.startNotifications();
-          this.dataChar.addEventListener("characteristicvaluechanged", (evt: Event) =>
-            this.onNotify(evt as any),
-          );
-
-          this.smartRowV3 = null;
-          this.halted = true;
-          this.values = { ...INITIAL_VALUES };
-          this.sessionStartMs = null;
-          this.emitStatus("connected");
-
-          this.startHeartbeat();
-          // delayed reset as in PoC
-          setTimeout(() => this.sendReset().catch((e) => this.emitError(e)), 3000);
-          lastError = null;
-          break;
-        } catch (e) {
-          lastError = e;
-          this.emitError(e);
-          // small backoff before retrying
-          await new Promise((r) => setTimeout(r, 200 * attempt));
-        }
-      }
-
-      if (lastError) {
-        throw lastError;
-      }
-    } catch (e) {
-      this.emitError(e);
-      await this.disconnect();
-      throw e;
-    }
+  protected getDeviceConfig(): BluetoothDeviceConfig {
+    return {
+      filters: [{ namePrefix: "SmartRow" }],
+      optionalServices: [SERVICE_UUID],
+    };
   }
 
-  async disconnect(): Promise<void> {
-    try {
-      this.stopHeartbeat();
-      if (this.dataChar) {
-        try {
-          await this.dataChar.stopNotifications();
-        } catch {}
-      }
-      if (this.device?.gatt?.connected) {
-        await this.device.gatt.disconnect();
-      }
-    } finally {
-      this.device = null;
-      this.server = null;
-      this.writeChar = null;
-      this.dataChar = null;
-      this.emitStatus("disconnected");
-    }
+  protected getServiceConfig(): GattServiceConfig {
+    return {
+      serviceUuid: SERVICE_UUID,
+      characteristics: {
+        write: CHAR_UUID_WRITE,
+        data: CHAR_UUID_DATA,
+      },
+    };
+  }
+
+  protected async initializeProtocol(): Promise<void> {
+    this.smartRowV3 = null;
+    this.halted = true;
+    this.values = { ...INITIAL_VALUES };
+    this.sessionStartMs = null;
+
+    this.startHeartbeat();
+    // delayed reset as in PoC
+    setTimeout(() => this.sendReset().catch((e) => this.emitError(e)), 3000);
+  }
+
+  protected isMatchingDevice(device: any): boolean {
+    return device.name && String(device.name).startsWith("SmartRow");
+  }
+
+  protected override cleanup(): void {
+    this.stopHeartbeat();
+    super.cleanup();
   }
 
   private startHeartbeat() {
@@ -136,12 +91,41 @@ export class SmartRowClient {
     }
   }
 
-  private async sendByte(b: number) {
-    if (!this.writeChar) throw new Error("Write characteristic not ready");
-    await this.writeChar.writeValue(new Uint8Array([b]));
+  /**
+   * Send reset sequence to the device and reset internal state
+   * This zeros all telemetry values and restarts the session
+   */
+  async reset(): Promise<void> {
+    if (!this.isConnected) {
+      throw new Error("Device not connected");
+    }
+
+    try {
+      // Send reset sequence to device
+      await this.sendReset();
+
+      // Reset internal state
+      this.values = { ...INITIAL_VALUES };
+      this.sessionStartMs = null;
+      this.halted = true;
+
+      this.emitEvent("Device reset - all values zeroed");
+      this.emitUpdate(this.values);
+
+      // Emit telemetry with reset values
+      const telemetry = mapSmartRowToTelemetry(this.values);
+      this.emitTelemetry(telemetry);
+    } catch (e) {
+      this.emitError(e);
+      throw e;
+    }
   }
 
-  private async onNotify(evt: { target: { value: DataView } }) {
+  private async sendByte(b: number) {
+    await this.writeToCharacteristic("write", new Uint8Array([b]));
+  }
+
+  protected onNotify(evt: { target: { value: DataView } }): void {
     try {
       const dv = evt.target.value;
       const u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
@@ -163,7 +147,7 @@ export class SmartRowClient {
     if (raw.includes("KEYLOCK")) {
       this.smartRowV3 = true;
       const resp = calculateKeylockResponse(raw);
-      await this.writeChar!.writeValue(new Uint8Array(resp));
+      await this.writeToCharacteristic("write", new Uint8Array(resp));
       return;
     }
 
@@ -179,10 +163,10 @@ export class SmartRowClient {
       startMs,
       nowMs,
     });
-    this.callbacks.onUpdate?.(this.values);
+    this.emitUpdate(this.values);
     // Prepare telemetry payload for future WS streaming
     const telemetry = mapSmartRowToTelemetry(this.values);
-    this.callbacks.onTelemetry?.(telemetry);
+    this.emitTelemetry(telemetry);
     this.emitEvent("telemetry: " + JSON.stringify(telemetry));
   }
 
@@ -190,57 +174,5 @@ export class SmartRowClient {
     try {
       await this.sendByte(0x23);
     } catch {}
-  }
-
-  private emitEvent(text: string) {
-    this.callbacks.onEvent?.(text);
-  }
-  private emitStatus(text: string) {
-    this.callbacks.onStatus?.(text);
-  }
-  private emitError(err: unknown) {
-    this.callbacks.onError?.(err);
-  }
-
-  // Auto-reconnect helpers
-  async enableReconnect() {
-    this.reconnecting = true;
-    this.reconnectAttempt = 0;
-    await this.tryReconnectLoop();
-  }
-
-  disableReconnect() {
-    this.reconnecting = false;
-  }
-
-  private async tryReconnectLoop() {
-    while (this.reconnecting) {
-      try {
-        const devices = await (navigator as any).bluetooth.getDevices?.();
-        const dev = Array.isArray(devices)
-          ? devices.find((d: any) => d.name && String(d.name).startsWith("SmartRow"))
-          : null;
-        if (dev) {
-          this.device = dev;
-          this.emitStatus("reconnecting");
-          this.server = await dev.gatt.connect();
-          const service = await this.server.getPrimaryService(SERVICE_UUID);
-          this.writeChar = await service.getCharacteristic(CHAR_UUID_WRITE);
-          this.dataChar = await service.getCharacteristic(CHAR_UUID_DATA);
-          await this.dataChar.startNotifications();
-          this.dataChar.addEventListener("characteristicvaluechanged", (evt: Event) =>
-            this.onNotify(evt as any),
-          );
-          this.emitStatus("reconnected");
-          this.reconnectAttempt = 0;
-          return;
-        }
-      } catch (e) {
-        this.emitError(e);
-      }
-      this.reconnectAttempt++;
-      const delayMs = Math.min(30000, 1000 * Math.pow(2, this.reconnectAttempt));
-      await new Promise((r) => setTimeout(r, delayMs));
-    }
   }
 }

@@ -1,5 +1,5 @@
 import type { SmartRowValues } from "./parser";
-import type { Telemetry } from "../telemetry";
+import type { Telemetry } from "../common";
 export function mapSmartRowToTelemetry(v: SmartRowValues, now: number = Date.now()): Telemetry {
   return {
     timestamp_ms: now,

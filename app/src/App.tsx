@@ -1,12 +1,11 @@
+import React from "react";
 import { useRef, useState } from "react";
 import "./index.css";
 
-import React from "react";
-
-import { FtmsClient } from "./frontend/ftms/client";
+import type { UnifiedTelemetry } from "./frontend/common";
+import { FtmsClient } from "./frontend/ftms/ble";
 import { Recorder } from "./frontend/recorder";
 import { SmartRowClient } from "./frontend/smartrow/ble";
-import type { UnifiedTelemetry } from "./frontend/telemetry";
 import { TelemetryWSClient } from "./frontend/ws";
 
 function formatPace(sec?: number): string {
@@ -180,6 +179,24 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     } catch {}
   };
 
+  const onReset = async () => {
+    try {
+      await ensureClient().reset();
+      appendLog("SmartRow reset completed");
+    } catch (e) {
+      appendLog("Reset failed: " + ((e as any)?.message ?? String(e)));
+    }
+  };
+
+  const onFtmsReset = async () => {
+    try {
+      await ensureFtms().reset();
+      appendLog("FTMS reset completed");
+    } catch (e) {
+      appendLog("Reset failed: " + ((e as any)?.message ?? String(e)));
+    }
+  };
+
   const onRecStart = () => {
     ensureRecorder().start();
     setRecActive(true);
@@ -231,6 +248,14 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             <button className="rounded border px-3 py-1" onClick={onDisconnect}>
               Disconnect
             </button>
+            <button
+              className="rounded border bg-orange-100 px-3 py-1 text-orange-800 hover:bg-orange-200"
+              onClick={onReset}
+              disabled={status !== "connected"}
+              title="Reset device and zero all values"
+            >
+              Reset
+            </button>
           </>
         )}
         {mode === "ftms" && (
@@ -246,6 +271,14 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             </button>
             <button className="rounded border px-3 py-1" onClick={onFtmsStop}>
               Stop FTMS
+            </button>
+            <button
+              className="rounded border bg-orange-100 px-3 py-1 text-orange-800 hover:bg-orange-200"
+              onClick={onFtmsReset}
+              disabled={status !== "connected"}
+              title="Reset/stop FTMS device"
+            >
+              Reset
             </button>
           </>
         )}
