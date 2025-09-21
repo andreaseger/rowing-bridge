@@ -5,6 +5,7 @@ import {
   parseSmartRowEvent,
   parseV3Decrypt,
   calculateKeylockResponse,
+  parseForceCurveSequence,
 } from "../frontend/smartrow/parser";
 
 test("parse d frame updates stroke rate and strokes", () => {
@@ -35,4 +36,153 @@ test("KEYLOCK response returns 0x23 when checksum invalid", () => {
   const resp = calculateKeylockResponse("K1234567890AB00");
   expect(Array.isArray(resp)).toBe(true);
   expect(resp[0]).toBe(0x23);
+});
+
+// Force Curve Tests
+
+test("parseForceCurveSequence decodes x/y/z frames correctly", () => {
+  // Real force curve sequence from recording data
+  const xFrame = "x00253!*.02233E5"; // ! followed by *.02233
+  const yFrame = "y002533320.*$!D8"; // 3320.*$!
+  const zFrame = "z00253!!!!!!!!7C"; // padding
+
+  const stroke = parseForceCurveSequence(xFrame, yFrame, zFrame, 1000);
+
+  expect(stroke.distance).toBe(253);
+  expect(stroke.isComplete).toBe(true);
+  expect(stroke.timestamp).toBe(1000);
+  expect(stroke.samples.length).toBe(15); // 7 from x + 8 from y
+
+  // Check force values (ASCII 33-52 maps to 0-19)
+  // * = ASCII 42 = 42-33 = 9
+  // . = ASCII 46 = 46-33 = 13
+  // 0 = ASCII 48 = 48-33 = 15
+  expect(stroke.samples[0]?.force).toBe(9); // *
+  expect(stroke.samples[1]?.force).toBe(13); // .
+  expect(stroke.samples[2]?.force).toBe(15); // 0
+
+  // Check positions
+  expect(stroke.samples[0]?.position).toBe(0); // First sample
+  expect(stroke.samples[7]?.position).toBe(7); // First Y frame sample
+  expect(stroke.samples[14]?.position).toBe(14); // Last sample
+});
+
+test("force curve character encoding maps ASCII correctly", () => {
+  // Test the ASCII 33-52 to 0-19 mapping
+  const testFrames = [
+    ["x00100!!!!!!!!AB", "y00100!!!!!!!!AB", "z00100!!!!!!!!AB"], // All zeros
+    ["x00100!\"#$%&'AB", "y00100()*+,-./AB", "z00100!!!!!!!!AB"], // Sequential chars
+  ];
+
+  const stroke1 = parseForceCurveSequence(...(testFrames[0] as [string, string, string]));
+  expect(stroke1.samples.every((s) => s.force === 0)).toBe(true);
+
+  const stroke2 = parseForceCurveSequence(...(testFrames[1] as [string, string, string]));
+  // X frame: !"#$%&' (skip initial !) = "#$%&' = positions 1,2,3,4,5,6
+  // Y frame: ()*+,-./ = positions 7,8,9,10,11,12,13,14
+  const expectedForces = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // " to /
+  stroke2.samples.forEach((sample, i) => {
+    expect(sample.force).toBe(expectedForces[i]!);
+  });
+});
+
+test("parseSmartRowEvent handles force curve frames in sequence", () => {
+  let values = INITIAL_VALUES;
+  const timestamp = Date.now();
+
+  // Process x frame - should not create force curve yet
+  values = parseSmartRowEvent("x00253!*.02233E5", values, { nowMs: timestamp });
+  expect(values.current_force_curve).toBeUndefined();
+  expect(values.latest_force_curves.length).toBe(0);
+
+  // Process y frame - still no complete curve
+  values = parseSmartRowEvent("y002533320.*$!D8", values, { nowMs: timestamp + 100 });
+  expect(values.current_force_curve).toBeUndefined();
+  expect(values.latest_force_curves.length).toBe(0);
+
+  // Process z frame - should complete the sequence
+  values = parseSmartRowEvent("z00253!!!!!!!!7C", values, { nowMs: timestamp + 200 });
+  expect(values.current_force_curve).toBeDefined();
+  expect(values.current_force_curve!.distance).toBe(253);
+  expect(values.current_force_curve!.samples.length).toBe(15);
+  expect(values.latest_force_curves.length).toBe(1);
+});
+
+test("parseSmartRowEvent maintains force curve history", () => {
+  let values = INITIAL_VALUES;
+  const baseTime = Date.now();
+
+  // Process first complete sequence
+  values = parseSmartRowEvent("x00253!*.02233E5", values, { nowMs: baseTime });
+  values = parseSmartRowEvent("y002533320.*$!D8", values, { nowMs: baseTime + 100 });
+  values = parseSmartRowEvent("z00253!!!!!!!!7C", values, { nowMs: baseTime + 200 });
+
+  expect(values.latest_force_curves.length).toBe(1);
+  const firstStroke = values.current_force_curve!;
+
+  // Process second complete sequence
+  values = parseSmartRowEvent("x00261!),.0121D9", values, { nowMs: baseTime + 3000 });
+  values = parseSmartRowEvent("y002610.,*'$!!B3", values, { nowMs: baseTime + 3100 });
+  values = parseSmartRowEvent("z00261!!!!!!!!7B", values, { nowMs: baseTime + 3200 });
+
+  expect(values.latest_force_curves.length).toBe(2);
+  expect(values.current_force_curve!.distance).toBe(261);
+  expect(values.latest_force_curves[0]).toBe(firstStroke); // History preserved
+  expect(values.latest_force_curves[1]).toBe(values.current_force_curve!);
+});
+
+test("parseSmartRowEvent limits force curve history to 10 strokes", () => {
+  let values = INITIAL_VALUES;
+  const baseTime = Date.now();
+
+  // Add 12 complete force curve sequences
+  for (let i = 0; i < 12; i++) {
+    const distance = 250 + i * 8;
+    const distanceStr = distance.toString().padStart(5, "0");
+    const time = baseTime + i * 3000;
+
+    values = parseSmartRowEvent(`x${distanceStr}!*.0223AB`, values, { nowMs: time });
+    values = parseSmartRowEvent(`y${distanceStr}3320.*AB`, values, { nowMs: time + 100 });
+    values = parseSmartRowEvent(`z${distanceStr}!!!!!!!AB`, values, { nowMs: time + 200 });
+  }
+
+  // Should only keep last 10
+  expect(values.latest_force_curves.length).toBe(10);
+  expect(values.latest_force_curves[0]?.distance).toBe(266); // 250 + 2*8 (first 2 dropped)
+  expect(values.latest_force_curves[9]?.distance).toBe(338); // 250 + 11*8
+});
+
+test("force curve handles incomplete sequences gracefully", () => {
+  let values = INITIAL_VALUES;
+
+  // Start sequence but don't complete it
+  values = parseSmartRowEvent("x00253!*.02233E5", values);
+  values = parseSmartRowEvent("y002533320.*$!D8", values);
+  // Missing z frame
+
+  // Start new sequence - should not interfere
+  values = parseSmartRowEvent("x00261!),.0121D9", values);
+  values = parseSmartRowEvent("y002610.,*'$!!B3", values);
+  values = parseSmartRowEvent("z00261!!!!!!!!7B", values);
+
+  // Should only have the complete sequence
+  expect(values.latest_force_curves.length).toBe(1);
+  expect(values.current_force_curve!.distance).toBe(261);
+});
+
+test("force curve ignores non-force-curve frames", () => {
+  let values = INITIAL_VALUES;
+
+  // Mix force curve frames with other frames
+  values = parseSmartRowEvent("d012341500001", values); // stroke rate frame
+  values = parseSmartRowEvent("x00253!*.02233E5", values);
+  values = parseSmartRowEvent("c01234 38  466CC", values); // power frame
+  values = parseSmartRowEvent("y002533320.*$!D8", values);
+  values = parseSmartRowEvent("e00253329312 W0D", values); // pace frame
+  values = parseSmartRowEvent("z00253!!!!!!!!7C", values);
+
+  // Should have parsed both regular frames and force curve
+  expect(values.stroke_rate).toBe(30); // From d frame
+  expect(values.current_force_curve).toBeDefined();
+  expect(values.current_force_curve!.distance).toBe(253);
 });

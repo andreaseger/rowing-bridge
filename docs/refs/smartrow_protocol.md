@@ -31,11 +31,20 @@ Frame types (ASCII first char) and field layout, based on observed device output
   - distance: [1,6)
   - force: [7,11) — present on non-V3 devices
 
-- FORCE CURVE (not yet parsed)
+- FORCE CURVE MESSAGES (fully implemented)
   - FIRST_PART_FORCE_CURVE_MESSAGE (`x`)
+    - distance: [1,6) — cumulative meters
+    - force_data: [7,-2) — 7 force samples (catch/early drive phase)
+    - Always starts with `!` after distance field
   - SECOND_PART_FORCE_CURVE_MESSAGE (`y`)
+    - distance: [1,6) — cumulative meters  
+    - force_data: [6,-2) — 8 force samples (drive/finish phase)
   - THIRD_PART_FORCE_CURVE_MESSAGE (`z`)
-  - These frames likely encode segmented arrays of force samples across the stroke. Parsing TBD.
+    - distance: [1,6) — cumulative meters
+    - padding: [6,-2) — usually `!!!!!!!!` (recovery phase)
+  - Force samples encoded as ASCII chars 33-52 mapping to values 0-19
+  - Complete x→y→z sequence represents one stroke's force curve (15 samples total)
+  - See [Force Curve Parsing Documentation](../smartrow-force-curve-parsing.md) for details
 
 Notes:
 - Some frames include trailing checksum-like suffixes (e.g., space + 2 hex chars). We strip these and normalize spaces within numeric fields to zero during parsing.

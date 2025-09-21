@@ -63,6 +63,7 @@ test("SmartRowClient reset functionality", async () => {
     stroke_length: 0,
     force: 0,
     elapsedtime: 0,
+    latest_force_curves: [],
   });
 
   // Verify telemetry was emitted with reset values

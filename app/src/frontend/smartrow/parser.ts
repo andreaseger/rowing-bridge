@@ -1,5 +1,23 @@
 import { FRAMES, FRAME_SPECS, type IndexRange } from "./frames";
 
+export interface ForceCurveSample {
+  /** Force value (0-19 scale, needs calibration to actual force units) */
+  force: number;
+  /** Sample position within stroke (0-14, where 0=catch, 14=finish) */
+  position: number;
+}
+
+export interface ForceCurveStroke {
+  /** Distance when stroke occurred (meters) */
+  distance: number;
+  /** Array of force samples for this stroke */
+  samples: ForceCurveSample[];
+  /** Whether this is a complete stroke (has all x/y/z frames) */
+  isComplete: boolean;
+  /** Timestamp of first frame in sequence */
+  timestamp?: number;
+}
+
 export type SmartRowValues = {
   stroke_rate: number;
   total_strokes: number;
@@ -14,6 +32,9 @@ export type SmartRowValues = {
   stroke_length: number;
   force: number;
   elapsedtime: number;
+  // Force curve data
+  current_force_curve?: ForceCurveStroke;
+  latest_force_curves: ForceCurveStroke[];
 };
 
 export const INITIAL_VALUES: SmartRowValues = {
@@ -30,6 +51,7 @@ export const INITIAL_VALUES: SmartRowValues = {
   stroke_length: 0,
   force: 0,
   elapsedtime: 0,
+  latest_force_curves: [],
 };
 
 function sanitizeEvent(raw: string): string {
@@ -130,6 +152,131 @@ export function parseForceMessage(
   };
 }
 
+/**
+ * Convert ASCII character to force value (0-19)
+ * Characters: ! " # $ % & ' ( ) * + , - . / 0 1 2 3 4
+ * ASCII:      33-52
+ */
+function charToForceValue(char: string): number {
+  const ascii = char.charCodeAt(0);
+  if (ascii >= 33 && ascii <= 52) {
+    return ascii - 33; // Maps ! to 0, " to 1, ..., 4 to 19
+  }
+  return 0; // Default to 0 for invalid characters
+}
+
+/**
+ * Parse force curve data from x/y/z frame sequence
+ */
+export function parseForceCurveSequence(
+  xFrame: string,
+  yFrame: string,
+  zFrame: string,
+  timestamp?: number,
+): ForceCurveStroke {
+  const samples: ForceCurveSample[] = [];
+
+  // Extract distance from any frame (they should match)
+  const distance = parseInt(xFrame.slice(1, 6), 10);
+
+  // Parse X frame (positions 0-6: catch/early drive)
+  const xData = xFrame.slice(7, -2); // Skip distance, initial !, and checksum
+  for (let i = 0; i < xData.length; i++) {
+    const char = xData[i];
+    if (char) {
+      samples.push({
+        force: charToForceValue(char),
+        position: i,
+      });
+    }
+  }
+
+  // Parse Y frame (positions 7-14: drive/finish)
+  const yData = yFrame.slice(6, -2); // Skip distance and checksum
+  for (let i = 0; i < yData.length; i++) {
+    const char = yData[i];
+    if (char) {
+      samples.push({
+        force: charToForceValue(char),
+        position: 7 + i,
+      });
+    }
+  }
+
+  // Z frame is typically padding, but check for non-! characters
+  const zData = zFrame.slice(6, -2);
+  for (let i = 0; i < zData.length; i++) {
+    const char = zData[i];
+    if (char && char !== "!") {
+      samples.push({
+        force: charToForceValue(char),
+        position: 15 + i,
+      });
+    }
+  }
+
+  return {
+    distance,
+    samples,
+    isComplete: zData.includes("!!!!"), // Has padding marker
+    timestamp,
+  };
+}
+
+/**
+ * Force curve state manager for tracking x/y/z sequences
+ */
+class ForceCurveState {
+  private currentSequence: {
+    xFrame?: string;
+    yFrame?: string;
+    zFrame?: string;
+    timestamp?: number;
+  } = {};
+
+  processFrame(frame: string, timestamp?: number): ForceCurveStroke | null {
+    const frameType = frame[0];
+
+    switch (frameType) {
+      case FRAMES.FIRST_PART_FORCE_CURVE_MESSAGE:
+        // Start new sequence
+        this.currentSequence = {
+          xFrame: frame,
+          timestamp,
+        };
+        return null;
+
+      case FRAMES.SECOND_PART_FORCE_CURVE_MESSAGE:
+        if (this.currentSequence.xFrame) {
+          this.currentSequence.yFrame = frame;
+        }
+        return null;
+
+      case FRAMES.THIRD_PART_FORCE_CURVE_MESSAGE:
+        if (this.currentSequence.xFrame && this.currentSequence.yFrame) {
+          this.currentSequence.zFrame = frame;
+
+          // Parse complete sequence
+          const stroke = parseForceCurveSequence(
+            this.currentSequence.xFrame,
+            this.currentSequence.yFrame,
+            this.currentSequence.zFrame,
+            this.currentSequence.timestamp,
+          );
+
+          this.currentSequence = {};
+          return stroke;
+        }
+        return null;
+    }
+
+    return null;
+  }
+}
+
+// Global force curve state (in real implementation, this should be per-client)
+const forceCurveState = new ForceCurveState();
+
 export function parseSmartRowEvent(
   rawEvent: string,
   current: SmartRowValues,
@@ -139,6 +286,26 @@ export function parseSmartRowEvent(
   if (!event || event.length < 1) return current;
   const type = event[0];
   const halted = options?.halted === true;
+  const timestamp = options?.nowMs;
+
+  // Handle force curve frames
+  if (
+    type === FRAMES.FIRST_PART_FORCE_CURVE_MESSAGE ||
+    type === FRAMES.SECOND_PART_FORCE_CURVE_MESSAGE ||
+    type === FRAMES.THIRD_PART_FORCE_CURVE_MESSAGE
+  ) {
+    const completedStroke = forceCurveState.processFrame(event, timestamp);
+    if (completedStroke) {
+      // Add completed stroke to latest force curves (keep last 10)
+      const updatedCurves = [...current.latest_force_curves, completedStroke].slice(-10);
+      return {
+        ...current,
+        current_force_curve: completedStroke,
+        latest_force_curves: updatedCurves,
+      };
+    }
+    return current; // No complete stroke yet
+  }
 
   const updates = (() => {
     switch (type) {

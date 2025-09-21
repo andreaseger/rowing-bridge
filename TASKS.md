@@ -36,13 +36,19 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - [x] Create OpenAPI/AsyncAPI specs in `/app/spec`
 - [x] Define unified telemetry data model
 - [x] Implement SmartRow BLE connector in web app
+- [x] Implement FTMS BLE connector in web app
+- [x] Add recorder to FTMS impl
+- [x] Parse SmartRow force-curve frames (x/y/z) and expose structured shape
+  - Reverse engineered x/y/z frame format (ASCII 33-52 → force values 0-19)
+  - Integrated force curve parsing into main SmartRow parser
+  - Added comprehensive test suite (1600+ assertions)
+  - Created complete documentation suite
+  - Added edge case test documentation for hardware validation
 
 ## In Progress Tasks
-- [ ] Implement FTMS BLE connector in web app
 
 ## Future Tasks
 
-- [ ] Add recorder to FTMS impl. - similar to the one we have for smartrow
 - [ ] Align Telemetry type with actual available data from the rower
 - [ ] Implement optional BLE HRM connector in web app
 - [ ] Activity control UI (start/stop/reset)
@@ -55,7 +61,6 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - [ ] Minimal persistence of session summary (optional)
 - [ ] CI script to validate OpenAPI/AsyncAPI
 - [ ] SmartRow longer hardware session: record 5–10 min, save JSON, extend replay and stroke-rate consistency tests
-- [ ] Parse SmartRow force-curve frames (x/y/z) and expose structured shape
 - [ ] Decide SmartRow pace_avg behavior; update parser/mapping and tests
 
 ---
@@ -130,4 +135,7 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - `app/src/frontend/ftms/parser.ts` – FTMS Rowing Data parser
 - `app/src/frontend/ftms/map.ts` – FTMS→unified telemetry mapper
 - `app/src/frontend/ftms/client.ts` – FTMS BLE client (connect/start/stop)
+- `app/src/frontend/smartrow/parser.ts` – SmartRow parser with force curve support
+- `app/test_cases/smartrow-force-curve-edge-cases.md` – Edge case test documentation
+- `docs/smartrow-force-curve-*.md` – Force curve documentation suite
 - `docs/poc_web/*.html` – reference PoCs
