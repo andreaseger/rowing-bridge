@@ -47,8 +47,9 @@ describe("App UI modes and telemetry panel", () => {
     expect(html).toContain(">Stop Rec<");
     expect(html).toContain(">Download Rec<");
 
-    expect(html).toContain(">Connect WS<");
-    expect(html).toContain(">Disconnect WS<");
+    // WebSocket connect/disconnect buttons were removed - connection is now automatic
+    expect(html).not.toContain(">Connect WS<");
+    expect(html).not.toContain(">Disconnect WS<");
   });
 
   test("Telemetry panel is always visible and has fixed height", () => {

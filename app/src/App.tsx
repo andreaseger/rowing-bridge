@@ -1,8 +1,9 @@
 import React from "react";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import "./index.css";
 
 import type { UnifiedTelemetry } from "./frontend/common";
+import { getWebSocketUrl, getConfig } from "./frontend/config";
 import { FtmsClient } from "./frontend/ftms/ble";
 import { Recorder } from "./frontend/recorder";
 import { SmartRowClient } from "./frontend/smartrow/ble";
@@ -74,7 +75,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const wsRef = useRef<TelemetryWSClient | null>(null);
   const recorderRef = useRef<Recorder | null>(null);
   const [status, setStatus] = useState("idle");
-  const [wsStatus, setWsStatus] = useState("ws:disconnected");
+  const [wsStatus, setWsStatus] = useState("ws:connecting");
   const [values, setValues] = useState<UnifiedTelemetry | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [recActive, setRecActive] = useState(false);
@@ -86,6 +87,56 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     if (!recorderRef.current) recorderRef.current = new Recorder({ label: mode });
     return recorderRef.current;
   };
+
+  // Auto-connect to WebSocket on app load with reconnection
+  useEffect(() => {
+    if (!wsRef.current) {
+      const config = getConfig();
+      const wsUrl = getWebSocketUrl(config.wsPath);
+
+      appendLog(`🔗 Connecting to WebSocket: ${wsUrl}`);
+
+      wsRef.current = new TelemetryWSClient({
+        url: wsUrl,
+        autoReconnect: true,
+        maxReconnectAttempts: 10,
+        reconnectInterval: 1000,
+        keepAliveInterval: 30000,
+        onOpen: () => {
+          setWsStatus("ws:connected");
+          appendLog(`🔗 WebSocket connected to ${wsUrl}`);
+        },
+        onClose: (ev) => {
+          const code = ev?.code;
+          if (code === 1000) {
+            setWsStatus("ws:closed");
+            appendLog("🔗 WebSocket closed normally");
+          } else if (code === 1006) {
+            setWsStatus("ws:reconnecting");
+            appendLog("🔗 WebSocket connection lost, reconnecting...");
+          } else {
+            setWsStatus("ws:error");
+            appendLog(`🔗 WebSocket closed with code ${code}`);
+          }
+        },
+        onError: () => {
+          setWsStatus("ws:error");
+          appendLog("❌ WebSocket connection error");
+        },
+      });
+    }
+
+    // Connect immediately
+    wsRef.current.connect();
+
+    // Cleanup on unmount
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.disconnect();
+        wsRef.current = null;
+      }
+    };
+  }, []); // Empty dependency array means this runs once on mount
 
   const ensureClient = () => {
     if (!clientRef.current) {
@@ -154,23 +205,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     try {
       await ensureFtms().stopOrPause();
     } catch {}
-  };
-
-  const onWsConnect = () => {
-    if (!wsRef.current) {
-      wsRef.current = new TelemetryWSClient({
-        url: "ws://localhost:3000/ws",
-        onOpen: () => setWsStatus("ws:open"),
-        onClose: () => setWsStatus("ws:closed"),
-        onError: () => setWsStatus("ws:error"),
-      });
-    }
-    wsRef.current.connect();
-  };
-
-  const onWsDisconnect = () => {
-    wsRef.current?.disconnect();
-    setWsStatus("ws:disconnected");
   };
 
   const onDisconnect = async () => {
@@ -284,13 +318,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button className="rounded border px-3 py-1" onClick={onWsConnect}>
-          Connect WS
-        </button>
-        <button className="rounded border px-3 py-1" onClick={onWsDisconnect}>
-          Disconnect WS
-        </button>
-        <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
         <button
           className="rounded border px-3 py-1"
           onClick={onRecStart}
