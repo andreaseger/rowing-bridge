@@ -43,10 +43,8 @@ testIf(await fileExists(RECORDING))(
 
     if (ratios.length === 0) return;
     const median = ratios.sort((a, b) => a - b)[Math.floor(ratios.length / 2)];
-    console.log("median", median);
     // Expect reported SR to be either close to 1x or close to 2x of derived
     const closeTo1 = Math.abs((median ?? 0) - 1) < 0.3;
-    const closeTo2 = Math.abs((median ?? 0) - 2) < 0.3;
-    expect(closeTo1 || closeTo2).toBe(true);
+    expect(closeTo1).toBe(true);
   },
 );
