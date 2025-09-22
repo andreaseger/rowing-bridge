@@ -2,13 +2,14 @@ import React from "react";
 import { useRef, useState, useEffect } from "react";
 import "./index.css";
 
-import { AntControls, type AntStatus } from "./frontend/ant/controls";
+import { AntControls } from "./frontend/ant/controls";
 import type { UnifiedTelemetry } from "./frontend/common";
 import { getWebSocketUrl, getConfig } from "./frontend/config";
 import { FtmsClient } from "./frontend/ftms/ble";
 import { Recorder } from "./frontend/recorder";
 import { SmartRowClient } from "./frontend/smartrow/ble";
 import { TelemetryWSClient } from "./frontend/ws";
+import type { InboundMessage, AntStatus } from "./shared/ws";
 
 function formatPace(sec?: number): string {
   if (!sec || sec <= 0) return "-";
@@ -124,19 +125,12 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           setWsStatus("ws:error");
           appendLog("❌ WebSocket connection error");
         },
-        onMessage: (data) => {
-          if (data && typeof data === "object") {
-            if ("channel" in data && data.channel === "server.event") {
-              // Handle server events, including ANT+ status updates
-              const event = data as any;
-              if (event.payload?.type === "ant_status" && event.payload?.ant_status) {
-                // Dispatch ANT+ status update as a custom event
-                const antStatusEvent = new CustomEvent("ant-status-update", {
-                  detail: event.payload.ant_status as AntStatus,
-                });
-                window.dispatchEvent(antStatusEvent);
-              }
-            }
+        onMessage: (data: InboundMessage) => {
+          if (data?.channel === "server.event" && data.payload?.type === "ant_status") {
+            const antStatusEvent = new CustomEvent("ant-status-update", {
+              detail: data.payload.ant_status as AntStatus,
+            });
+            window.dispatchEvent(antStatusEvent);
           }
         },
       });

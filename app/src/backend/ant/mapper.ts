@@ -5,7 +5,7 @@
 
 import { FE_STATE } from "./constants.js";
 import type { AntFeModel } from "./types.js";
-import type { Telemetry } from "../../frontend/common/telemetry.js";
+import type { Telemetry } from "../../shared/telemetry.js";
 
 /**
  * Maps unified telemetry data to ANT+ FE model

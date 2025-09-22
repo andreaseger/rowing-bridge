@@ -8,36 +8,7 @@ import type { ServerWebSocket } from "bun";
 import type { AntFeBroadcaster } from "./broadcaster.js";
 import { loadAntConfig } from "./config.js";
 import type { AntBroadcasterState } from "./types.js";
-
-/**
- * Message types for ANT+ WebSocket communication
- */
-export interface AntControlCommand {
-  channel: "control.command";
-  payload: {
-    type: "ant_start" | "ant_stop";
-    timestamp_ms: number;
-  };
-}
-
-export interface AntStatusEvent {
-  channel: "server.event";
-  payload: {
-    type: "ant_status";
-    timestamp_ms: number;
-    ant_status: {
-      status: "disconnected" | "connected" | "broadcasting" | "error";
-      deviceInfo?: {
-        vendorId: string;
-        productId: string;
-        deviceNumber: number;
-        manufacturerId: number;
-      } | null;
-      lastBroadcast?: string | null;
-      errorMessage?: string | null;
-    };
-  };
-}
+import type { AntControlCommand, AntStatusEvent } from "../../shared/ws.js";
 
 /**
  * ANT+ WebSocket Manager
@@ -46,7 +17,7 @@ export interface AntStatusEvent {
 export class AntWebSocketManager {
   private broadcaster: AntFeBroadcaster;
   private connectedClients = new Set<ServerWebSocket<unknown>>();
-  private statusCheckInterval: Timer | null = null;
+  private statusCheckInterval: ReturnType<typeof setInterval> | null = null;
   private lastBroadcastedState: string | null = null;
 
   constructor(broadcaster: AntFeBroadcaster) {
@@ -212,7 +183,8 @@ export class AntWebSocketManager {
     try {
       ws.send(JSON.stringify(message));
     } catch (error) {
-      console.error("Failed to send ANT+ status via WebSocket:", error);
+      const messageText = error instanceof Error ? error.message : String(error);
+      console.error("Failed to send ANT+ status via WebSocket:", messageText);
       // Remove client if sending fails (likely disconnected)
       this.connectedClients.delete(ws);
     }

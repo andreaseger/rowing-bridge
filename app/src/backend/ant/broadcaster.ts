@@ -15,7 +15,7 @@ import {
 } from "./pages.js";
 import type { AntConfig, AntBroadcasterState, AntFeModel, AntMessage } from "./types.js";
 import { AntUsbDevice } from "./usb.js";
-import type { Telemetry } from "../../frontend/common/telemetry.js";
+import type { Telemetry } from "../../shared/telemetry.js";
 
 /**
  * ANT+ FE Broadcaster
@@ -79,7 +79,7 @@ export class AntFeBroadcaster {
     } catch (error) {
       this.state.status = "error";
       this.state.errorMessage = error instanceof Error ? error.message : "Unknown error";
-      console.error("❌ ANT+ broadcasting failed:", error);
+      // console.error("❌ ANT+ broadcasting failed:", error);
       throw error;
     }
   }
@@ -107,7 +107,8 @@ export class AntFeBroadcaster {
 
       console.log("🐜 ANT+ broadcasting stopped");
     } catch (error) {
-      console.warn("⚠️ Error stopping ANT+ broadcaster:", error);
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn("⚠️ Error stopping ANT+ broadcaster:", message);
     }
   }
 

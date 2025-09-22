@@ -1,9 +1,11 @@
+import type { InboundMessage, OutboundMessage } from "../shared/ws";
+
 export type WSClientOptions = {
   url: string;
   onOpen?: () => void;
   onClose?: (ev?: CloseEvent) => void;
   onError?: (ev?: Event) => void;
-  onMessage?: (data: any) => void;
+  onMessage?: (data: InboundMessage) => void;
   autoReconnect?: boolean;
   maxReconnectAttempts?: number;
   reconnectInterval?: number;
@@ -14,8 +16,8 @@ export class TelemetryWSClient {
   private socket: WebSocket | null = null;
   private opts: WSClientOptions;
   private reconnectAttempts = 0;
-  private reconnectTimer: Timer | null = null;
-  private keepAliveTimer: Timer | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private keepAliveTimer: ReturnType<typeof setInterval> | null = null;
   private isIntentionallyClosed = false;
 
   constructor(opts: WSClientOptions) {
@@ -70,7 +72,7 @@ export class TelemetryWSClient {
 
         // Handle other messages
         try {
-          const data = JSON.parse(ev.data);
+          const data = JSON.parse(ev.data) as InboundMessage;
           this.opts.onMessage?.(data);
         } catch (error) {
           console.error("Failed to parse WebSocket message:", error);
@@ -153,7 +155,7 @@ export class TelemetryWSClient {
     }
   }
 
-  send(message: any): void {
+  send(message: OutboundMessage): void {
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
       console.warn("WebSocket not connected, cannot send message");
       return;

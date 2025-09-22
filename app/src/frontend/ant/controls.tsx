@@ -1,20 +1,10 @@
 import React, { useState, useEffect } from "react";
 
-export interface AntStatus {
-  status: "disconnected" | "connected" | "broadcasting" | "error";
-  deviceInfo?: {
-    vendorId: string;
-    productId: string;
-    deviceNumber: number;
-    manufacturerId: number;
-  } | null;
-  lastBroadcast?: string | null;
-  errorMessage?: string | null;
-}
+import type { AntStatus, OutboundMessage } from "../../shared/ws";
 
 interface AntControlsProps {
   wsClient: {
-    send: (message: any) => void;
+    send: (message: OutboundMessage) => void;
   } | null;
   onLog: (message: string) => void;
 }
@@ -44,7 +34,7 @@ export function AntControls({ wsClient, onLog }: AntControlsProps) {
       return;
     }
 
-    const command = {
+    const command: OutboundMessage = {
       channel: "control.command",
       payload: {
         type: "ant_start",
@@ -62,7 +52,7 @@ export function AntControls({ wsClient, onLog }: AntControlsProps) {
       return;
     }
 
-    const command = {
+    const command: OutboundMessage = {
       channel: "control.command",
       payload: {
         type: "ant_stop",
