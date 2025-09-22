@@ -10,10 +10,10 @@ import {
 
 test("parse d frame updates stroke rate and strokes", () => {
   // d: distance(5) + sr(2) + _ + strokes(4)
-  const raw = "d012341500001"; // distance=1234m, sr=15->30spm, strokes=0001
+  const raw = "d012341500001"; // distance=1234m, sr=15spm, strokes=0001
   const out = parseSmartRowEvent(raw, INITIAL_VALUES);
   expect(out.total_distance_m).toBe(1234);
-  expect(out.stroke_rate).toBe(30);
+  expect(out.stroke_rate).toBe(15);
   expect(out.total_strokes).toBe(1);
 });
 
@@ -182,7 +182,7 @@ test("force curve ignores non-force-curve frames", () => {
   values = parseSmartRowEvent("z00253!!!!!!!!7C", values);
 
   // Should have parsed both regular frames and force curve
-  expect(values.stroke_rate).toBe(30); // From d frame
+  expect(values.stroke_rate).toBe(15); // From d frame
   expect(values.current_force_curve).toBeDefined();
   expect(values.current_force_curve!.distance).toBe(253);
 });

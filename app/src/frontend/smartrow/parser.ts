@@ -113,7 +113,7 @@ export function parseStrokeRateStrokeCountMessage(
   return {
     total_distance_m:
       readInt(event, FRAME_SPECS.d.distance, current.total_distance_m) || current.total_distance_m,
-    stroke_rate: halted ? 0 : (readInt(event, FRAME_SPECS.d.stroke_rate, 0) || 0) * 2,
+    stroke_rate: halted ? 0 : readInt(event, FRAME_SPECS.d.stroke_rate, 0) || 0,
     total_strokes:
       readInt(event, FRAME_SPECS.d.total_strokes, current.total_strokes) || current.total_strokes,
   };

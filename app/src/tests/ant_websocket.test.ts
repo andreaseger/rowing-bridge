@@ -1,0 +1,220 @@
+import { test, expect, beforeEach, afterEach } from "bun:test";
+
+import { AntFeBroadcaster } from "../backend/ant/broadcaster.js";
+import { AntWebSocketManager } from "../backend/ant/websocket.js";
+
+// Mock ServerWebSocket
+class MockWebSocket {
+  public sentMessages: string[] = [];
+  public isClosed = false;
+
+  send(message: string) {
+    if (this.isClosed) {
+      throw new Error("WebSocket is closed");
+    }
+    this.sentMessages.push(message);
+  }
+
+  close() {
+    this.isClosed = true;
+  }
+
+  getLastMessage() {
+    return this.sentMessages[this.sentMessages.length - 1];
+  }
+
+  getMessageCount() {
+    return this.sentMessages.length;
+  }
+}
+
+// Store original environment
+const originalEnv = { ...process.env };
+
+beforeEach(() => {
+  // Set up minimal ANT+ config
+  process.env.ANT_NETWORK_KEY = "***REMOVED***";
+});
+
+afterEach(() => {
+  // Restore original environment
+  process.env = { ...originalEnv };
+});
+
+test("AntWebSocketManager registers and unregisters clients", () => {
+  const broadcaster = new AntFeBroadcaster();
+  const manager = new AntWebSocketManager(broadcaster);
+
+  const ws1 = new MockWebSocket() as any;
+  const ws2 = new MockWebSocket() as any;
+
+  // Add clients
+  manager.addClient(ws1);
+  manager.addClient(ws2);
+
+  // Both clients should receive initial status
+  expect(ws1.getMessageCount()).toBe(1);
+  expect(ws2.getMessageCount()).toBe(1);
+
+  // Remove one client
+  manager.removeClient(ws1);
+
+  // Cleanup
+  manager.cleanup();
+});
+
+test("AntWebSocketManager sends initial status to new clients", () => {
+  const broadcaster = new AntFeBroadcaster();
+  const manager = new AntWebSocketManager(broadcaster);
+
+  const ws = new MockWebSocket() as any;
+
+  manager.addClient(ws);
+
+  expect(ws.getMessageCount()).toBe(1);
+
+  const message = JSON.parse(ws.getLastMessage());
+  expect(message.channel).toBe("server.event");
+  expect(message.payload.type).toBe("ant_status");
+  expect(message.payload.ant_status.status).toBe("disconnected");
+  expect(message.payload.timestamp_ms).toBeDefined();
+
+  manager.cleanup();
+});
+
+test("AntWebSocketManager handles ANT+ start command", async () => {
+  const broadcaster = new AntFeBroadcaster();
+  const manager = new AntWebSocketManager(broadcaster);
+
+  const ws = new MockWebSocket() as any;
+  manager.addClient(ws);
+
+  // Clear initial status message
+  ws.sentMessages = [];
+
+  const startCommand = {
+    channel: "control.command" as const,
+    payload: {
+      type: "ant_start" as const,
+      timestamp_ms: Date.now(),
+    },
+  };
+
+  await manager.handleControlCommand(startCommand, ws);
+
+  // Should receive status update after command
+  expect(ws.getMessageCount()).toBeGreaterThan(0);
+
+  const lastMessage = JSON.parse(ws.getLastMessage());
+  expect(lastMessage.payload.type).toBe("ant_status");
+  // Status should be 'error' since no USB dongle is connected in test environment
+  expect(lastMessage.payload.ant_status.status).toBe("error");
+  expect(lastMessage.payload.ant_status.errorMessage).toContain("No ANT+ USB dongle found");
+
+  manager.cleanup();
+});
+
+test("AntWebSocketManager handles ANT+ stop command", async () => {
+  const broadcaster = new AntFeBroadcaster();
+  const manager = new AntWebSocketManager(broadcaster);
+
+  const ws = new MockWebSocket() as any;
+  manager.addClient(ws);
+
+  // Clear initial status message
+  ws.sentMessages = [];
+
+  const stopCommand = {
+    channel: "control.command" as const,
+    payload: {
+      type: "ant_stop" as const,
+      timestamp_ms: Date.now(),
+    },
+  };
+
+  await manager.handleControlCommand(stopCommand, ws);
+
+  // Should receive status update after command
+  expect(ws.getMessageCount()).toBeGreaterThan(0);
+
+  const lastMessage = JSON.parse(ws.getLastMessage());
+  expect(lastMessage.payload.type).toBe("ant_status");
+  expect(lastMessage.payload.ant_status.status).toBe("disconnected");
+
+  manager.cleanup();
+});
+
+test("AntWebSocketManager handles errors gracefully", async () => {
+  const broadcaster = new AntFeBroadcaster();
+  const manager = new AntWebSocketManager(broadcaster);
+
+  const ws = new MockWebSocket() as any;
+  manager.addClient(ws);
+
+  // Clear initial status message
+  ws.sentMessages = [];
+
+  // Provide invalid network key to trigger error
+  delete process.env.ANT_NETWORK_KEY;
+
+  const startCommand = {
+    channel: "control.command" as const,
+    payload: {
+      type: "ant_start" as const,
+      timestamp_ms: Date.now(),
+    },
+  };
+
+  await manager.handleControlCommand(startCommand, ws);
+
+  // Should receive error status
+  expect(ws.getMessageCount()).toBe(1);
+
+  const errorMessage = JSON.parse(ws.getLastMessage());
+  expect(errorMessage.payload.type).toBe("ant_status");
+  expect(errorMessage.payload.ant_status.status).toBe("error");
+  expect(errorMessage.payload.ant_status.errorMessage).toContain("ANT_NETWORK_KEY");
+
+  manager.cleanup();
+});
+
+test("AntWebSocketManager ignores unknown commands", async () => {
+  const broadcaster = new AntFeBroadcaster();
+  const manager = new AntWebSocketManager(broadcaster);
+
+  const ws = new MockWebSocket() as any;
+  manager.addClient(ws);
+
+  // Clear initial status message
+  ws.sentMessages = [];
+
+  const unknownCommand = {
+    channel: "control.command" as const,
+    payload: {
+      type: "unknown_command" as any,
+      timestamp_ms: Date.now(),
+    },
+  };
+
+  await manager.handleControlCommand(unknownCommand, ws);
+
+  // Should not send any status updates for unknown commands
+  expect(ws.getMessageCount()).toBe(0);
+
+  manager.cleanup();
+});
+
+test("AntWebSocketManager handles WebSocket send failures", () => {
+  const broadcaster = new AntFeBroadcaster();
+  const manager = new AntWebSocketManager(broadcaster);
+
+  const ws = new MockWebSocket() as any;
+
+  // Close the WebSocket to simulate send failure
+  ws.close();
+
+  // Adding a closed WebSocket should not throw
+  expect(() => manager.addClient(ws)).not.toThrow();
+
+  manager.cleanup();
+});

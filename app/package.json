@@ -12,13 +12,14 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "type-check": "bunx tsc --noEmit",
-    "pre-commit": "bun lint:fix && bun format && bun type-check && bun test && bun spec"
+    "pre-commit": "bun format && bun lint:fix && bun type-check && bun test && bun spec"
   },
   "dependencies": {
     "bun-plugin-tailwind": "^0.0.15",
     "react": "^19",
     "react-dom": "^19",
-    "tailwindcss": "^4.1.11"
+    "tailwindcss": "^4.1.11",
+    "usb": "^2.16.0"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "^12.0.0",
@@ -37,9 +38,9 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-unused-imports": "^4.2.0",
-    "react-test-renderer": "^19.0.0",
     "prettier": "^3.6.2",
     "prettier-plugin-tailwindcss": "^0.6.14",
+    "react-test-renderer": "^19.0.0",
     "typescript-eslint": "^8.44.0",
     "yaml": "^2.8.1"
   }

@@ -85,7 +85,7 @@ components:
         properties:
           type:
             type: string
-            enum: [start, stop, reset]
+            enum: [ant_start, ant_stop]
           timestamp_ms:
             type: integer
             minimum: 0
@@ -98,12 +98,38 @@ components:
         properties:
           type:
             type: string
-            enum: [status, error]
+            enum: [status, error, ant_status]
           message:
             type: string
           timestamp_ms:
             type: integer
             minimum: 0
+          ant_status:
+            type: object
+            properties:
+              status:
+                type: string
+                enum: [disconnected, connected, broadcasting, error]
+              deviceInfo:
+                type: object
+                properties:
+                  vendorId:
+                    type: string
+                  productId:
+                    type: string
+                  deviceNumber:
+                    type: integer
+                  manufacturerId:
+                    type: integer
+                nullable: true
+              lastBroadcast:
+                type: string
+                format: date-time
+                nullable: true
+              errorMessage:
+                type: string
+                nullable: true
+            required: [status]
         required: [type, timestamp_ms]
   schemas:
     Telemetry:

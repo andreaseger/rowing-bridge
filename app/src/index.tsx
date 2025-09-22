@@ -1,6 +1,12 @@
 import { serve } from "bun";
 
+import { AntFeBroadcaster } from "./backend/ant/index.js";
+import { AntWebSocketManager } from "./backend/ant/websocket.js";
 import index from "./index.html";
+
+// Initialize ANT+ broadcaster and WebSocket manager
+const antBroadcaster = new AntFeBroadcaster();
+const antWebSocketManager = new AntWebSocketManager(antBroadcaster);
 
 const server = serve({
   routes: {
@@ -29,11 +35,13 @@ const server = serve({
   },
 
   websocket: {
-    open() {
+    open(ws) {
       console.log("📡 WebSocket client connected");
+      // Register client with ANT+ WebSocket manager for status updates
+      antWebSocketManager.addClient(ws);
     },
 
-    message(ws, message) {
+    async message(ws, message) {
       const messageStr = message.toString();
 
       // Handle keep-alive ping
@@ -46,16 +54,29 @@ const server = serve({
         const data = JSON.parse(messageStr);
 
         if (data.channel === "telemetry.stream") {
+          const telemetryValues = data.payload?.values;
+
           console.log("📊 Telemetry received:", {
             source: data.payload?.source || "unknown",
-            strokeRate: data.payload?.values?.strokeRate_spm,
-            power: data.payload?.values?.power_w,
-            pace: data.payload?.values?.pace_s_500m,
-            distance: data.payload?.values?.distance_m,
-            timestamp: data.payload?.values?.timestamp_ms,
+            strokeRate: telemetryValues?.strokeRate_spm,
+            power: telemetryValues?.power_w,
+            pace: telemetryValues?.pace_s_500m,
+            distance: telemetryValues?.distance_m,
+            timestamp: telemetryValues?.timestamp_ms,
           });
+
+          // Update ANT+ broadcaster with telemetry data
+          if (telemetryValues) {
+            antBroadcaster.updateTelemetry(telemetryValues);
+          }
         } else if (data.channel === "control.command") {
-          console.log("🎮 Control command received:", data.payload);
+          // Check if it's an ANT+ command
+          if (data.payload?.type?.startsWith("ant_")) {
+            console.log("🐜 ANT+ command received:", data.payload);
+            await antWebSocketManager.handleControlCommand(data, ws);
+          } else {
+            console.log("🎮 Control command received:", data.payload);
+          }
         } else {
           console.log("❓ Unknown message channel:", data.channel);
         }
@@ -67,6 +88,8 @@ const server = serve({
 
     close(ws, code, reason) {
       console.log("📡 WebSocket client disconnected:", { code, reason });
+      // Unregister client from ANT+ WebSocket manager
+      antWebSocketManager.removeClient(ws);
     },
   },
 

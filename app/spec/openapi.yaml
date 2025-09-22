@@ -1,33 +1,24 @@
 openapi: 3.1.0
 info:
   title: Rowing Bridge API
-  version: 0.1.0
-  description: >-
-    Minimal REST API for health and optional control endpoints for the
-    Rowing Bridge backend service.
-  contact:
-    name: Rowing Bridge
-    url: https://github.com/ane/rowing_bridge
-    email: devnull@example.com
-  license:
-    name: MIT
-    url: https://opensource.org/licenses/MIT
+  description: API for health checks and basic server management. ANT+ control is handled via WebSocket.
+  version: 1.0.0
+
 servers:
   - url: http://localhost:3000
-    description: Local development server
-tags:
-  - name: health
-    description: Liveness and readiness endpoints
+    description: Development server
+
 paths:
   /healthz:
     get:
-      summary: Health check
-      description: Returns service health status.
-      tags: [health]
-      operationId: healthz
+      summary: Health check endpoint
+      description: Returns the health status of the server
+      operationId: getHealth
+      tags:
+        - health
       responses:
         "200":
-          description: OK
+          description: Service is healthy
           content:
             application/json:
               schema:
@@ -37,5 +28,5 @@ paths:
                     type: string
                     enum: [ok]
                 required: [status]
-components:
-  schemas: {}
+
+components: {}

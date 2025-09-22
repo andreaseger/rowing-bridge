@@ -3,6 +3,7 @@ export type WSClientOptions = {
   onOpen?: () => void;
   onClose?: (ev?: CloseEvent) => void;
   onError?: (ev?: Event) => void;
+  onMessage?: (data: any) => void;
   autoReconnect?: boolean;
   maxReconnectAttempts?: number;
   reconnectInterval?: number;
@@ -66,7 +67,14 @@ export class TelemetryWSClient {
           // Server responded to our ping, connection is alive
           return;
         }
-        // Handle other messages if needed in the future
+
+        // Handle other messages
+        try {
+          const data = JSON.parse(ev.data);
+          this.opts.onMessage?.(data);
+        } catch (error) {
+          console.error("Failed to parse WebSocket message:", error);
+        }
       });
     } catch (error) {
       console.error("WebSocket connection failed:", error);
@@ -142,6 +150,19 @@ export class TelemetryWSClient {
     if (this.keepAliveTimer) {
       clearInterval(this.keepAliveTimer);
       this.keepAliveTimer = null;
+    }
+  }
+
+  send(message: any): void {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      console.warn("WebSocket not connected, cannot send message");
+      return;
+    }
+
+    try {
+      this.socket.send(JSON.stringify(message));
+    } catch (error) {
+      console.error("Failed to send message:", error);
     }
   }
 }

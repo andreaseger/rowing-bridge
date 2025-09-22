@@ -42,14 +42,14 @@ test("parsePowerMessage respects halted for watts and updates avg", () => {
   expect(halted.watts_avg).toBeCloseTo(123.4);
 });
 
-test("parseStrokeRateStrokeCountMessage updates sr (x2) and strokes; sr zero when halted", () => {
-  const raw = "d012341500001"; // dist=1234, sr=15->30spm, strokes=1
+test("parseStrokeRateStrokeCountMessage updates sr and strokes; sr zero when halted", () => {
+  const raw = "d012341500001"; // dist=1234, sr=15spm, strokes=1
   const active = apply(
     INITIAL_VALUES,
     parseStrokeRateStrokeCountMessage(raw, INITIAL_VALUES, false),
   );
   expect(active.total_distance_m).toBe(1234);
-  expect(active.stroke_rate).toBe(30);
+  expect(active.stroke_rate).toBe(15);
   expect(active.total_strokes).toBe(1);
 
   const halted = apply(

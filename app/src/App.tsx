@@ -2,6 +2,7 @@ import React from "react";
 import { useRef, useState, useEffect } from "react";
 import "./index.css";
 
+import { AntControls, type AntStatus } from "./frontend/ant/controls";
 import type { UnifiedTelemetry } from "./frontend/common";
 import { getWebSocketUrl, getConfig } from "./frontend/config";
 import { FtmsClient } from "./frontend/ftms/ble";
@@ -122,6 +123,21 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         onError: () => {
           setWsStatus("ws:error");
           appendLog("❌ WebSocket connection error");
+        },
+        onMessage: (data) => {
+          if (data && typeof data === "object") {
+            if ("channel" in data && data.channel === "server.event") {
+              // Handle server events, including ANT+ status updates
+              const event = data as any;
+              if (event.payload?.type === "ant_status" && event.payload?.ant_status) {
+                // Dispatch ANT+ status update as a custom event
+                const antStatusEvent = new CustomEvent("ant-status-update", {
+                  detail: event.payload.ant_status as AntStatus,
+                });
+                window.dispatchEvent(antStatusEvent);
+              }
+            }
+          }
         },
       });
     }
@@ -346,6 +362,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         Status: {status} • {wsStatus} • rec:{recActive ? "on" : "off"}
       </div>
       <TelemetryPanel data={values} />
+      <AntControls wsClient={wsRef.current} onLog={appendLog} />
       <div>
         <div className="mb-1 font-medium">Log</div>
         <div className="max-h-48 overflow-auto rounded bg-white p-2 text-xs text-gray-900">
