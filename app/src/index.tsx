@@ -103,3 +103,26 @@ const server = serve({
 });
 
 console.log(`🚀 Server running at ${server.url}`);
+
+// Graceful shutdown for signals in development/production
+function shutdown() {
+  try {
+    antWebSocketManager.cleanup();
+  } catch {}
+  try {
+    // Bun.serve has no explicit close yet; rely on process exit
+  } catch {}
+}
+
+if (typeof process !== "undefined" && process.on) {
+  process.on("SIGINT", () => {
+    console.log("\n🔻 Caught SIGINT, shutting down...");
+    shutdown();
+    process.exit(0);
+  });
+  process.on("SIGTERM", () => {
+    console.log("\n🔻 Caught SIGTERM, shutting down...");
+    shutdown();
+    process.exit(0);
+  });
+}

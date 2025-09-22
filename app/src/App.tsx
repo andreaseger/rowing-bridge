@@ -4,80 +4,35 @@ import "./index.css";
 
 import { AntControls } from "./frontend/ant/controls";
 import type { UnifiedTelemetry } from "./frontend/common";
+import TelemetryPanel from "./frontend/components/TelemetryPanel";
 import { getWebSocketUrl, getConfig } from "./frontend/config";
 import { FtmsClient } from "./frontend/ftms/ble";
+import { useTelemetryWS } from "./frontend/hooks/useTelemetryWS";
+import type { TelemetryWSClientLike } from "./frontend/hooks/useTelemetryWS";
 import { Recorder } from "./frontend/recorder";
 import { SmartRowClient } from "./frontend/smartrow/ble";
 import { TelemetryWSClient } from "./frontend/ws";
-import type { InboundMessage, AntStatus } from "./shared/ws";
-
-function formatPace(sec?: number): string {
-  if (!sec || sec <= 0) return "-";
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60)
-    .toString()
-    .padStart(2, "0");
-  return `${m}:${s}/500m`;
-}
-
-function TelemetryPanel({ data }: { data: UnifiedTelemetry | null }) {
-  return (
-    <div
-      data-testid="telemetry-panel"
-      className="h-48 overflow-auto rounded bg-white p-3 text-sm text-gray-900"
-    >
-      {data ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <div>
-            <div className="text-xs text-gray-500">Source</div>
-            <div className="text-base font-semibold uppercase">{data.source ?? "-"}</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Stroke Rate</div>
-            <div className="text-base font-semibold">{data.strokeRate_spm ?? 0} spm</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Power</div>
-            <div className="text-base font-semibold">{data.power_w ?? 0} W</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Pace</div>
-            <div className="text-base font-semibold">{formatPace(data.pace_s_500m)}</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Distance</div>
-            <div className="text-base font-semibold">{data.distance_m ?? 0} m</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Strokes</div>
-            <div className="text-base font-semibold">{data.strokeCount ?? 0}</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Avg Power</div>
-            <div className="text-base font-semibold">{data.avgPower_w ?? 0} W</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Elapsed</div>
-            <div className="text-base font-semibold">{data.elapsedTime_s ?? 0} s</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">HR</div>
-            <div className="text-base font-semibold">{data.heartRate_bpm ?? 0} bpm</div>
-          </div>
-        </div>
-      ) : (
-        <div className="text-gray-500">No telemetry yet</div>
-      )}
-    </div>
-  );
-}
 
 export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {}) {
   const clientRef = useRef<SmartRowClient | null>(null);
-  const wsRef = useRef<TelemetryWSClient | null>(null);
+  const wsRef = useRef<TelemetryWSClientLike | null>(null);
   const recorderRef = useRef<Recorder | null>(null);
   const [status, setStatus] = useState("idle");
-  const [wsStatus, setWsStatus] = useState("ws:connecting");
+  const { wsStatus, wsClient } = useTelemetryWS({
+    url: getWebSocketUrl(getConfig().wsPath),
+    clientFactory: (factoryOpts) =>
+      new TelemetryWSClient({
+        url: factoryOpts.url,
+        autoReconnect: true,
+        maxReconnectAttempts: 10,
+        reconnectInterval: 1000,
+        keepAliveInterval: 30000,
+        onOpen: factoryOpts.onOpen,
+        onClose: factoryOpts.onClose,
+        onError: factoryOpts.onError,
+        onMessage: factoryOpts.onMessage,
+      }),
+  });
   const [values, setValues] = useState<UnifiedTelemetry | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [recActive, setRecActive] = useState(false);
@@ -90,63 +45,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     return recorderRef.current;
   };
 
-  // Auto-connect to WebSocket on app load with reconnection
+  // Keep a ref for older code paths that still use wsRef
   useEffect(() => {
-    if (!wsRef.current) {
-      const config = getConfig();
-      const wsUrl = getWebSocketUrl(config.wsPath);
-
-      appendLog(`🔗 Connecting to WebSocket: ${wsUrl}`);
-
-      wsRef.current = new TelemetryWSClient({
-        url: wsUrl,
-        autoReconnect: true,
-        maxReconnectAttempts: 10,
-        reconnectInterval: 1000,
-        keepAliveInterval: 30000,
-        onOpen: () => {
-          setWsStatus("ws:connected");
-          appendLog(`🔗 WebSocket connected to ${wsUrl}`);
-        },
-        onClose: (ev) => {
-          const code = ev?.code;
-          if (code === 1000) {
-            setWsStatus("ws:closed");
-            appendLog("🔗 WebSocket closed normally");
-          } else if (code === 1006) {
-            setWsStatus("ws:reconnecting");
-            appendLog("🔗 WebSocket connection lost, reconnecting...");
-          } else {
-            setWsStatus("ws:error");
-            appendLog(`🔗 WebSocket closed with code ${code}`);
-          }
-        },
-        onError: () => {
-          setWsStatus("ws:error");
-          appendLog("❌ WebSocket connection error");
-        },
-        onMessage: (data: InboundMessage) => {
-          if (data?.channel === "server.event" && data.payload?.type === "ant_status") {
-            const antStatusEvent = new CustomEvent("ant-status-update", {
-              detail: data.payload.ant_status as AntStatus,
-            });
-            window.dispatchEvent(antStatusEvent);
-          }
-        },
-      });
-    }
-
-    // Connect immediately
-    wsRef.current.connect();
-
-    // Cleanup on unmount
-    return () => {
-      if (wsRef.current) {
-        wsRef.current.disconnect();
-        wsRef.current = null;
-      }
-    };
-  }, []); // Empty dependency array means this runs once on mount
+    wsRef.current = wsClient ?? null;
+  }, [wsClient]);
 
   const ensureClient = () => {
     if (!clientRef.current) {
@@ -356,7 +258,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         Status: {status} • {wsStatus} • rec:{recActive ? "on" : "off"}
       </div>
       <TelemetryPanel data={values} />
-      <AntControls wsClient={wsRef.current} onLog={appendLog} />
+      <AntControls wsClient={wsClient} onLog={appendLog} />
       <div>
         <div className="mb-1 font-medium">Log</div>
         <div className="max-h-48 overflow-auto rounded bg-white p-2 text-xs text-gray-900">
