@@ -1,4 +1,4 @@
-import { test } from "bun:test";
+import { join } from "node:path";
 
 export async function fileExists(path: string): Promise<boolean> {
   try {
@@ -7,8 +7,6 @@ export async function fileExists(path: string): Promise<boolean> {
     return false;
   }
 }
-
-export const testIf = (condition: boolean) => (condition ? test : test.skip);
 
 export function fakeNowSequence(times: number[], fn: () => void): void {
   const realNow = Date.now;
@@ -23,4 +21,12 @@ export function fakeNowSequence(times: number[], fn: () => void): void {
   } finally {
     dateStatic.now = realNow as any;
   }
+}
+
+export function appRoot(): string {
+  return join(import.meta.dir, "..", "..");
+}
+
+export function recording(name: string): string {
+  return join(appRoot(), "src", "tests", "recordings", name);
 }

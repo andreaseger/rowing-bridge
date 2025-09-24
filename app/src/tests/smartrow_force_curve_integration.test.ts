@@ -1,10 +1,11 @@
 import { test, expect } from "bun:test";
 
+import { recording } from "./helpers";
 import { parseSmartRowEvent, INITIAL_VALUES } from "../frontend/smartrow/parser";
 
 test("force curve parsing with real recording data", async () => {
   // Load the actual recording data
-  const recordingPath = "./src/tests/recordings/smartrow-raw-2025-09-20T21-26-39-755Z.json";
+  const recordingPath = recording("smartrow-raw-2025-09-20T21-26-39-755Z.json");
   const recordingFile = Bun.file(recordingPath);
   const recordingData = await recordingFile.json();
 
@@ -72,7 +73,7 @@ test("force curve parsing with real recording data", async () => {
 });
 
 test("force curve stroke timing analysis with real data", async () => {
-  const recordingPath = "./src/tests/recordings/smartrow-raw-2025-09-20T21-26-39-755Z.json";
+  const recordingPath = recording("smartrow-raw-2025-09-20T21-26-39-755Z.json");
   const recordingFile = Bun.file(recordingPath);
   const recordingData = await recordingFile.json();
 
@@ -129,7 +130,7 @@ test("force curve stroke timing analysis with real data", async () => {
 });
 
 test("force curve pattern analysis with real data", async () => {
-  const recordingPath = "./src/tests/recordings/smartrow-raw-2025-09-20T21-26-39-755Z.json";
+  const recordingPath = recording("smartrow-raw-2025-09-20T21-26-39-755Z.json");
   const recordingFile = Bun.file(recordingPath);
   const recordingData = await recordingFile.json();
 
