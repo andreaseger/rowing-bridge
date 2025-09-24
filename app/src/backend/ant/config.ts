@@ -11,7 +11,7 @@ import type { AntConfig } from "./types.js";
  */
 function parseHexKey(hexString: string): Uint8Array {
   if (!hexString) {
-    return DEFAULT_CONFIG.NETWORK_KEY;
+    throw new Error("ANT_NETWORK_KEY environment variable is required");
   }
 
   const cleanHex = hexString.replace(/[^0-9a-fA-F]/g, "");

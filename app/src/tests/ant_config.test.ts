@@ -1,7 +1,6 @@
 import { test, expect, beforeEach, afterEach } from "bun:test";
 
 import { loadAntConfig, getConfigSummary } from "../backend/ant/config.js";
-import { DEFAULT_CONFIG } from "../backend/ant/constants.js";
 
 // Store original environment
 const originalEnv = { ...process.env };
@@ -22,10 +21,18 @@ afterEach(() => {
   process.env = { ...originalEnv };
 });
 
+test("loadAntConfig requires network key to be provided", () => {
+  expect(() => loadAntConfig()).toThrow("ANT_NETWORK_KEY environment variable is required");
+});
+
 test("loadAntConfig with minimal valid configuration", () => {
+  process.env.ANT_NETWORK_KEY = "1234567890ABCDEF";
+
   const config = loadAntConfig();
 
-  expect(config.networkKey).toEqual(DEFAULT_CONFIG.NETWORK_KEY);
+  expect(config.networkKey).toEqual(
+    new Uint8Array([0x12, 0x34, 0x56, 0x78, 0x90, 0xab, 0xcd, 0xef]),
+  );
   expect(config.deviceNumber).toBe(13555); // Default
   expect(config.manufacturerId).toBe(1); // Default
   expect(config.productId).toBe(1); // Default
