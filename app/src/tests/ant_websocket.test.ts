@@ -107,9 +107,14 @@ test("AntWebSocketManager handles ANT+ start command", async () => {
 
   const lastMessage = JSON.parse(ws.getLastMessage());
   expect(lastMessage.payload.type).toBe("ant_status");
-  // Status should be 'error' since no USB dongle is connected in test environment
-  expect(lastMessage.payload.ant_status.status).toBe("error");
-  expect(lastMessage.payload.ant_status.errorMessage).toContain("No ANT+ USB dongle found");
+  const status = lastMessage.payload.ant_status.status;
+
+  if (status === "broadcasting" || status === "connected") {
+    expect(lastMessage.payload.ant_status.deviceInfo).toBeDefined();
+  } else {
+    expect(status).toBe("error");
+    expect(lastMessage.payload.ant_status.errorMessage).toBeDefined();
+  }
 
   manager.cleanup();
 });

@@ -3,10 +3,17 @@ info:
   title: Rowing Bridge API
   description: API for health checks and basic server management. ANT+ control is handled via WebSocket.
   version: 1.0.0
+  contact:
+    name: Rowing Bridge Team
+    email: dev@rowingbridge.local
 
 servers:
   - url: http://localhost:3000
     description: Development server
+
+tags:
+  - name: health
+    description: Endpoints for monitoring service health
 
 paths:
   /healthz:

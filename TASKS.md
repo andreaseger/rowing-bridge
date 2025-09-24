@@ -47,13 +47,14 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 
 ## In Progress Tasks
 
+- [x] WebSocket client in web app, send unified telemetry
+
 ## Future Tasks
 
 - [ ] Align Telemetry type with actual available data from the rower
 - [ ] Implement optional BLE HRM connector in web app
 - [ ] Activity control UI (start/stop/reset)
 - [ ] Live metrics UI (pace, stroke rate, power, distance, HR)
-- [ ] WebSocket client in web app, send unified telemetry
 - [ ] Implement WebSocket server in backend
 - [ ] Validate incoming telemetry against JSON Schema
 - [ ] Implement ANT+ broadcast bridge

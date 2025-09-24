@@ -30,6 +30,10 @@ export function useTelemetryWS(opts: UseTelemetryWSOptions) {
       | "ws:error",
   );
   const clientRef = useRef<TelemetryWSClientLike | null>(null);
+  const clientFactoryRef = useRef(opts.clientFactory);
+
+  // Always keep the latest factory so consumers can swap it without forcing reconnects
+  clientFactoryRef.current = opts.clientFactory;
 
   // Memoize factory inputs
   const factoryArgs = useMemo(
@@ -56,15 +60,16 @@ export function useTelemetryWS(opts: UseTelemetryWSOptions) {
   );
 
   useEffect(() => {
-    if (!clientRef.current) {
-      clientRef.current = opts.clientFactory(factoryArgs);
+    if (clientRef.current) {
+      return;
     }
+    clientRef.current = clientFactoryRef.current(factoryArgs);
     clientRef.current.connect();
     return () => {
       clientRef.current?.disconnect();
       clientRef.current = null;
     };
-  }, [opts.clientFactory, factoryArgs, opts]);
+  }, [factoryArgs]);
 
   return { wsStatus, wsClient: clientRef.current } as const;
 }
