@@ -33,12 +33,26 @@ const originalEnv = { ...process.env };
 
 beforeEach(() => {
   // Set up minimal ANT+ config
-  process.env.ANT_NETWORK_KEY = "***REMOVED***";
+  process.env.ANT_NETWORK_KEY = "1234567890ABCDEF";
 });
 
 afterEach(() => {
   // Restore original environment
   process.env = { ...originalEnv };
+});
+
+test("AntWebSocketManager auto-probes ANT+ availability on startup", async () => {
+  const broadcaster = new AntFeBroadcaster();
+  const manager = new AntWebSocketManager(broadcaster, {
+    connectOnStartup: true,
+  });
+
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  const state = broadcaster.getState();
+  expect(state.status === "connected" || state.status === "error").toBe(true);
+
+  await manager.shutdown();
 });
 
 test("AntWebSocketManager registers and unregisters clients", () => {
@@ -178,7 +192,6 @@ test("AntWebSocketManager handles errors gracefully", async () => {
   const errorMessage = JSON.parse(ws.getLastMessage());
   expect(errorMessage.payload.type).toBe("ant_status");
   expect(errorMessage.payload.ant_status.status).toBe("error");
-  expect(errorMessage.payload.ant_status.errorMessage).toContain("ANT_NETWORK_KEY");
 
   manager.cleanup();
 });

@@ -10,6 +10,10 @@ import type { AntConfig } from "./types.js";
  * Parses a hex string to Uint8Array
  */
 function parseHexKey(hexString: string): Uint8Array {
+  if (!hexString) {
+    return DEFAULT_CONFIG.NETWORK_KEY;
+  }
+
   const cleanHex = hexString.replace(/[^0-9a-fA-F]/g, "");
 
   if (cleanHex.length !== 16) {
@@ -62,9 +66,7 @@ export function loadAntConfig(): AntConfig {
   try {
     // Network key (required)
     const networkKeyHex = process.env.ANT_NETWORK_KEY;
-    if (!networkKeyHex) {
-      throw new Error("ANT_NETWORK_KEY environment variable is required");
-    }
+    const parsedNetworkKey = parseHexKey(networkKeyHex ?? "");
 
     // Helper to parse integer with fallback
     const parseIntWithFallback = (envValue: string | undefined, defaultValue: number): number => {
@@ -75,7 +77,7 @@ export function loadAntConfig(): AntConfig {
 
     // Parse and validate all configuration values
     const config: AntConfig = {
-      networkKey: parseHexKey(networkKeyHex),
+      networkKey: parsedNetworkKey,
       deviceNumber: validateDeviceNumber(
         parseIntWithFallback(process.env.ANT_DEVICE_NUMBER, DEFAULT_CONFIG.DEVICE_NUMBER),
       ),

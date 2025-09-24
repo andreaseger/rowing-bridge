@@ -47,10 +47,26 @@ export class AntFeBroadcaster {
    */
   async start(config: AntConfig): Promise<void> {
     try {
+      await this.connect(config);
+
+      // Start broadcasting
+      this.startBroadcastLoop();
+
+      this.state.status = "broadcasting";
+      console.log("🐜 ANT+ FE broadcasting started");
+    } catch (error) {
+      this.state.status = "error";
+      this.state.errorMessage = error instanceof Error ? error.message : "Unknown error";
+      // console.error("❌ ANT+ broadcasting failed:", error);
+      throw error;
+    }
+  }
+
+  async connect(config: AntConfig): Promise<void> {
+    try {
       this.state.status = "disconnected";
       this.state.errorMessage = null;
 
-      // Connect to USB device
       await this.usbDevice.connect();
 
       const deviceInfo = this.usbDevice.getDeviceInfo();
@@ -65,21 +81,13 @@ export class AntFeBroadcaster {
       this.state.status = "connected";
       this.state.config = config;
 
-      // Update FE model with config
       this.updateFeModelFromConfig(config);
 
       // Initialize ANT+ master
       await this.initializeAntMaster(config);
-
-      // Start broadcasting
-      this.startBroadcastLoop();
-
-      this.state.status = "broadcasting";
-      console.log("🐜 ANT+ FE broadcasting started");
     } catch (error) {
       this.state.status = "error";
       this.state.errorMessage = error instanceof Error ? error.message : "Unknown error";
-      // console.error("❌ ANT+ broadcasting failed:", error);
       throw error;
     }
   }
@@ -119,6 +127,11 @@ export class AntFeBroadcaster {
     if (this.state.status !== "broadcasting") return;
 
     this.feModel = mapTelemetryToAntModel(telemetry, this.feModel);
+  }
+
+  setErrorState(message: string): void {
+    this.state.status = "error";
+    this.state.errorMessage = message;
   }
 
   /**

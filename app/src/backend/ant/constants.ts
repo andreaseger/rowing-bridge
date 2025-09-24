@@ -92,4 +92,5 @@ export const DEFAULT_CONFIG = {
   TX_TYPE: 0x05, // Transmission type for FE profile
   TX_POWER: 0x03, // 0 dBm
   BROADCAST_INTERVAL_MS: 250, // 4 Hz broadcast rate
+  NETWORK_KEY: new Uint8Array([0xb9, 0xa5, 0x21, 0xfb, 0xbd, 0x72, 0xc3, 0x45]),
 } as const;

@@ -90,7 +90,7 @@ export function AntControls({ wsClient, onLog }: AntControlsProps) {
     }
   };
 
-  const canStart = antStatus.status === "disconnected" && wsClient;
+  const canStart = antStatus.status === "connected" && wsClient;
   const canStop =
     (antStatus.status === "connected" || antStatus.status === "broadcasting") && wsClient;
 

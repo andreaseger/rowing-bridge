@@ -6,7 +6,9 @@ import index from "./index.html";
 
 // Initialize ANT+ broadcaster and WebSocket manager
 const antBroadcaster = new AntFeBroadcaster();
-const antWebSocketManager = new AntWebSocketManager(antBroadcaster);
+const antWebSocketManager = new AntWebSocketManager(antBroadcaster, {
+  connectOnStartup: true,
+});
 
 const server = serve({
   routes: {
@@ -105,9 +107,9 @@ const server = serve({
 console.log(`🚀 Server running at ${server.url}`);
 
 // Graceful shutdown for signals in development/production
-function shutdown() {
+async function shutdown() {
   try {
-    antWebSocketManager.cleanup();
+    await antWebSocketManager.shutdown();
   } catch {}
   try {
     // Bun.serve has no explicit close yet; rely on process exit
@@ -117,12 +119,10 @@ function shutdown() {
 if (typeof process !== "undefined" && process.on) {
   process.on("SIGINT", () => {
     console.log("\n🔻 Caught SIGINT, shutting down...");
-    shutdown();
-    process.exit(0);
+    shutdown().finally(() => process.exit(0));
   });
   process.on("SIGTERM", () => {
     console.log("\n🔻 Caught SIGTERM, shutting down...");
-    shutdown();
-    process.exit(0);
+    shutdown().finally(() => process.exit(0));
   });
 }

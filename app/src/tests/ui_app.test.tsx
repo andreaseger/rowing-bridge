@@ -60,4 +60,9 @@ describe("App UI modes and telemetry panel", () => {
     );
     expect(html).toMatch(/<div[^>]*data-testid="telemetry-panel"[^>]*class="[^"]*h-48[^"]*"/);
   });
+
+  test("ANT+ Start button disabled when no dongle connected", () => {
+    const html = renderHTML("smartrow");
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Start Broadcasting</);
+  });
 });

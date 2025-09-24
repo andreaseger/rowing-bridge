@@ -1,6 +1,7 @@
 import { test, expect, beforeEach, afterEach } from "bun:test";
 
 import { loadAntConfig, getConfigSummary } from "../backend/ant/config.js";
+import { DEFAULT_CONFIG } from "../backend/ant/constants.js";
 
 // Store original environment
 const originalEnv = { ...process.env };
@@ -22,13 +23,9 @@ afterEach(() => {
 });
 
 test("loadAntConfig with minimal valid configuration", () => {
-  process.env.ANT_NETWORK_KEY = "***REMOVED***";
-
   const config = loadAntConfig();
 
-  expect(config.networkKey).toEqual(
-    new Uint8Array([0xb9, 0xa5, 0x21, 0xfb, 0xbd, 0x72, 0xc3, 0x45]),
-  );
+  expect(config.networkKey).toEqual(DEFAULT_CONFIG.NETWORK_KEY);
   expect(config.deviceNumber).toBe(13555); // Default
   expect(config.manufacturerId).toBe(1); // Default
   expect(config.productId).toBe(1); // Default
@@ -59,11 +56,7 @@ test("loadAntConfig with complete configuration", () => {
   expect(config.swSupplemental).toBe(1);
 });
 
-test("loadAntConfig throws error when network key is missing", () => {
-  expect(() => loadAntConfig()).toThrow("ANT_NETWORK_KEY environment variable is required");
-});
-
-test("loadAntConfig validates network key format", () => {
+test("loadAntConfig validates network key format when provided", () => {
   // Too short
   process.env.ANT_NETWORK_KEY = "1234567890ABCD";
   expect(() => loadAntConfig()).toThrow(
@@ -233,13 +226,6 @@ test("Network key parsing handles different case", () => {
 });
 
 test("Error messages include context", () => {
-  try {
-    loadAntConfig();
-  } catch (error) {
-    expect((error as Error).message).toContain("Failed to load ANT+ configuration:");
-    expect((error as Error).message).toContain("ANT_NETWORK_KEY environment variable is required");
-  }
-
   process.env.ANT_NETWORK_KEY = "invalid";
   try {
     loadAntConfig();

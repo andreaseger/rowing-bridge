@@ -1,1 +1,1 @@
-Run `bun pre-commit`, fix any issues and commit the changes.
+Run `bun pre-commit` (inside /app), fix any issues and commit the changes.

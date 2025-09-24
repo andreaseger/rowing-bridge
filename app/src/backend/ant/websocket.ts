@@ -14,15 +14,25 @@ import type { AntControlCommand, AntStatusEvent } from "../../shared/ws.js";
  * ANT+ WebSocket Manager
  * Manages ANT+ status broadcasting and command handling via WebSocket
  */
+type AntWebSocketManagerOptions = {
+  connectOnStartup?: boolean;
+};
+
 export class AntWebSocketManager {
   private broadcaster: AntFeBroadcaster;
   private connectedClients = new Set<ServerWebSocket<unknown>>();
   private statusCheckInterval: ReturnType<typeof setInterval> | null = null;
   private lastBroadcastedState: string | null = null;
+  private options: AntWebSocketManagerOptions;
+  private startupProbe: Promise<void> | null = null;
 
-  constructor(broadcaster: AntFeBroadcaster) {
+  constructor(broadcaster: AntFeBroadcaster, options: AntWebSocketManagerOptions = {}) {
     this.broadcaster = broadcaster;
+    this.options = options;
     this.startStatusMonitoring();
+    if (this.options.connectOnStartup) {
+      this.startupProbe = this.probeDevice();
+    }
   }
 
   /**
@@ -199,5 +209,33 @@ export class AntWebSocketManager {
       this.statusCheckInterval = null;
     }
     this.connectedClients.clear();
+    this.startupProbe = null;
+  }
+
+  async shutdown(): Promise<void> {
+    if (this.statusCheckInterval) {
+      clearInterval(this.statusCheckInterval);
+      this.statusCheckInterval = null;
+    }
+    this.connectedClients.clear();
+    if (this.startupProbe) {
+      try {
+        await this.startupProbe;
+      } catch {}
+    }
+    await this.broadcaster.stop();
+  }
+
+  private async probeDevice(): Promise<void> {
+    try {
+      const config = loadAntConfig();
+      await this.broadcaster.connect(config);
+      this.broadcastStatusUpdate();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.broadcaster.setErrorState(message);
+      console.error("ANT+ startup probe failed:", message);
+      this.broadcastStatusUpdate();
+    }
   }
 }
