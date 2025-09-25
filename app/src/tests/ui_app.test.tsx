@@ -9,10 +9,12 @@ function renderHTML(mode?: "smartrow" | "ftms") {
 }
 
 describe("App UI modes and telemetry panel", () => {
-  test("Page container has 3/4-approx viewport width (85vw currently)", () => {
+  test("Page container is responsive and constrained in width", () => {
     const html = renderHTML("smartrow");
-    // first container div should include w-[85vw]
-    expect(html).toMatch(/<div[^>]*class="[^"]*w-\[85vw\][^"]*"/);
+    // first container div should include max width constraint and full width
+    expect(html).toMatch(/<div[^>]*class="[^"]*max-w-screen-lg[^"]*"/);
+    expect(html).toMatch(/<div[^>]*class="[^"]*w-full[^"]*"/);
+    expect(html).toMatch(/<div[^>]*class="[^"]*mx-auto[^"]*"/);
   });
   test("SmartRow mode shows only SmartRow controls; FTMS hidden", () => {
     const html = renderHTML("smartrow");
@@ -59,6 +61,14 @@ describe("App UI modes and telemetry panel", () => {
       /<div[^>]*data-testid="telemetry-panel"[^>]*class="[^"]*overflow-auto[^"]*"/,
     );
     expect(html).toMatch(/<div[^>]*data-testid="telemetry-panel"[^>]*class="[^"]*h-48[^"]*"/);
+  });
+
+  test("Log is collapsible and collapsed by default", () => {
+    const html = renderHTML("smartrow");
+    // Header should be present, content wrapper should be absent when collapsed by default
+    expect(html).toContain(">Log<");
+    // The log items container class should not be present when collapsed
+    expect(html).not.toContain("max-h-48");
   });
 
   test("ANT+ Start button disabled when no dongle connected", () => {

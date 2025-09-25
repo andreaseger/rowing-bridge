@@ -12,53 +12,56 @@ function formatPace(sec?: number): string {
 }
 
 export function TelemetryPanel({ data }: { data: UnifiedTelemetry | null }) {
+  const d = data ?? {
+    timestamp_ms: Date.now(),
+    strokeRate_spm: 0,
+    strokeCount: 0,
+    power_w: 0,
+    avgPower_w: 0,
+    pace_s_500m: undefined,
+    distance_m: 0,
+    elapsedTime_s: 0,
+    heartRate_bpm: 0,
+  };
   return (
     <div
       data-testid="telemetry-panel"
-      className="h-48 overflow-auto rounded bg-white p-3 text-sm text-gray-900"
+      className="h-48 overflow-auto rounded border border-[var(--panel-border)] bg-[var(--panel-bg)] p-3 text-sm text-[var(--text-primary)]"
     >
-      {data ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <div>
-            <div className="text-xs text-gray-500">Source</div>
-            <div className="text-base font-semibold uppercase">{data.source ?? "-"}</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Stroke Rate</div>
-            <div className="text-base font-semibold">{data.strokeRate_spm ?? 0} spm</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Power</div>
-            <div className="text-base font-semibold">{data.power_w ?? 0} W</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Pace</div>
-            <div className="text-base font-semibold">{formatPace(data.pace_s_500m)}</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Distance</div>
-            <div className="text-base font-semibold">{data.distance_m ?? 0} m</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Strokes</div>
-            <div className="text-base font-semibold">{data.strokeCount ?? 0}</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Avg Power</div>
-            <div className="text-base font-semibold">{data.avgPower_w ?? 0} W</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">Elapsed</div>
-            <div className="text-base font-semibold">{data.elapsedTime_s ?? 0} s</div>
-          </div>
-          <div>
-            <div className="text-xs text-gray-500">HR</div>
-            <div className="text-base font-semibold">{data.heartRate_bpm ?? 0} bpm</div>
-          </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div>
+          <div className="text-xs text-[var(--text-muted)]">Stroke Rate</div>
+          <div className="text-base font-semibold">{d.strokeRate_spm ?? 0} spm</div>
         </div>
-      ) : (
-        <div className="text-gray-500">No telemetry yet</div>
-      )}
+        <div>
+          <div className="text-xs text-[var(--text-muted)]">Power</div>
+          <div className="text-base font-semibold">{d.power_w ?? 0} W</div>
+        </div>
+        <div>
+          <div className="text-xs text-[var(--text-muted)]">Pace</div>
+          <div className="text-base font-semibold">{formatPace(d.pace_s_500m)}</div>
+        </div>
+        <div>
+          <div className="text-xs text-[var(--text-muted)]">Distance</div>
+          <div className="text-base font-semibold">{d.distance_m ?? 0} m</div>
+        </div>
+        <div>
+          <div className="text-xs text-[var(--text-muted)]">Strokes</div>
+          <div className="text-base font-semibold">{d.strokeCount ?? 0}</div>
+        </div>
+        <div>
+          <div className="text-xs text-[var(--text-muted)]">Avg Power</div>
+          <div className="text-base font-semibold">{d.avgPower_w ?? 0} W</div>
+        </div>
+        <div>
+          <div className="text-xs text-[var(--text-muted)]">Elapsed</div>
+          <div className="text-base font-semibold">{d.elapsedTime_s ?? 0} s</div>
+        </div>
+        <div>
+          <div className="text-xs text-[var(--text-muted)]">HR</div>
+          <div className="text-base font-semibold">{d.heartRate_bpm ?? 0} bpm</div>
+        </div>
+      </div>
     </div>
   );
 }

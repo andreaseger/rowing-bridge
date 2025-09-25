@@ -5,6 +5,7 @@ import "./index.css";
 import { AntControls } from "./frontend/ant/controls";
 import type { UnifiedTelemetry } from "./frontend/common";
 import TelemetryPanel from "./frontend/components/TelemetryPanel";
+import Collapsible from "./frontend/components/Collapsible";
 import { getWebSocketUrl, getConfig } from "./frontend/config";
 import { FtmsClient } from "./frontend/ftms/ble";
 import { useTelemetryWS } from "./frontend/hooks/useTelemetryWS";
@@ -170,7 +171,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   };
 
   return (
-    <div className="mx-auto grid w-[85vw] gap-4 p-6">
+    <div className="mx-auto grid w-full max-w-screen-lg gap-4 p-4 sm:p-6">
       <h1 className="text-2xl font-bold">Rowing Bridge</h1>
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -254,19 +255,18 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           Download Rec
         </button>
       </div>
-      <div className="text-sm text-gray-200">
+      <div className="text-sm text-[var(--text-muted)]">
         Status: {status} • {wsStatus} • rec:{recActive ? "on" : "off"}
       </div>
       <TelemetryPanel data={values} />
       <AntControls wsClient={wsClient} onLog={appendLog} />
-      <div>
-        <div className="mb-1 font-medium">Log</div>
-        <div className="max-h-48 overflow-auto rounded bg-white p-2 text-xs text-gray-900">
+      <Collapsible title="Log" defaultOpen={false}>
+        <div className="max-h-48 overflow-auto rounded border border-[var(--panel-border)] bg-[var(--panel-bg)] p-2 text-xs text-[var(--text-primary)]">
           {log.map((l, i) => (
             <div key={i}>{l}</div>
           ))}
         </div>
-      </div>
+      </Collapsible>
     </div>
   );
 }

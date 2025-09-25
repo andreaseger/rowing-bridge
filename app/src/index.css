@@ -2,11 +2,35 @@
 
 @layer base {
   :root {
-    @apply bg-[#242424] font-sans text-[rgba(255,255,255,0.87)];
+    /* Monokai Pro-inspired palette (default dark) */
+    --bg: #2d2a2e; /* background */
+    --panel-bg: #242225; /* panels/cards */
+    --panel-border: #403e41; /* subtle borders */
+    --text-primary: rgba(255, 255, 255, 0.9);
+    --text-muted: rgba(255, 255, 255, 0.6);
+    --accent: #78dce8; /* cyan */
+    --accent-2: #ab9df2; /* purple */
+    --accent-3: #ffd866; /* yellow */
+    --danger: #ff6188; /* pink/red */
+
+    @apply bg-[var(--bg)] font-sans text-[var(--text-primary)];
+  }
+
+  /* Theming hook: data-theme attr can switch palettes later */
+  [data-theme="monokai-pro"] {
+    --bg: #2d2a2e;
+    --panel-bg: #242225;
+    --panel-border: #403e41;
+    --text-primary: rgba(255, 255, 255, 0.9);
+    --text-muted: rgba(255, 255, 255, 0.6);
+    --accent: #78dce8;
+    --accent-2: #ab9df2;
+    --accent-3: #ffd866;
+    --danger: #ff6188;
   }
 
   body {
-    @apply relative m-0 grid min-h-screen min-w-[320px] place-items-center;
+    @apply relative m-0 grid min-h-screen min-w-[320px] place-items-start;
   }
 }
 
