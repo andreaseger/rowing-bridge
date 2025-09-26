@@ -7,8 +7,8 @@ export type ForceCurveStroke = {
 
 export function ForceCurve({ stroke }: { stroke: ForceCurveStroke | null }) {
   // Simple SVG polyline rendering of force vs position
-  const width = 300;
-  const height = 120;
+  const width = 600;
+  const height = 200;
   const padding = 12;
 
   const points = (() => {
@@ -31,7 +31,7 @@ export function ForceCurve({ stroke }: { stroke: ForceCurveStroke | null }) {
       className="rounded border border-[var(--panel-border)] bg-[var(--panel-bg)] p-2"
     >
       <div className="mb-1 text-xs text-[var(--text-muted)]">Force Curve</div>
-      <svg width={width} height={height} className="block">
+      <svg width={width} height={height} className="block h-auto max-w-full">
         <rect x={0} y={0} width={width} height={height} fill="transparent" />
         {points ? (
           <polyline fill="none" stroke="var(--accent)" strokeWidth={2} points={points} />

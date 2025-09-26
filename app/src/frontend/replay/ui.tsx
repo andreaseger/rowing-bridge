@@ -70,7 +70,7 @@ export function ReplayPage() {
   const dzMessage = getDropzoneMessage({ isLoading, loaded, fileName });
 
   return (
-    <div className="mx-auto grid w-full max-w-screen-lg gap-4 p-4 sm:p-6">
+    <div className="mx-auto grid w-full max-w-screen-2xl gap-4 p-4 sm:p-6">
       <h1 className="text-2xl font-bold">Replay</h1>
       <div
         data-testid="replay-dropzone"
@@ -104,8 +104,14 @@ export function ReplayPage() {
           ) : null}
         </div>
       </div>
-      <TelemetryPanel data={telemetry} />
-      <ForceCurve stroke={stroke} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="w-full">
+          <TelemetryPanel data={telemetry} />
+        </div>
+        <div className="w-full">
+          <ForceCurve stroke={stroke} />
+        </div>
+      </div>
     </div>
   );
 }

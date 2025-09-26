@@ -44,11 +44,8 @@ export class AntWebSocketManager {
    */
   addClient(ws: ServerWebSocket<unknown>): void {
     this.connectedClients.add(ws);
-
-    // Send current ANT+ status immediately to new client (only if status updates are enabled)
-    if (this.options.enableStatusUpdates) {
-      this.sendStatusUpdate(ws);
-    }
+    // Always send current ANT+ status immediately to new client so UI has initial state
+    this.sendStatusUpdate(ws);
   }
 
   /**

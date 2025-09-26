@@ -124,6 +124,8 @@ export class ReplayPlayer {
         const nowMs = this.positionMs;
         this.values = parseSmartRowEvent(d, this.values, { halted: this.halted, startMs, nowMs });
         const telemetry = mapSmartRowToTelemetry(this.values, Date.now());
+        // Derive elapsed time from playback position (ms -> s)
+        telemetry.elapsedTime_s = Math.floor(this.positionMs / 1000);
         this.callbacks.onTelemetry?.(telemetry);
         if (this.values.current_force_curve) {
           this.callbacks.onForceCurve?.(this.values.current_force_curve);

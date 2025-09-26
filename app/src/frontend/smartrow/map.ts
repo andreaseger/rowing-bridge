@@ -9,6 +9,7 @@ export function mapSmartRowToTelemetry(v: SmartRowValues, now: number = Date.now
     pace_s_500m: v.pace_inst || undefined,
     power_w: v.watts || undefined,
     avgPower_w: v.watts_avg || undefined,
+    work_j: v.work || undefined,
     energy_total_kcal: v.total_kcal || undefined,
     avgPace_s_500m: v.pace_avg || undefined,
     strokeLength_m: v.stroke_length ? v.stroke_length / 100 : undefined,

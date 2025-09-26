@@ -32,6 +32,9 @@
   body {
     @apply relative m-0 grid min-h-screen min-w-[320px] place-items-start;
   }
+  #root {
+    @apply w-full;
+  }
 }
 
 body::before {

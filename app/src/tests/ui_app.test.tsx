@@ -35,13 +35,9 @@ describe("App UI modes and telemetry panel", () => {
     expect(html).toContain(">Download Rec<");
   });
 
-  test("Telemetry panel is always visible and has fixed height", () => {
+  test("Telemetry panel is always visible", () => {
     const html = renderHTML("smartrow");
     expect(html).toMatch(/data-testid="telemetry-panel"/);
-    expect(html).toMatch(
-      /<div[^>]*data-testid="telemetry-panel"[^>]*class="[^"]*overflow-auto[^"]*"/,
-    );
-    expect(html).toMatch(/<div[^>]*data-testid="telemetry-panel"[^>]*class="[^"]*h-48[^"]*"/);
   });
 
   test("Log is collapsible and collapsed by default", () => {

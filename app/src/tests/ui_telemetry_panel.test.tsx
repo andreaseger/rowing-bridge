@@ -17,7 +17,8 @@ describe("TelemetryPanel defaults and fields", () => {
     expect(html).toContain(">0 W<");
     expect(html).toContain(">0 m<");
     expect(html).toContain(">0<"); // for strokes
-    expect(html).toContain(">0 s<");
+    // Elapsed is now formatted as mm:ss
+    expect(html).toContain(">0:00<");
     expect(html).toContain(">0 bpm<");
     // Default pace when missing or zero should be "-" per formatter
     expect(html).toContain(">-</");
@@ -42,7 +43,8 @@ describe("TelemetryPanel defaults and fields", () => {
     expect(html).toContain(">210 W<");
     expect(html).toContain(">1234 m<");
     expect(html).toContain(">132<");
-    expect(html).toContain(">65 s<");
+    // 65 seconds formats to 1:05
+    expect(html).toContain(">1:05<");
     expect(html).toContain(">155 bpm<");
   });
 });
