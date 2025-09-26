@@ -50,31 +50,37 @@ z[distance][padding][checksum]
 
 ## Character Encoding
 
-Force values are encoded using ASCII characters 33-52, mapping to force values 0-19:
+**REVISED**: Analysis of new recording data revealed the character range extends beyond the original hypothesis.
 
-| ASCII | Char | Force Value | ASCII | Char | Force Value |
-|-------|------|-------------|-------|------|-------------|
-| 33    | `!`  | 0           | 43    | `+`  | 10          |
-| 34    | `"`  | 1           | 44    | `,`  | 11          |
-| 35    | `#`  | 2           | 45    | `-`  | 12          |
-| 36    | `$`  | 3           | 46    | `.`  | 13          |
-| 37    | `%`  | 4           | 47    | `/`  | 14          |
-| 38    | `&`  | 5           | 48    | `0`  | 15          |
-| 39    | `'`  | 6           | 49    | `1`  | 16          |
-| 40    | `(`  | 7           | 50    | `2`  | 17          |
-| 41    | `)`  | 8           | 51    | `3`  | 18          |
-| 42    | `*`  | 9           | 52    | `4`  | 19          |
+Force values are encoded using ASCII characters 33-68, mapping to force values 0-35:
+
+| ASCII | Char | Force Value | ASCII | Char | Force Value | ASCII | Char | Force Value |
+|-------|------|-------------|-------|------|-------------|-------|------|-------------|
+| 33    | `!`  | 0           | 45    | `-`  | 12          | 57    | `9`  | 24          |
+| 34    | `"`  | 1           | 46    | `.`  | 13          | 58    | `:`  | 25          |
+| 35    | `#`  | 2           | 47    | `/`  | 14          | 59    | `;`  | 26          |
+| 36    | `$`  | 3           | 48    | `0`  | 15          | 60    | `<`  | 27          |
+| 37    | `%`  | 4           | 49    | `1`  | 16          | 61    | `=`  | 28          |
+| 38    | `&`  | 5           | 50    | `2`  | 17          | 62    | `>`  | 29          |
+| 39    | `'`  | 6           | 51    | `3`  | 18          | 63    | `?`  | 30          |
+| 40    | `(`  | 7           | 52    | `4`  | 19          | 64    | `@`  | 31          |
+| 41    | `)`  | 8           | 53    | `5`  | 20          | 65    | `A`  | 32          |
+| 42    | `*`  | 9           | 54    | `6`  | 21          | 66    | `B`  | 33          |
+| 43    | `+`  | 10          | 55    | `7`  | 22          | 67    | `C`  | 34          |
+| 44    | `,`  | 11          | 56    | `8`  | 23          | 68    | `D`  | 35          |
 
 ### Conversion Formula
 ```typescript
 function charToForceValue(char: string): number {
   const ascii = char.charCodeAt(0);
-  if (ascii >= 33 && ascii <= 52) {
-    return ascii - 33; // Maps ! to 0, " to 1, ..., 4 to 19
+  if (ascii >= 33 && ascii <= 68) {
+    return ascii - 33; // Maps ! to 0, " to 1, ..., D to 35
   }
   return 0; // Default for invalid characters
 }
 ```
+
+**Note**: The original reverse engineering (ASCII 33-52, values 0-19) was incomplete and truncated high force values. The corrected mapping (ASCII 33-68, values 0-35) provides better force resolution and more realistic force curves.
 
 ## Stroke Sequence
 
@@ -91,7 +97,7 @@ If any frame is missing or out of order, the sequence is discarded and parsing r
 ### ForceCurveSample
 ```typescript
 interface ForceCurveSample {
-  /** Force value (0-19 scale, needs calibration to actual force units) */
+  /** Force value (0-35 scale, needs calibration to actual force units) */
   force: number;
   /** Sample position within stroke (0-14, where 0=catch, 14=finish) */
   position: number;

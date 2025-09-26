@@ -68,10 +68,11 @@ test("parseForceCurveSequence decodes x/y/z frames correctly", () => {
 });
 
 test("force curve character encoding maps ASCII correctly", () => {
-  // Test the ASCII 33-52 to 0-19 mapping
+  // Test the ASCII 33-68 to 0-35 mapping (REVISED from 33-52 to 0-19)
   const testFrames = [
     ["x00100!!!!!!!!AB", "y00100!!!!!!!!AB", "z00100!!!!!!!!AB"], // All zeros
     ["x00100!\"#$%&'AB", "y00100()*+,-./AB", "z00100!!!!!!!!AB"], // Sequential chars
+    ["x00100!56789:AB", "y00100;<=>?@ABAB", "z00100!!!!!!!!AB"], // Extended range chars
   ];
 
   const stroke1 = parseForceCurveSequence(...(testFrames[0] as [string, string, string]));
@@ -83,6 +84,13 @@ test("force curve character encoding maps ASCII correctly", () => {
   const expectedForces = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // " to /
   stroke2.samples.forEach((sample, i) => {
     expect(sample.force).toBe(expectedForces[i]!);
+  });
+
+  // Test extended range
+  const stroke3 = parseForceCurveSequence(...(testFrames[2] as [string, string, string]));
+  const extendedForces = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]; // 5 to B
+  stroke3.samples.forEach((sample, i) => {
+    expect(sample.force).toBe(extendedForces[i]!);
   });
 });
 

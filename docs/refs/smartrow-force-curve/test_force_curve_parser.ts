@@ -13,7 +13,7 @@ import {
   async function main() {
     try {
       // Load the recording data
-      const recordingPath = './app/src/tests/recordings/smartrow-raw-2025-09-20T21-26-39-755Z.json';
+      const recordingPath = '../../../app/src/tests/recordings/smartrow-raw-2025-09-20T21-26-39-755Z.json';
       const recordingFile = Bun.file(recordingPath);
       const recordingData = await recordingFile.json();
       

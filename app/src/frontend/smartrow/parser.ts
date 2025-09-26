@@ -153,14 +153,14 @@ export function parseForceMessage(
 }
 
 /**
- * Convert ASCII character to force value (0-19)
- * Characters: ! " # $ % & ' ( ) * + , - . / 0 1 2 3 4
- * ASCII:      33-52
+ * Convert ASCII character to force value (0-35)
+ * Characters: ! " # $ % & ' ( ) * + , - . / 0 1 2 3 4 5 6 7 8 9 : ; < = > ? @ A B C D
+ * ASCII:      33-68
  */
 function charToForceValue(char: string): number {
   const ascii = char.charCodeAt(0);
-  if (ascii >= 33 && ascii <= 52) {
-    return ascii - 33; // Maps ! to 0, " to 1, ..., 4 to 19
+  if (ascii >= 33 && ascii <= 68) {
+    return ascii - 33; // Maps ! to 0, " to 1, ..., D to 35
   }
   return 0; // Default to 0 for invalid characters
 }
