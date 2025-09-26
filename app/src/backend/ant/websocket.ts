@@ -16,6 +16,7 @@ import type { AntControlCommand, AntStatusEvent } from "../../shared/ws.js";
  */
 type AntWebSocketManagerOptions = {
   connectOnStartup?: boolean;
+  enableStatusUpdates?: boolean; // Disable by default to reduce frontend load
 };
 
 export class AntWebSocketManager {
@@ -28,7 +29,10 @@ export class AntWebSocketManager {
 
   constructor(broadcaster: AntFeBroadcaster, options: AntWebSocketManagerOptions = {}) {
     this.broadcaster = broadcaster;
-    this.options = options;
+    this.options = {
+      enableStatusUpdates: false, // Disable by default to reduce frontend load
+      ...options,
+    };
     this.startStatusMonitoring();
     if (this.options.connectOnStartup) {
       this.startupProbe = this.probeDevice();
@@ -41,8 +45,10 @@ export class AntWebSocketManager {
   addClient(ws: ServerWebSocket<unknown>): void {
     this.connectedClients.add(ws);
 
-    // Send current ANT+ status immediately to new client
-    this.sendStatusUpdate(ws);
+    // Send current ANT+ status immediately to new client (only if status updates are enabled)
+    if (this.options.enableStatusUpdates) {
+      this.sendStatusUpdate(ws);
+    }
   }
 
   /**
@@ -74,13 +80,13 @@ export class AntWebSocketManager {
           return;
       }
 
-      // Send updated status to all clients
+      // Send updated status to all clients (always send command responses)
       this.broadcastStatusUpdate();
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
       console.error(`ANT+ command ${type} failed:`, errorMessage);
 
-      // Send error status to the requesting client
+      // Always send error status to the requesting client (even if status updates are disabled)
       this.sendErrorStatus(ws, errorMessage);
     }
   }
@@ -106,16 +112,21 @@ export class AntWebSocketManager {
    * Starts monitoring ANT+ status for changes
    */
   private startStatusMonitoring(): void {
-    // Check for status changes every second
+    // Check for status changes every 5 seconds (reduced from 1 second to reduce frontend load)
     this.statusCheckInterval = setInterval(() => {
       this.checkForStatusChanges();
-    }, 1000);
+    }, 5000);
   }
 
   /**
    * Checks if ANT+ status has changed and broadcasts updates
    */
   private checkForStatusChanges(): void {
+    // Skip status updates if disabled to reduce frontend load
+    if (!this.options.enableStatusUpdates) {
+      return;
+    }
+
     const currentState = this.broadcaster.getState();
     const stateString = JSON.stringify(currentState);
 
@@ -201,6 +212,20 @@ export class AntWebSocketManager {
   }
 
   /**
+   * Enable status updates (useful for debugging)
+   */
+  enableStatusUpdates(): void {
+    this.options.enableStatusUpdates = true;
+  }
+
+  /**
+   * Disable status updates (default behavior to reduce frontend load)
+   */
+  disableStatusUpdates(): void {
+    this.options.enableStatusUpdates = false;
+  }
+
+  /**
    * Cleanup when shutting down
    */
   cleanup(): void {
@@ -230,11 +255,15 @@ export class AntWebSocketManager {
     try {
       const config = loadAntConfig();
       await this.broadcaster.connect(config);
-      this.broadcastStatusUpdate();
+      // Only broadcast status update if enabled
+      if (this.options.enableStatusUpdates) {
+        this.broadcastStatusUpdate();
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.broadcaster.setErrorState(message);
       console.error("ANT+ startup probe failed:", message);
+      // Always broadcast error status updates (even if status updates are disabled)
       this.broadcastStatusUpdate();
     }
   }
