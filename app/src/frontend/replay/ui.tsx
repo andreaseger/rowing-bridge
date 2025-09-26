@@ -113,7 +113,7 @@ export function ReplayPage() {
           <TelemetryPanel data={telemetry} />
         </div>
         <div className="w-full lg:col-span-2">
-          <ForceCurve stroke={stroke} />
+          <ForceCurve stroke={stroke} currentForce={telemetry?.force} />
         </div>
       </div>
     </div>

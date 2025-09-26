@@ -5,7 +5,13 @@ export type ForceCurveStroke = {
   samples: ForceCurveSample[];
 };
 
-export function ForceCurve({ stroke }: { stroke: ForceCurveStroke | null }) {
+export function ForceCurve({
+  stroke,
+  currentForce,
+}: {
+  stroke: ForceCurveStroke | null;
+  currentForce?: number;
+}) {
   // Simple SVG polyline rendering of force vs position
   const width = 600;
   const height = 200;
@@ -33,15 +39,24 @@ export function ForceCurve({ stroke }: { stroke: ForceCurveStroke | null }) {
   const peakGuide = (() => {
     const s = stroke?.samples ?? [];
     if (s.length === 0) return null;
+
+    // Find the peak position in the actual curve
     let peak: ForceCurveSample = s[0]!;
     for (let i = 1; i < s.length; i++) {
       if (s[i]!.force > peak.force) peak = s[i]!;
     }
+
     const maxPos = Math.max(...s.map((p) => p.position), 1);
     const maxForce = Math.max(...s.map((p) => p.force), 1);
+
+    // Position guide at the peak of the curve
     const x = padLeft + (peak.position / maxPos) * plotWidth;
     const y = height - padBottom - (peak.force / maxForce) * plotHeight;
-    return { x, y, force: peak.force };
+
+    // Use current force value for label if available, otherwise use peak force
+    const labelValue = currentForce ?? peak.force;
+
+    return { x, y, force: labelValue, isCurrentForce: !!currentForce };
   })();
 
   return (
@@ -124,7 +139,7 @@ export function ForceCurve({ stroke }: { stroke: ForceCurveStroke | null }) {
             </>
           );
         })()}
-        {/* Peak horizontal guide to Y-axis with label */}
+        {/* Horizontal guide with force label */}
         {peakGuide ? (
           <>
             <line

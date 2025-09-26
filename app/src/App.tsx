@@ -349,7 +349,9 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         {/* Right column: Telemetry and Force Curve stacked */}
         <div className="flex flex-col gap-4">
           <TelemetryPanel data={values} />
-          {mode === "smartrow" ? <ForceCurve stroke={lastForceCurve} /> : null}
+          {mode === "smartrow" ? (
+            <ForceCurve stroke={lastForceCurve} currentForce={values?.force} />
+          ) : null}
         </div>
       </div>
       <Collapsible title="Log" defaultOpen={false}>
