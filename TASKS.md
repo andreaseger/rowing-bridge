@@ -44,6 +44,10 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
   - Added comprehensive test suite (1600+ assertions)
   - Created complete documentation suite
   - Added edge case test documentation for hardware validation
+ - [x] Replay feature: implement ReplayPlayer (TDD)
+ - [x] Replay feature: add /replay page with drag-and-drop and controls
+ - [x] Replay feature: wire server route /replay
+ - [x] Replay feature: add smoke test for UI
 
 ## In Progress Tasks
 
@@ -63,6 +67,7 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - [ ] CI script to validate OpenAPI/AsyncAPI
 - [ ] SmartRow longer hardware session: record 5–10 min, save JSON, extend replay and stroke-rate consistency tests
 - [ ] Decide SmartRow pace_avg behavior; update parser/mapping and tests
+- [ ] Cleanup docs
 
 ---
 
@@ -132,7 +137,12 @@ References: Existing PoCs in `docs/poc_web/` (`ftms_ble.html`, `smartrow.html`, 
 - `app/spec/asyncapi.yaml` – WebSocket channel and message schemas
 - `app/src/index.tsx` – Bun server entry
 - `app/src/index.html` – Web UI entry
+- `app/src/replay.html` – Replay page entry
 - `app/src/App.tsx` – React app, UI and BLE connectors
+- `app/src/replay.tsx` – Replay page entrypoint
+- `app/src/frontend/replay/player.ts` – Replays Recorder JSON into telemetry and strokes
+- `app/src/frontend/replay/ui.tsx` – React UI for replay controls and panels
+- `app/src/tests/ui_replay_page.test.tsx` – UI smoke test for replay page
 - `app/src/frontend/ftms/parser.ts` – FTMS Rowing Data parser
 - `app/src/frontend/ftms/map.ts` – FTMS→unified telemetry mapper
 - `app/src/frontend/ftms/client.ts` – FTMS BLE client (connect/start/stop)

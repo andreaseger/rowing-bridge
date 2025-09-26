@@ -3,6 +3,7 @@ import { serve } from "bun";
 import { AntFeBroadcaster } from "./backend/ant/index.js";
 import { AntWebSocketManager } from "./backend/ant/websocket.js";
 import index from "./index.html";
+import replay from "./replay.html";
 
 // Initialize ANT+ broadcaster and WebSocket manager
 const antBroadcaster = new AntFeBroadcaster();
@@ -32,6 +33,7 @@ const server = serve({
       },
     },
 
+    "/replay": replay,
     // Serve index.html for all unmatched routes.
     "/*": index,
   },

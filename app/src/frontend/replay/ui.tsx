@@ -1,0 +1,113 @@
+import React, { useCallback, useRef, useState } from "react";
+
+import ForceCurve from "../../frontend/components/ForceCurve";
+import TelemetryPanel from "../../frontend/components/TelemetryPanel";
+import type { UnifiedTelemetry } from "../common";
+import { ReplayPlayer } from "./player";
+import { getDropzoneMessage } from "./ui_utils";
+
+export function ReplayPage() {
+  const playerRef = useRef<ReplayPlayer | null>(null);
+  const [telemetry, setTelemetry] = useState<UnifiedTelemetry | null>(null);
+  const [stroke, setStroke] = useState<{ samples: { position: number; force: number }[] } | null>(
+    null,
+  );
+  const [loaded, setLoaded] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [positionMs, setPositionMs] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [nextDelayMs, setNextDelayMs] = useState<number | null>(null);
+
+  const ensurePlayer = useCallback(() => {
+    if (!playerRef.current) {
+      playerRef.current = new ReplayPlayer({
+        onTelemetry: (t) => setTelemetry({ ...t, source: "smartrow" }),
+        onForceCurve: (s) => setStroke(s),
+        onTick: (ms) => setPositionMs(ms),
+        onSchedule: (d) => setNextDelayMs(d),
+        onPlayStateChange: (p) => setPlaying(p),
+      });
+    }
+    return playerRef.current;
+  }, []);
+
+  const onDrop = useCallback(
+    async (ev: React.DragEvent) => {
+      ev.preventDefault();
+      const file = ev.dataTransfer?.files?.[0];
+      if (!file) return;
+      setIsLoading(true);
+      setFileName(file.name || null);
+      try {
+        const text = await file.text();
+        const json = JSON.parse(text);
+        ensurePlayer().load(json);
+        setLoaded(true);
+      } catch {
+        setLoaded(false);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [ensurePlayer],
+  );
+
+  const onDragOver = useCallback((ev: React.DragEvent) => {
+    ev.preventDefault();
+  }, []);
+
+  const onStart = () => ensurePlayer().start();
+  const onStop = () => ensurePlayer().stop();
+  const onReset = () => {
+    ensurePlayer().rewindToStart();
+    setTelemetry(null);
+    setStroke(null);
+    setPositionMs(0);
+    setNextDelayMs(null);
+  };
+
+  const dzMessage = getDropzoneMessage({ isLoading, loaded, fileName });
+
+  return (
+    <div className="mx-auto grid w-full max-w-screen-lg gap-4 p-4 sm:p-6">
+      <h1 className="text-2xl font-bold">Replay</h1>
+      <div
+        data-testid="replay-dropzone"
+        className="flex h-28 items-center justify-center rounded border-2 border-dashed border-[var(--panel-border)] bg-[var(--panel-bg)] text-center text-sm whitespace-pre-line text-[var(--text-muted)]"
+        onDrop={onDrop}
+        onDragOver={onDragOver}
+      >
+        {dzMessage}
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          className="rounded border px-3 py-1"
+          onClick={onStart}
+          disabled={!loaded || isLoading}
+        >
+          Start
+        </button>
+        <button className="rounded border px-3 py-1" onClick={onStop} disabled={!loaded}>
+          Stop
+        </button>
+        <button
+          className="rounded border bg-orange-100 px-3 py-1 text-orange-800"
+          onClick={onReset}
+        >
+          Reset
+        </button>
+        <div className="text-sm text-[var(--text-muted)]">
+          t={positionMs}ms
+          {playing && typeof nextDelayMs === "number" && nextDelayMs > 0 ? (
+            <span className="ml-2">starting in {Math.ceil(nextDelayMs / 1000)}s</span>
+          ) : null}
+        </div>
+      </div>
+      <TelemetryPanel data={telemetry} />
+      <ForceCurve stroke={stroke} />
+    </div>
+  );
+}
+
+export default ReplayPage;
