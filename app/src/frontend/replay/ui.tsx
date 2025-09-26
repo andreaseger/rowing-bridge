@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from "react";
 
+import CircularDistanceGauge from "../../frontend/components/CircularDistanceGauge";
 import ForceCurve from "../../frontend/components/ForceCurve";
 import TelemetryPanel from "../../frontend/components/TelemetryPanel";
 import type { UnifiedTelemetry } from "../common";
@@ -105,10 +106,13 @@ export function ReplayPage() {
         </div>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="flex w-full items-center justify-center">
+          <CircularDistanceGauge data={telemetry} />
+        </div>
         <div className="w-full">
           <TelemetryPanel data={telemetry} />
         </div>
-        <div className="w-full">
+        <div className="w-full lg:col-span-2">
           <ForceCurve stroke={stroke} />
         </div>
       </div>

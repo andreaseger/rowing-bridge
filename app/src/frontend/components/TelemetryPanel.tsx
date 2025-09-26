@@ -1,24 +1,10 @@
 import React from "react";
 
 import type { UnifiedTelemetry } from "../common";
+import { formatElapsedCompact, formatPaceSecondsPer500m } from "../common";
 
-function formatPace(sec?: number): string {
-  if (!sec || sec <= 0) return "-";
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60)
-    .toString()
-    .padStart(2, "0");
-  return `${m}:${s}/500m`;
-}
-
-function formatElapsed(sec?: number): string {
-  if (!sec || sec < 0) return "0:00";
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60)
-    .toString()
-    .padStart(2, "0");
-  return `${m}:${s}`;
-}
+const formatPace = formatPaceSecondsPer500m;
+const formatElapsed = formatElapsedCompact;
 
 export function TelemetryPanel({ data }: { data: UnifiedTelemetry | null }) {
   const d = data ?? {
