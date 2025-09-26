@@ -9,8 +9,8 @@ export type Telemetry = {
   avgPace_s_500m?: number;
   power_w?: number;
   avgPower_w?: number;
-  // Work in Joules for the current stroke/sample (SmartRow reports in 0.1J; parser scales)
   work_j?: number;
+  force?: number;
   dragFactor?: number;
   heartRate_bpm?: number;
   calories_kcal?: number;

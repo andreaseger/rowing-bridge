@@ -4,6 +4,7 @@ import "./index.css";
 
 // ANT+ controls are unified into the main controls bar
 import type { UnifiedTelemetry } from "./frontend/common";
+import CircularDistanceGauge from "./frontend/components/CircularDistanceGauge";
 import Collapsible from "./frontend/components/Collapsible";
 import ForceCurve from "./frontend/components/ForceCurve";
 import TelemetryPanel from "./frontend/components/TelemetryPanel";
@@ -337,8 +338,20 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       <div className="text-sm text-[var(--text-muted)]">
         Status: {status} • {wsStatus} • ant:{antStatus.status} • rec:{recActive ? "on" : "off"}
       </div>
-      <TelemetryPanel data={values} />
-      {mode === "smartrow" ? <ForceCurve stroke={lastForceCurve} /> : null}
+
+      {/* Main dashboard with responsive layout */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-8">
+        {/* Left column: Circular gauge */}
+        <div className="flex items-center justify-center">
+          <CircularDistanceGauge data={values} size={520} />
+        </div>
+
+        {/* Right column: Telemetry and Force Curve stacked */}
+        <div className="flex flex-col gap-4">
+          <TelemetryPanel data={values} />
+          {mode === "smartrow" ? <ForceCurve stroke={lastForceCurve} /> : null}
+        </div>
+      </div>
       <Collapsible title="Log" defaultOpen={false}>
         <div className="max-h-48 overflow-auto rounded border border-[var(--panel-border)] bg-[var(--panel-bg)] p-2 text-xs text-[var(--text-primary)]">
           {log.map((l, i) => (

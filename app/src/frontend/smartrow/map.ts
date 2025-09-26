@@ -14,5 +14,6 @@ export function mapSmartRowToTelemetry(v: SmartRowValues, now: number = Date.now
     avgPace_s_500m: v.pace_avg || undefined,
     strokeLength_m: v.stroke_length ? v.stroke_length / 100 : undefined,
     speed_ms: v.speed ? v.speed / 100 : undefined,
+    force: v.force || undefined,
   };
 }

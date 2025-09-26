@@ -3,12 +3,12 @@ import React from "react";
 import type { UnifiedTelemetry } from "../common";
 import { formatElapsedCompact, formatPaceSecondsPer500m } from "../common";
 
-type Props = { data: UnifiedTelemetry | null };
+type Props = {
+  data: UnifiedTelemetry | null;
+  size?: number; // Optional size prop, defaults to 260
+};
 
-const SIZE = 260; // svg viewport (px)
-const CENTER = SIZE / 2;
-const OUTER_RADIUS = 120;
-const INNER_RADIUS = 105;
+const DEFAULT_SIZE = 260; // default svg viewport (px)
 const OUTER_TICKS = 100;
 
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
@@ -16,7 +16,7 @@ function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
 }
 
-export default function CircularDistanceGauge({ data }: Props) {
+export default function CircularDistanceGauge({ data, size = DEFAULT_SIZE }: Props) {
   const d = data ?? {
     timestamp_ms: Date.now(),
     strokeRate_spm: 0,
@@ -26,6 +26,18 @@ export default function CircularDistanceGauge({ data }: Props) {
     pace_s_500m: undefined,
     heartRate_bpm: undefined,
   };
+
+  // Calculate proportional dimensions based on size
+  const center = size / 2;
+  const outerRadius = (size / DEFAULT_SIZE) * 120;
+  const innerRadius = (size / DEFAULT_SIZE) * 105;
+  const strokeWidth = (size / DEFAULT_SIZE) * 16;
+  const innerStrokeWidth = (size / DEFAULT_SIZE) * 12;
+  const tickStrokeWidth = (size / DEFAULT_SIZE) * 3;
+  const tickLength = (size / DEFAULT_SIZE) * 8;
+  const fontSize = (size / DEFAULT_SIZE) * 18;
+  const elapsedFontSize = (size / DEFAULT_SIZE) * 38;
+  const distanceFontSize = (size / DEFAULT_SIZE) * 22;
 
   const distance = Math.max(0, Math.floor(d.distance_m ?? 0));
   const outerActive = distance % 100;
@@ -41,7 +53,7 @@ export default function CircularDistanceGauge({ data }: Props) {
   const ticks = Array.from({ length: OUTER_TICKS }, (_, i) => i);
 
   // Inner ring as a single circle with stroke-dasharray for progress
-  const circumference = 2 * Math.PI * INNER_RADIUS;
+  const circumference = 2 * Math.PI * innerRadius;
   const dash = `${circumference * innerProgress} ${circumference}`;
 
   return (
@@ -50,24 +62,24 @@ export default function CircularDistanceGauge({ data }: Props) {
       aria-label="Circular Distance Gauge"
       data-testid="circular-gauge"
     >
-      <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         {/* Outer track background (subtle) */}
         <circle
-          cx={CENTER}
-          cy={CENTER}
-          r={OUTER_RADIUS}
+          cx={center}
+          cy={center}
+          r={outerRadius}
           fill="none"
           stroke="var(--panel-border)"
           strokeOpacity={0.15}
-          strokeWidth={16}
+          strokeWidth={strokeWidth}
         />
 
         {/* Outer ticks (100) */}
         <g>
           {ticks.map((i) => {
             const angle = (i / OUTER_TICKS) * 360 + 180; // start at bottom
-            const p1 = polarToCartesian(CENTER, CENTER, OUTER_RADIUS - 8, angle);
-            const p2 = polarToCartesian(CENTER, CENTER, OUTER_RADIUS + 8, angle);
+            const p1 = polarToCartesian(center, center, outerRadius - tickLength, angle);
+            const p2 = polarToCartesian(center, center, outerRadius + tickLength, angle);
             const active = i < outerActive;
             return (
               <line
@@ -78,7 +90,7 @@ export default function CircularDistanceGauge({ data }: Props) {
                 y2={p2.y}
                 stroke={active ? "#7dd3fc" : "#1f2937"}
                 strokeOpacity={active ? 0.95 : 0.35}
-                strokeWidth={3}
+                strokeWidth={tickStrokeWidth}
                 data-testid="outer-tick"
                 data-active={active}
               />
@@ -88,47 +100,53 @@ export default function CircularDistanceGauge({ data }: Props) {
 
         {/* Inner 1000m ring (faint) */}
         <circle
-          cx={CENTER}
-          cy={CENTER}
-          r={INNER_RADIUS}
+          cx={center}
+          cy={center}
+          r={innerRadius}
           fill="none"
           stroke="#64748b"
           strokeOpacity={0.2}
-          strokeWidth={12}
+          strokeWidth={innerStrokeWidth}
         />
         <circle
-          cx={CENTER}
-          cy={CENTER}
-          r={INNER_RADIUS}
+          cx={center}
+          cy={center}
+          r={innerRadius}
           fill="none"
           stroke="#94a3b8"
           strokeOpacity={0.7}
-          strokeWidth={12}
+          strokeWidth={innerStrokeWidth}
           strokeDasharray={dash}
           strokeLinecap="round"
-          transform={`rotate(90 ${CENTER} ${CENTER})`}
+          transform={`rotate(90 ${center} ${center})`}
         />
 
         {/* Center metrics */}
-        <text x={CENTER} y={CENTER - 30} textAnchor="middle" fill="var(--text-muted)" fontSize="18">
+        <text
+          x={center}
+          y={center - (size / DEFAULT_SIZE) * 30}
+          textAnchor="middle"
+          fill="var(--text-muted)"
+          fontSize={fontSize}
+        >
           {hrOrPace}
         </text>
         <text
-          x={CENTER}
-          y={CENTER + 10}
+          x={center}
+          y={center + (size / DEFAULT_SIZE) * 10}
           textAnchor="middle"
           fill="white"
-          fontSize="38"
+          fontSize={elapsedFontSize}
           fontWeight={700}
         >
           {elapsed}
         </text>
         <text
-          x={CENTER}
-          y={CENTER + 48}
+          x={center}
+          y={center + (size / DEFAULT_SIZE) * 48}
           textAnchor="middle"
           fill="white"
-          fontSize="22"
+          fontSize={distanceFontSize}
           fontWeight={600}
         >
           {distance}m
