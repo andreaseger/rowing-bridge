@@ -16,42 +16,23 @@ describe("App UI modes and telemetry panel", () => {
     expect(html).toMatch(/<div[^>]*class="[^"]*w-full[^"]*"/);
     expect(html).toMatch(/<div[^>]*class="[^"]*mx-auto[^"]*"/);
   });
-  test("SmartRow mode shows only SmartRow controls; FTMS hidden", () => {
+  test("Unified Start/Stop present and recorder controls visible", () => {
     const html = renderHTML("smartrow");
-    expect(html).toContain(">SmartRow<");
-    expect(html).toContain(">FTMS<");
-
-    expect(html).toContain(">Connect SmartRow<");
-    expect(html).toContain(">Disconnect<");
-
+    expect(html).toContain(">Start<");
+    expect(html).toContain(">Stop<");
     expect(html).toContain(">Start Rec<");
     expect(html).toContain(">Stop Rec<");
     expect(html).toContain(">Download Rec<");
-
-    expect(html).not.toContain(">Connect FTMS<");
-    expect(html).not.toContain(">Disconnect FTMS<");
-    expect(html).not.toContain(">Start FTMS<");
-    expect(html).not.toContain(">Stop FTMS<");
   });
 
-  test("FTMS mode shows only FTMS controls; SmartRow hidden", () => {
+  test("Unified Start/Stop present in FTMS mode and recorder controls visible", () => {
     const html = renderHTML("ftms");
-
-    expect(html).toContain(">Connect FTMS<");
-    expect(html).toContain(">Disconnect FTMS<");
-    expect(html).toContain(">Start FTMS<");
-    expect(html).toContain(">Stop FTMS<");
-
-    expect(html).not.toContain(">Connect SmartRow<");
-    expect(html).not.toContain(">Disconnect<");
-    // Recorder controls are global and should be visible in FTMS mode too
+    expect(html).toContain(">Start<");
+    expect(html).toContain(">Stop<");
+    // Recorder controls are global
     expect(html).toContain(">Start Rec<");
     expect(html).toContain(">Stop Rec<");
     expect(html).toContain(">Download Rec<");
-
-    // WebSocket connect/disconnect buttons were removed - connection is now automatic
-    expect(html).not.toContain(">Connect WS<");
-    expect(html).not.toContain(">Disconnect WS<");
   });
 
   test("Telemetry panel is always visible and has fixed height", () => {

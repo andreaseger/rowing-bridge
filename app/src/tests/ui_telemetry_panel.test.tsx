@@ -46,5 +46,3 @@ describe("TelemetryPanel defaults and fields", () => {
     expect(html).toContain(">155 bpm<");
   });
 });
-
-

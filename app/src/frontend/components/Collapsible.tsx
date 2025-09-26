@@ -27,5 +27,3 @@ export function Collapsible({
 }
 
 export default Collapsible;
-
-

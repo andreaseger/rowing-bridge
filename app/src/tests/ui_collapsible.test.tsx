@@ -26,5 +26,3 @@ describe("Collapsible", () => {
     expect(html).toContain(">content<");
   });
 });
-
-

@@ -36,6 +36,10 @@ export abstract class BluetoothRowingClientBase<TData = any> implements RowingCl
       const deviceConfig = this.getDeviceConfig();
       this.device = await navigator.bluetooth.requestDevice(deviceConfig);
 
+      if (!this.device || !(this.device as any).gatt) {
+        throw new Error("No Bluetooth device selected or GATT not available");
+      }
+
       this.device.addEventListener("gattserverdisconnected", () => this.handleDisconnection());
 
       await this.performConnection();
@@ -51,6 +55,10 @@ export abstract class BluetoothRowingClientBase<TData = any> implements RowingCl
    */
   protected async performConnection(maxAttempts: number = 3): Promise<void> {
     let lastError: unknown = null;
+
+    if (!this.device || !(this.device as any).gatt) {
+      throw new Error("Cannot connect: no device/GATT. Please select a device first.");
+    }
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
