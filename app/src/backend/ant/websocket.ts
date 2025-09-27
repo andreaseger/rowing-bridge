@@ -7,6 +7,7 @@ import type { ServerWebSocket } from "bun";
 
 import type { AntFeBroadcaster } from "./broadcaster.js";
 import { loadAntConfig } from "./config.js";
+import { logger } from "./logger.js";
 import type { AntBroadcasterState } from "./types.js";
 import type { AntControlCommand, AntStatusEvent } from "../../shared/ws.js";
 
@@ -26,6 +27,7 @@ export class AntWebSocketManager {
   private lastBroadcastedState: string | null = null;
   private options: AntWebSocketManagerOptions;
   private startupProbe: Promise<void> | null = null;
+  private log = logger.createComponentLogger("AntWebSocketManager");
 
   constructor(broadcaster: AntFeBroadcaster, options: AntWebSocketManagerOptions = {}) {
     this.broadcaster = broadcaster;
@@ -33,6 +35,13 @@ export class AntWebSocketManager {
       enableStatusUpdates: false, // Disable by default to reduce frontend load
       ...options,
     };
+
+    this.log.info("ANT+ WebSocket Manager initialized", {
+      operation: "constructor",
+      connectOnStartup: this.options.connectOnStartup,
+      enableStatusUpdates: this.options.enableStatusUpdates,
+    });
+
     this.startStatusMonitoring();
     if (this.options.connectOnStartup) {
       this.startupProbe = this.probeDevice();
@@ -44,6 +53,12 @@ export class AntWebSocketManager {
    */
   addClient(ws: ServerWebSocket<unknown>): void {
     this.connectedClients.add(ws);
+
+    this.log.info("ANT+ WebSocket client connected", {
+      operation: "addClient",
+      clientCount: this.connectedClients.size,
+    });
+
     // Always send current ANT+ status immediately to new client so UI has initial state
     this.sendStatusUpdate(ws);
   }
@@ -53,6 +68,11 @@ export class AntWebSocketManager {
    */
   removeClient(ws: ServerWebSocket<unknown>): void {
     this.connectedClients.delete(ws);
+
+    this.log.info("ANT+ WebSocket client disconnected", {
+      operation: "removeClient",
+      remainingClients: this.connectedClients.size,
+    });
   }
 
   /**
@@ -64,6 +84,12 @@ export class AntWebSocketManager {
   ): Promise<void> {
     const { type } = command.payload;
 
+    this.log.info("Received ANT+ control command", {
+      operation: "handleControlCommand",
+      commandType: type,
+      clientCount: this.connectedClients.size,
+    });
+
     try {
       switch (type) {
         case "ant_start":
@@ -73,7 +99,10 @@ export class AntWebSocketManager {
           await this.handleStopCommand();
           break;
         default:
-          console.warn(`Unknown ANT+ command: ${type}`);
+          this.log.warn("Unknown ANT+ command received", {
+            operation: "handleControlCommand",
+            commandType: type,
+          });
           return;
       }
 
@@ -81,7 +110,15 @@ export class AntWebSocketManager {
       this.broadcastStatusUpdate();
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      console.error(`ANT+ command ${type} failed:`, errorMessage);
+      this.log.error(
+        "ANT+ command failed",
+        {
+          operation: "handleControlCommand",
+          commandType: type,
+          errorMessage,
+        },
+        error instanceof Error ? error : new Error(errorMessage),
+      );
 
       // Always send error status to the requesting client (even if status updates are disabled)
       this.sendErrorStatus(ws, errorMessage);
@@ -92,17 +129,32 @@ export class AntWebSocketManager {
    * Handles ANT+ start command
    */
   private async handleStartCommand(): Promise<void> {
+    this.log.info("Starting ANT+ broadcasting via WebSocket command", {
+      operation: "handleStartCommand",
+    });
+
     const config = loadAntConfig();
     await this.broadcaster.start(config);
-    console.log("🐜 ANT+ broadcasting started via WebSocket command");
+
+    this.log.info("ANT+ broadcasting started successfully via WebSocket command", {
+      operation: "handleStartCommand",
+      deviceNumber: config.deviceNumber,
+    });
   }
 
   /**
    * Handles ANT+ stop command
    */
   private async handleStopCommand(): Promise<void> {
+    this.log.info("Stopping ANT+ broadcasting via WebSocket command", {
+      operation: "handleStopCommand",
+    });
+
     await this.broadcaster.stop();
-    console.log("🐜 ANT+ broadcasting stopped via WebSocket command");
+
+    this.log.info("ANT+ broadcasting stopped successfully via WebSocket command", {
+      operation: "handleStopCommand",
+    });
   }
 
   /**
@@ -200,9 +252,22 @@ export class AntWebSocketManager {
   private sendMessage(ws: ServerWebSocket<unknown>, message: AntStatusEvent): void {
     try {
       ws.send(JSON.stringify(message));
+      this.log.debug("ANT+ status sent via WebSocket", {
+        operation: "sendMessage",
+        messageType: message.payload.type,
+        clientCount: this.connectedClients.size,
+      });
     } catch (error) {
       const messageText = error instanceof Error ? error.message : String(error);
-      console.error("Failed to send ANT+ status via WebSocket:", messageText);
+      this.log.error(
+        "Failed to send ANT+ status via WebSocket",
+        {
+          operation: "sendMessage",
+          messageType: message.payload.type,
+          errorMessage: messageText,
+        },
+        error instanceof Error ? error : new Error(messageText),
+      );
       // Remove client if sending fails (likely disconnected)
       this.connectedClients.delete(ws);
     }
@@ -249,9 +314,19 @@ export class AntWebSocketManager {
   }
 
   private async probeDevice(): Promise<void> {
+    this.log.info("Starting ANT+ device probe", {
+      operation: "probeDevice",
+    });
+
     try {
       const config = loadAntConfig();
       await this.broadcaster.connect(config);
+
+      this.log.info("ANT+ device probe successful", {
+        operation: "probeDevice",
+        deviceNumber: config.deviceNumber,
+      });
+
       // Only broadcast status update if enabled
       if (this.options.enableStatusUpdates) {
         this.broadcastStatusUpdate();
@@ -259,7 +334,16 @@ export class AntWebSocketManager {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.broadcaster.setErrorState(message);
-      console.error("ANT+ startup probe failed:", message);
+
+      this.log.error(
+        "ANT+ startup probe failed",
+        {
+          operation: "probeDevice",
+          errorMessage: message,
+        },
+        error instanceof Error ? error : new Error(message),
+      );
+
       // Always broadcast error status updates (even if status updates are disabled)
       this.broadcastStatusUpdate();
     }

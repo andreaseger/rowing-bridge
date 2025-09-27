@@ -6,6 +6,7 @@
 import * as usb from "usb";
 
 import { ANT, ANT_USB_FILTERS } from "./constants.js";
+import { logger } from "./logger.js";
 import type { AntMessage } from "./types.js";
 
 /**
@@ -19,14 +20,24 @@ export class AntUsbDevice {
   private isReading = false;
   private rxBuffer = new Uint8Array(0);
   private messageHandlers: ((message: AntMessage) => void)[] = [];
+  private log = logger.createComponentLogger("AntUsbDevice");
 
   /**
    * Finds and connects to an ANT+ USB dongle
    */
   async connect(): Promise<void> {
+    this.log.debug("Starting ANT+ USB device connection", {
+      operation: "connect",
+    });
+
     // Find ANT+ device
     const devices = usb.getDeviceList();
     this.device = null;
+
+    this.log.debug("Scanning USB devices", {
+      operation: "connect",
+      deviceCount: devices.length,
+    });
 
     for (const device of devices) {
       const desc = device.deviceDescriptor;
@@ -36,22 +47,52 @@ export class AntUsbDevice {
 
       if (isAntDevice) {
         this.device = device;
+        this.log.info("Found ANT+ USB device", {
+          operation: "connect",
+          vendorId: `0x${desc.idVendor.toString(16).padStart(4, "0")}`,
+          productId: `0x${desc.idProduct.toString(16).padStart(4, "0")}`,
+        });
         break;
       }
     }
 
     if (!this.device) {
-      throw new Error("No ANT+ USB dongle found. Please connect an ANT+ device.");
+      const error = new Error("No ANT+ USB dongle found. Please connect an ANT+ device.");
+      this.log.error(
+        "ANT+ USB device not found",
+        {
+          operation: "connect",
+          availableDevices: devices.length,
+        },
+        error,
+      );
+      throw error;
     }
 
     // Open device
     this.device.open();
+    this.log.debug("ANT+ USB device opened successfully", {
+      operation: "connect",
+    });
 
     // Find suitable interface with bulk in/out endpoints
     const config = this.device.configDescriptor;
     if (!config) {
-      throw new Error("Device configuration not available");
+      const error = new Error("Device configuration not available");
+      this.log.error(
+        "ANT+ device configuration not available",
+        {
+          operation: "connect",
+        },
+        error,
+      );
+      throw error;
     }
+
+    this.log.debug("Searching for bulk endpoints", {
+      operation: "connect",
+      interfaceCount: config.interfaces.length,
+    });
 
     let targetInterface: usb.Interface | null = null;
     let inEp: usb.InEndpoint | null = null;
@@ -89,7 +130,16 @@ export class AntUsbDevice {
     }
 
     if (!targetInterface || !inEp || !outEp) {
-      throw new Error("No suitable bulk interface found on ANT+ device");
+      const error = new Error("No suitable bulk interface found on ANT+ device");
+      this.log.error(
+        "No suitable bulk interface found",
+        {
+          operation: "connect",
+          interfacesChecked: config.interfaces.length,
+        },
+        error,
+      );
+      throw error;
     }
 
     // Claim interface
@@ -99,6 +149,11 @@ export class AntUsbDevice {
     this.inEndpoint = inEp;
     this.outEndpoint = outEp;
 
+    this.log.info("ANT+ USB device connected successfully", {
+      operation: "connect",
+      interfacesChecked: config.interfaces.length,
+    });
+
     // Start reading
     this.startReading();
   }
@@ -107,23 +162,37 @@ export class AntUsbDevice {
    * Disconnects from the USB device
    */
   async disconnect(): Promise<void> {
+    this.log.debug("Disconnecting from ANT+ USB device", {
+      operation: "disconnect",
+      isReading: this.isReading,
+    });
+
     this.isReading = false;
 
     if (this.interface) {
       try {
         this.interface.release(() => {
-          // Release callback
+          this.log.debug("USB interface released successfully", {
+            operation: "disconnect",
+          });
         });
       } catch (error) {
-        console.warn("Error releasing USB interface:", error);
+        this.log.warn("Error releasing USB interface", {
+          operation: "disconnect",
+        });
       }
     }
 
     if (this.device) {
       try {
         this.device.close();
+        this.log.debug("USB device closed successfully", {
+          operation: "disconnect",
+        });
       } catch (error) {
-        console.warn("Error closing USB device:", error);
+        this.log.warn("Error closing USB device", {
+          operation: "disconnect",
+        });
       }
     }
 
@@ -132,6 +201,10 @@ export class AntUsbDevice {
     this.inEndpoint = null;
     this.outEndpoint = null;
     this.rxBuffer = new Uint8Array(0);
+
+    this.log.info("ANT+ USB device disconnected", {
+      operation: "disconnect",
+    });
   }
 
   /**
@@ -139,16 +212,48 @@ export class AntUsbDevice {
    */
   async sendMessage(messageId: number, payload: number[] = []): Promise<void> {
     if (!this.outEndpoint) {
-      throw new Error("Device not connected");
+      const error = new Error("Device not connected");
+      this.log.error(
+        "Cannot send ANT+ message - device not connected",
+        {
+          operation: "sendMessage",
+          messageId,
+          payloadLength: payload.length,
+        },
+        error,
+      );
+      throw error;
     }
 
     const frame = this.buildAntMessage(messageId, payload);
 
+    this.log.debug("Sending ANT+ message", {
+      operation: "sendMessage",
+      messageId,
+      payloadLength: payload.length,
+      frameLength: frame.length,
+    });
+
     return new Promise((resolve, reject) => {
       this.outEndpoint!.transfer(Buffer.from(frame), (error) => {
         if (error) {
-          reject(new Error(`USB transfer failed: ${error.message}`));
+          const usbError = new Error(`USB transfer failed: ${error.message}`);
+          this.log.error(
+            "ANT+ message send failed",
+            {
+              operation: "sendMessage",
+              messageId,
+              payloadLength: payload.length,
+            },
+            usbError,
+          );
+          reject(usbError);
         } else {
+          this.log.debug("ANT+ message sent successfully", {
+            operation: "sendMessage",
+            messageId,
+            payloadLength: payload.length,
+          });
           resolve();
         }
       });
@@ -218,11 +323,21 @@ export class AntUsbDevice {
 
     this.inEndpoint.transfer(64, (error, data) => {
       if (error) {
-        console.error("USB read error:", error);
+        this.log.error(
+          "USB read error",
+          {
+            operation: "readNext",
+          },
+          error instanceof Error ? error : new Error(String(error)),
+        );
         return;
       }
 
       if (data && data.length > 0) {
+        this.log.debug("Received USB data", {
+          operation: "readNext",
+          dataLength: data.length,
+        });
         this.appendRxData(new Uint8Array(data));
       }
 
@@ -243,8 +358,16 @@ export class AntUsbDevice {
     combined.set(data, this.rxBuffer.length);
     this.rxBuffer = combined;
 
+    this.log.debug("Processing received USB data", {
+      operation: "appendRxData",
+      bufferSize: this.rxBuffer.length,
+      newDataLength: data.length,
+    });
+
     // Process complete messages
     let offset = 0;
+    let messagesProcessed = 0;
+
     while (this.rxBuffer.length - offset >= 4) {
       // Look for sync byte
       if (this.rxBuffer[offset] !== ANT.SYNC) {
@@ -265,6 +388,7 @@ export class AntUsbDevice {
       if (this.validateChecksum(frame)) {
         const message = this.parseAntMessage(frame);
         this.notifyMessageHandlers(message);
+        messagesProcessed++;
       }
 
       offset += totalLength;
@@ -272,6 +396,14 @@ export class AntUsbDevice {
 
     // Keep remaining bytes for next iteration
     this.rxBuffer = this.rxBuffer.slice(offset);
+
+    if (messagesProcessed > 0) {
+      this.log.debug("Processed ANT+ messages", {
+        operation: "appendRxData",
+        messagesProcessed,
+        remainingBufferSize: this.rxBuffer.length,
+      });
+    }
   }
 
   /**
@@ -311,11 +443,26 @@ export class AntUsbDevice {
    * Notifies all message handlers
    */
   private notifyMessageHandlers(message: AntMessage): void {
+    this.log.debug("Notifying ANT+ message handlers", {
+      operation: "notifyMessageHandlers",
+      messageId: message.messageId,
+      payloadLength: message.payload.length,
+      handlerCount: this.messageHandlers.length,
+    });
+
     for (const handler of this.messageHandlers) {
       try {
         handler(message);
       } catch (error) {
-        console.error("Error in ANT message handler:", error);
+        this.log.error(
+          "Error in ANT message handler",
+          {
+            operation: "notifyMessageHandlers",
+            messageId: message.messageId,
+            handlerIndex: this.messageHandlers.indexOf(handler),
+          },
+          error instanceof Error ? error : new Error(String(error)),
+        );
       }
     }
   }

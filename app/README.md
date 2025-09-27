@@ -15,15 +15,16 @@ Open `http://localhost:3000` while the server is running to access the UI.
 
 ## Configuration
 
-| Variable              | Description                     | Default                                 |
-| --------------------- | ------------------------------- | --------------------------------------- |
-| `ANT_NETWORK_KEY`     | ANT+ network key (16 hex chars) | Built-in public key (override for prod) |
-| `ANT_DEVICE_NUMBER`   | Device number (1-65535)         | `13555`                                 |
-| `ANT_MANUFACTURER_ID` | Manufacturer ID                 | `1`                                     |
-| `ANT_PRODUCT_ID`      | Product/Model ID                | `1`                                     |
-| `ANT_HW_REVISION`     | Hardware revision               | `1`                                     |
-| `ANT_SW_MAIN`         | Software main version           | `1`                                     |
-| `ANT_SW_SUPPLEMENTAL` | Software supplemental version   | `0`                                     |
+| Variable              | Description                           | Default                                 |
+| --------------------- | ------------------------------------- | --------------------------------------- |
+| `ANT_NETWORK_KEY`     | ANT+ network key (16 hex chars)       | Built-in public key (override for prod) |
+| `ANT_DEVICE_NUMBER`   | Device number (1-65535)               | `13555`                                 |
+| `ANT_MANUFACTURER_ID` | Manufacturer ID                       | `1`                                     |
+| `ANT_PRODUCT_ID`      | Product/Model ID                      | `1`                                     |
+| `ANT_HW_REVISION`     | Hardware revision                     | `1`                                     |
+| `ANT_SW_MAIN`         | Software main version                 | `1`                                     |
+| `ANT_SW_SUPPLEMENTAL` | Software supplemental version         | `0`                                     |
+| `LOG_LEVEL`           | Logging level (ERROR/WARN/INFO/DEBUG) | `ERROR`                                 |
 
 ⚠️ Use your licensed ANT+ network key in production. The bundled default is for development/testing only.
 

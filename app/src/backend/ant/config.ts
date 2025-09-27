@@ -4,6 +4,7 @@
  */
 
 import { DEFAULT_CONFIG } from "./constants.js";
+import { logger } from "./logger.js";
 import type { AntConfig } from "./types.js";
 
 /**
@@ -63,10 +64,21 @@ function validateRevision(value: number, name: string): number {
  * Loads ANT+ configuration from environment variables
  */
 export function loadAntConfig(): AntConfig {
+  const log = logger.createComponentLogger("ConfigLoader");
+
+  log.debug("Loading ANT+ configuration from environment variables", {
+    operation: "loadAntConfig",
+  });
+
   try {
     // Network key (required)
     const networkKeyHex = process.env.ANT_NETWORK_KEY;
     const parsedNetworkKey = parseHexKey(networkKeyHex ?? "");
+
+    log.debug("Network key parsed successfully", {
+      operation: "loadAntConfig",
+      networkKeyLength: parsedNetworkKey.length,
+    });
 
     // Helper to parse integer with fallback
     const parseIntWithFallback = (envValue: string | undefined, defaultValue: number): number => {
@@ -103,10 +115,28 @@ export function loadAntConfig(): AntConfig {
       ),
     };
 
+    log.info("ANT+ configuration loaded successfully", {
+      operation: "loadAntConfig",
+      deviceNumber: config.deviceNumber,
+      manufacturerId: config.manufacturerId,
+      productId: config.productId,
+    });
+
     return config;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown configuration error";
-    throw new Error(`Failed to load ANT+ configuration: ${message}`);
+    const configError = new Error(`Failed to load ANT+ configuration: ${message}`);
+
+    log.error(
+      "ANT+ configuration loading failed",
+      {
+        operation: "loadAntConfig",
+        errorMessage: message,
+      },
+      error instanceof Error ? error : configError,
+    );
+
+    throw configError;
   }
 }
 

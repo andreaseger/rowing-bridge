@@ -4,6 +4,7 @@
  */
 
 import { ANT, FE_STATE, DEFAULT_CONFIG, DATA_PAGES } from "./constants.js";
+import { logger } from "./logger.js";
 import { mapTelemetryToAntModel } from "./mapper.js";
 import {
   buildPage16,
@@ -27,6 +28,7 @@ export class AntFeBroadcaster {
   private feModel: AntFeModel;
   private broadcastTimer: Timer | null = null;
   private injectionQueue: (() => Uint8Array)[] = [];
+  private log = logger.createComponentLogger("AntFeBroadcaster");
 
   constructor() {
     this.usbDevice = new AntUsbDevice();
@@ -40,12 +42,22 @@ export class AntFeBroadcaster {
 
     this.feModel = this.createInitialFeModel();
     this.usbDevice.onMessage(this.handleAntMessage.bind(this));
+
+    this.log.debug("ANT+ FE Broadcaster initialized", {
+      operation: "constructor",
+      deviceNumber: this.feModel.deviceNumber,
+    });
   }
 
   /**
    * Initializes and starts ANT+ broadcasting
    */
   async start(config: AntConfig): Promise<void> {
+    this.log.info("Starting ANT+ FE broadcasting", {
+      operation: "start",
+      deviceNumber: config.deviceNumber,
+    });
+
     try {
       await this.connect(config);
 
@@ -53,16 +65,33 @@ export class AntFeBroadcaster {
       this.startBroadcastLoop();
 
       this.state.status = "broadcasting";
-      console.log("🐜 ANT+ FE broadcasting started");
+      this.log.info("ANT+ FE broadcasting started successfully", {
+        operation: "start",
+        deviceNumber: config.deviceNumber,
+      });
     } catch (error) {
       this.state.status = "error";
       this.state.errorMessage = error instanceof Error ? error.message : "Unknown error";
-      // console.error("❌ ANT+ broadcasting failed:", error);
+
+      this.log.error(
+        "ANT+ broadcasting failed to start",
+        {
+          operation: "start",
+          deviceNumber: config.deviceNumber,
+        },
+        error instanceof Error ? error : new Error(String(error)),
+      );
+
       throw error;
     }
   }
 
   async connect(config: AntConfig): Promise<void> {
+    this.log.debug("Connecting to ANT+ device", {
+      operation: "connect",
+      deviceNumber: config.deviceNumber,
+    });
+
     try {
       this.state.status = "disconnected";
       this.state.errorMessage = null;
@@ -85,9 +114,25 @@ export class AntFeBroadcaster {
 
       // Initialize ANT+ master
       await this.initializeAntMaster(config);
+
+      this.log.info("Successfully connected to ANT+ device", {
+        operation: "connect",
+        deviceNumber: config.deviceNumber,
+        hasDeviceInfo: !!this.state.deviceInfo,
+      });
     } catch (error) {
       this.state.status = "error";
       this.state.errorMessage = error instanceof Error ? error.message : "Unknown error";
+
+      this.log.error(
+        "Failed to connect to ANT+ device",
+        {
+          operation: "connect",
+          deviceNumber: config.deviceNumber,
+        },
+        error instanceof Error ? error : new Error(String(error)),
+      );
+
       throw error;
     }
   }
@@ -96,6 +141,11 @@ export class AntFeBroadcaster {
    * Stops ANT+ broadcasting
    */
   async stop(): Promise<void> {
+    this.log.info("Stopping ANT+ broadcasting", {
+      operation: "stop",
+      currentStatus: this.state.status,
+    });
+
     try {
       if (this.broadcastTimer) {
         clearInterval(this.broadcastTimer);
@@ -113,10 +163,15 @@ export class AntFeBroadcaster {
       this.state.deviceInfo = null;
       this.state.config = null;
 
-      console.log("🐜 ANT+ broadcasting stopped");
+      this.log.info("ANT+ broadcasting stopped successfully", {
+        operation: "stop",
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.warn("⚠️ Error stopping ANT+ broadcaster:", message);
+      this.log.warn("Error stopping ANT+ broadcaster", {
+        operation: "stop",
+        errorMessage: message,
+      });
     }
   }
 
@@ -267,16 +322,35 @@ export class AntFeBroadcaster {
         const pageBuilder = this.injectionQueue.shift()!;
         const pageData = pageBuilder();
         await this.sendBroadcast(pageData);
+
+        this.log.debug("Sent injected ANT+ page", {
+          operation: "broadcastTick",
+          tick: this.feModel.tick,
+          queueLength: this.injectionQueue.length,
+        });
       } else {
         // Send scheduled page
         const pageNumber = this.getScheduledPage(this.feModel.tick - 1);
         const pageData = this.buildPage(pageNumber);
         await this.sendBroadcast(pageData);
+
+        this.log.debug("Sent scheduled ANT+ page", {
+          operation: "broadcastTick",
+          tick: this.feModel.tick,
+          pageNumber,
+        });
       }
 
       this.state.lastBroadcast = new Date();
     } catch (error) {
-      console.error("🐜 Broadcast tick error:", error);
+      this.log.error(
+        "Broadcast tick error",
+        {
+          operation: "broadcastTick",
+          tick: this.feModel.tick,
+        },
+        error instanceof Error ? error : new Error(String(error)),
+      );
     }
   }
 
@@ -364,7 +438,11 @@ export class AntFeBroadcaster {
    * Handles page request from ANT+ devices
    */
   private handlePageRequest(pageNumber: number): void {
-    console.log(`🐜 Page ${pageNumber} requested`);
+    this.log.info("ANT+ page requested", {
+      operation: "handlePageRequest",
+      pageNumber,
+      queueLength: this.injectionQueue.length,
+    });
 
     // Queue the requested page for injection
     switch (pageNumber) {
@@ -378,6 +456,11 @@ export class AntFeBroadcaster {
         this.injectionQueue.push(() => buildPage54(this.feModel));
         break;
       // Ignore other requests for non-controllable rower
+      default:
+        this.log.debug("Ignored unsupported page request", {
+          operation: "handlePageRequest",
+          pageNumber,
+        });
     }
   }
 

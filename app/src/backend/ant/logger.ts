@@ -1,0 +1,162 @@
+/**
+ * ANT+ Logging System
+ * Configurable logging with environment-based log levels and structured output
+ */
+
+export enum LogLevel {
+  ERROR = 0,
+  WARN = 1,
+  INFO = 2,
+  DEBUG = 3,
+}
+
+export interface LogContext {
+  component?: string;
+  operation?: string;
+  deviceInfo?: string;
+  timestamp?: string;
+  [key: string]: unknown;
+}
+
+export interface LogEntry {
+  level: LogLevel;
+  message: string;
+  context?: LogContext;
+  error?: Error;
+  timestamp: string;
+}
+
+/**
+ * Logger class with configurable levels and structured output
+ */
+export class AntLogger {
+  private static instance: AntLogger;
+  private logLevel: LogLevel;
+  private isDevelopment: boolean;
+
+  private constructor() {
+    // Set log level from environment variable, default to ERROR only
+    const envLogLevel = process.env.LOG_LEVEL?.toUpperCase();
+    this.logLevel = this.parseLogLevel(envLogLevel);
+    this.isDevelopment = process.env.NODE_ENV === "development";
+  }
+
+  static getInstance(): AntLogger {
+    if (!AntLogger.instance) {
+      AntLogger.instance = new AntLogger();
+    }
+    return AntLogger.instance;
+  }
+
+  private parseLogLevel(level?: string): LogLevel {
+    switch (level) {
+      case "ERROR":
+        return LogLevel.ERROR;
+      case "WARN":
+        return LogLevel.WARN;
+      case "INFO":
+        return LogLevel.INFO;
+      case "DEBUG":
+        return LogLevel.DEBUG;
+      default:
+        // Default to ERROR level for production safety
+        return LogLevel.ERROR;
+    }
+  }
+
+  private shouldLog(level: LogLevel): boolean {
+    return level <= this.logLevel;
+  }
+
+  private formatMessage(entry: LogEntry): string {
+    const levelName = LogLevel[entry.level];
+    const timestamp = entry.timestamp || new Date().toISOString();
+    const contextStr = entry.context ? ` [${JSON.stringify(entry.context)}]` : "";
+
+    let message = `[${timestamp}] 🐜 ${levelName}${contextStr} ${entry.message}`;
+
+    if (entry.error) {
+      message += `\nError: ${entry.error.message}`;
+      if (this.isDevelopment && entry.error.stack) {
+        message += `\nStack: ${entry.error.stack}`;
+      }
+    }
+
+    return message;
+  }
+
+  private log(entry: LogEntry): void {
+    if (!this.shouldLog(entry.level)) return;
+
+    const formattedMessage = this.formatMessage(entry);
+
+    switch (entry.level) {
+      case LogLevel.ERROR:
+        console.error(formattedMessage);
+        break;
+      case LogLevel.WARN:
+        console.warn(formattedMessage);
+        break;
+      case LogLevel.INFO:
+        console.info(formattedMessage);
+        break;
+      case LogLevel.DEBUG:
+        console.debug(formattedMessage);
+        break;
+    }
+  }
+
+  error(message: string, context?: LogContext, error?: Error): void {
+    this.log({
+      level: LogLevel.ERROR,
+      message,
+      context,
+      error,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  warn(message: string, context?: LogContext): void {
+    this.log({
+      level: LogLevel.WARN,
+      message,
+      context,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  info(message: string, context?: LogContext): void {
+    this.log({
+      level: LogLevel.INFO,
+      message,
+      context,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  debug(message: string, context?: LogContext): void {
+    this.log({
+      level: LogLevel.DEBUG,
+      message,
+      context,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  // Component-specific loggers for better organization
+  createComponentLogger(component: string) {
+    return {
+      error: (message: string, context?: LogContext, error?: Error) =>
+        this.error(message, { ...context, component }, error),
+      warn: (message: string, context?: LogContext) =>
+        this.warn(message, { ...context, component }),
+      info: (message: string, context?: LogContext) =>
+        this.info(message, { ...context, component }),
+      debug: (message: string, context?: LogContext) =>
+        this.debug(message, { ...context, component }),
+    };
+  }
+}
+
+// Export singleton instance
+export const logger = AntLogger.getInstance();
