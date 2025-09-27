@@ -12,6 +12,7 @@ import {
   type RowingClientCallbacks,
   type BluetoothDeviceConfig,
   type GattServiceConfig,
+  type UnifiedRowingClient,
 } from "../common";
 
 const SERVICE_UUID = "00001234-0000-1000-8000-00805f9b34fb";
@@ -23,7 +24,10 @@ const RESET_SEQUENCE = [13, 86, 64, 13];
 
 export type SmartRowCallbacks = RowingClientCallbacks<SmartRowValues>;
 
-export class SmartRowClient extends BluetoothRowingClientBase<SmartRowValues> {
+export class SmartRowClient
+  extends BluetoothRowingClientBase<SmartRowValues>
+  implements UnifiedRowingClient
+{
   private hbTimer: any = null;
   private smartRowV3: boolean | null = null;
   private halted: boolean = true;
@@ -174,5 +178,25 @@ export class SmartRowClient extends BluetoothRowingClientBase<SmartRowValues> {
     try {
       await this.sendByte(0x23);
     } catch {}
+  }
+
+  /**
+   * Start the rowing session
+   * SmartRow automatically starts sending data after connection, so this is a no-op
+   */
+  async start(): Promise<void> {
+    // SmartRow starts automatically when connected
+    this.emitEvent("SmartRow session started (auto-start after connection)");
+  }
+
+  /**
+   * Stop the rowing session
+   * SmartRow doesn't have a pause/stop command, so we just disconnect
+   */
+  async stop(): Promise<void> {
+    if (this.isConnected) {
+      await this.disconnect();
+      this.emitEvent("SmartRow session stopped");
+    }
   }
 }

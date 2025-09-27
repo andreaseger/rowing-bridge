@@ -5,6 +5,7 @@ import {
   type RowingClientCallbacks,
   type BluetoothDeviceConfig,
   type GattServiceConfig,
+  type UnifiedRowingClient,
 } from "../common";
 
 const FTMS_SERVICE = 0x1826;
@@ -13,7 +14,10 @@ const CHAR_CONTROL_POINT = 0x2ad9;
 
 export type FtmsCallbacks = RowingClientCallbacks<FtmsRowingData>;
 
-export class FtmsClient extends BluetoothRowingClientBase<FtmsRowingData> {
+export class FtmsClient
+  extends BluetoothRowingClientBase<FtmsRowingData>
+  implements UnifiedRowingClient
+{
   constructor(callbacks: FtmsCallbacks = {}) {
     super(callbacks);
   }
@@ -60,12 +64,12 @@ export class FtmsClient extends BluetoothRowingClientBase<FtmsRowingData> {
     }
   }
 
-  async requestControlAndStart(): Promise<void> {
+  async start(): Promise<void> {
     await this.writeToCharacteristic("control", new Uint8Array([0x00]));
     await this.writeToCharacteristic("control", new Uint8Array([0x07]));
   }
 
-  async stopOrPause(): Promise<void> {
+  async stop(): Promise<void> {
     await this.writeToCharacteristic("control", new Uint8Array([0x08]));
   }
 
@@ -79,7 +83,7 @@ export class FtmsClient extends BluetoothRowingClientBase<FtmsRowingData> {
     }
 
     try {
-      await this.stopOrPause();
+      await this.stop();
       this.emitEvent("FTMS device reset (stop command sent)");
     } catch (e) {
       this.emitError(e);

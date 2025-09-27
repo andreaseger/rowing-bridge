@@ -3,7 +3,7 @@ import { useRef, useState, useEffect } from "react";
 import "./index.css";
 
 // ANT+ controls are unified into the main controls bar
-import type { UnifiedTelemetry } from "./frontend/common";
+import type { UnifiedTelemetry, UnifiedRowingClient } from "./frontend/common";
 import CircularDistanceGauge from "./frontend/components/CircularDistanceGauge";
 import Collapsible from "./frontend/components/Collapsible";
 import ForceCurve from "./frontend/components/ForceCurve";
@@ -18,7 +18,7 @@ import { TelemetryWSClient } from "./frontend/ws";
 import type { AntStatus, OutboundMessage } from "./shared/ws";
 
 export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {}) {
-  const clientRef = useRef<SmartRowClient | null>(null);
+  const clientRef = useRef<UnifiedRowingClient | null>(null);
   const wsRef = useRef<TelemetryWSClientLike | null>(null);
   const recorderRef = useRef<Recorder | null>(null);
   const [status, setStatus] = useState("idle");
@@ -65,108 +65,40 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     return () => window.removeEventListener("ant-status-update", handleAntStatus as EventListener);
   }, []);
 
-  const ensureClient = () => {
+  const ensureClient = (): UnifiedRowingClient => {
     if (!clientRef.current) {
-      clientRef.current = new SmartRowClient({
+      const callbacks = {
         onStatus: setStatus,
-        onTelemetry: (t) => {
-          setValues({ ...t, source: "smartrow" });
+        onTelemetry: (t: any) => {
+          setValues({ ...t, source: mode });
           const ws = wsRef.current;
           if (ws) {
-            ws.sendTelemetry({ source: "smartrow", values: t });
+            ws.sendTelemetry({ source: mode, values: t });
           }
         },
         onUpdate: (v: any) => {
-          // capture current_force_curve when it changes
-          if (v?.current_force_curve) {
+          // capture current_force_curve when it changes (SmartRow specific)
+          if (mode === "smartrow" && v?.current_force_curve) {
             setLastForceCurve({ samples: v.current_force_curve.samples });
           }
         },
-        onEvent: (t) => {
+        onEvent: (t: string) => {
           appendLog(t);
           ensureRecorder().record(t);
         },
-        onError: (e) => appendLog("ERR: " + ((e as any)?.message ?? String(e))),
-      });
+        onError: (e: unknown) => appendLog("ERR: " + ((e as any)?.message ?? String(e))),
+      };
+
+      clientRef.current =
+        mode === "smartrow" ? new SmartRowClient(callbacks) : new FtmsClient(callbacks);
     }
     return clientRef.current;
-  };
-
-  const onConnect = async () => {
-    try {
-      await ensureClient().connect();
-    } catch (e) {
-      appendLog("connect failed: " + ((e as any)?.message ?? String(e)));
-    }
-  };
-  // FTMS wiring
-  const ftmsRef = useRef<FtmsClient | null>(null);
-  const ensureFtms = () => {
-    if (!ftmsRef.current) {
-      ftmsRef.current = new FtmsClient({
-        onStatus: setStatus,
-        onTelemetry: (t) => {
-          const ws = wsRef.current;
-          setValues({ ...t, source: "ftms" });
-          if (ws) {
-            ws.sendTelemetry({ source: "ftms", values: t });
-          }
-        },
-        onEvent: (t) => {
-          appendLog(t);
-          ensureRecorder().record(t);
-        },
-        onError: (e) => appendLog("ERR: " + ((e as any)?.message ?? String(e))),
-      });
-    }
-    return ftmsRef.current;
-  };
-  const onFtmsConnect = async () => {
-    try {
-      await ensureFtms().connect();
-    } catch (e) {
-      appendLog("ftms connect failed: " + ((e as any)?.message ?? String(e)));
-    }
-  };
-  const onFtmsDisconnect = async () => {
-    try {
-      await ensureFtms().disconnect();
-    } catch (e) {
-      appendLog("ftms disconnect failed: " + ((e as any)?.message ?? String(e)));
-    }
-  };
-  const onFtmsStart = async () => {
-    try {
-      await ensureFtms().requestControlAndStart();
-    } catch {}
-  };
-  const onFtmsStop = async () => {
-    try {
-      await ensureFtms().stopOrPause();
-    } catch {}
-  };
-
-  const onDisconnect = async () => {
-    try {
-      await ensureClient().disconnect();
-    } catch (e) {
-      appendLog("disconnect failed: " + ((e as any)?.message ?? String(e)));
-    }
   };
 
   const onReset = async () => {
     try {
       await ensureClient().reset();
-      appendLog("SmartRow reset completed");
-    } catch (e) {
-      appendLog("Reset failed: " + ((e as any)?.message ?? String(e)));
-    }
-  };
-
-  const onFtmsReset = async () => {
-    try {
-      await ensureFtms().reset();
-      appendLog("FTMS reset completed");
+      appendLog(`${mode} reset completed`);
     } catch (e) {
       appendLog("Reset failed: " + ((e as any)?.message ?? String(e)));
     }
@@ -177,25 +109,24 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     const isBtBusy =
       status === "requesting-device" || status === "connecting" || status === "reconnecting";
     const isBtConnected = status === "connected";
-    if (mode === "smartrow") {
-      if (isBtBusy || isBtConnected) return;
-      await onConnect();
-    } else {
-      try {
-        await onFtmsConnect();
-      } catch {}
-      await onFtmsStart();
+
+    if (isBtBusy || isBtConnected) return;
+
+    try {
+      const client = ensureClient();
+      await client.connect();
+      await client.start();
+    } catch (e) {
+      appendLog("start failed: " + ((e as any)?.message ?? String(e)));
     }
   };
 
   const onStop = async () => {
-    if (mode === "smartrow") {
-      try {
-        await onDisconnect();
-      } catch {}
-    } else {
-      await onFtmsStop();
-      await onFtmsDisconnect();
+    try {
+      const client = ensureClient();
+      await client.stop();
+    } catch (e) {
+      appendLog("stop failed: " + ((e as any)?.message ?? String(e)));
     }
   };
 
@@ -289,26 +220,14 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           Stop Broadcasting
         </button>
         <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
-        {mode === "smartrow" && (
-          <button
-            className="rounded border bg-orange-100 px-3 py-1 text-orange-800 hover:bg-orange-200"
-            onClick={onReset}
-            disabled={status !== "connected"}
-            title="Reset device and zero all values"
-          >
-            Reset
-          </button>
-        )}
-        {mode === "ftms" && (
-          <button
-            className="rounded border bg-orange-100 px-3 py-1 text-orange-800 hover:bg-orange-200"
-            onClick={onFtmsReset}
-            disabled={status !== "connected"}
-            title="Reset/stop FTMS device"
-          >
-            Reset
-          </button>
-        )}
+        <button
+          className="rounded border bg-orange-100 px-3 py-1 text-orange-800 hover:bg-orange-200"
+          onClick={onReset}
+          disabled={status !== "connected"}
+          title="Reset device and zero all values"
+        >
+          Reset
+        </button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -349,9 +268,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         {/* Right column: Telemetry and Force Curve stacked */}
         <div className="flex flex-col gap-4">
           <TelemetryPanel data={values} />
-          {mode === "smartrow" ? (
-            <ForceCurve stroke={lastForceCurve} currentForce={values?.force} />
-          ) : null}
+          {lastForceCurve && <ForceCurve stroke={lastForceCurve} currentForce={values?.force} />}
         </div>
       </div>
       <Collapsible title="Log" defaultOpen={false}>

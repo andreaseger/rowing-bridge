@@ -33,6 +33,26 @@ export interface RowingClient {
 }
 
 /**
+ * Unified rowing client interface with standardized control methods
+ */
+export interface UnifiedRowingClient extends RowingClient {
+  /**
+   * Start the rowing session (request control and begin data streaming)
+   */
+  start(): Promise<void>;
+
+  /**
+   * Stop/pause the rowing session
+   */
+  stop(): Promise<void>;
+
+  /**
+   * Reset device and zero all telemetry values
+   */
+  reset(): Promise<void>;
+}
+
+/**
  * Configuration for Bluetooth device discovery
  */
 export interface BluetoothDeviceConfig {
