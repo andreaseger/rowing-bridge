@@ -3,18 +3,17 @@ alwaysApply: true
 ---
 # Project Structure
 
-- /readme.md: Overall project overview, with quickstart and build instructions 
-- /app: actual source code for both frontend and backend, you should primary work within this directory unless otherwise instructed
-  - spec: formal specification, like API specifications
-  - test_cases: manual test cases needed to validate things like real hardware interaction
+- /spec: formal specification, like API specifications
+- /test_cases: manual test cases needed to validate things like real hardware interaction
 - /scripts: helper scripts to setup git hooks or similar
-- /git-setup: git hooks and config for secret handling
-- /docs: Any kind of deeper / more detailed documentation, you may injest this whenever needed to work on the app source code. Add anything worth keeping as documentation within this directory
-  - refs: specifications for ANT+ & BLE FTMS/FTMP
+- /.git-setup: git hooks and config for secret handling
+- /docs: Any kind of deeper / more detailed documentation
   - poc_*: various PoCs validating different components in isolation, like web-usb with ant+, web-bluetooth with ftms-ble or smartrow. Treat them as read only
+- /_refs: specifications for ANT+ & BLE FTMS/FTMP
+- /src: project source
 
 ## Secrets
 
 The projects uses sops + age to keep sensitive data only in encrypted form in the repository. This concerns any file matching `.*\.secret\.yaml`. There are git-hooks and config to handle these files automatically on commit/merge/checkout.
 
-In code ALWAYS read needed secrets from an enviornment variable and maintain a `.env.example` file with used environment variables as well as document them within a section in `/app/README.md`
+In code ALWAYS read needed secrets from an enviornment variable and maintain a `.env.example` file with used environment variables as well as document them within a section in `/README.md`

@@ -7,14 +7,17 @@ This document describes the reverse engineering and implementation of SmartRow f
 ## Background
 
 SmartRow devices provide real-time force curve data that shows the force applied throughout each stroke. This data is transmitted as three sequential frames:
+
 - **X frame**: First part of force curve (catch/early drive phase)
-- **Y frame**: Second part of force curve (drive/finish phase)  
+- **Y frame**: Second part of force curve (drive/finish phase)
 - **Z frame**: Third part of force curve (recovery phase, typically padding)
 
 ## Frame Structure
 
 ### General Format
+
 All force curve frames follow the standard SmartRow frame format:
+
 ```
 [type][distance][data][checksum]
 ```
@@ -25,26 +28,32 @@ All force curve frames follow the standard SmartRow frame format:
 - **Checksum**: 2-character hex checksum
 
 ### X Frame (First Part)
+
 ```
 x[distance]![force_data][checksum]
 ```
+
 - Always starts with `!` after the distance field
 - Contains 7 force samples representing catch/early drive phase
 - Example: `x00253!*.02233E5`
 
-### Y Frame (Second Part)  
+### Y Frame (Second Part)
+
 ```
 y[distance][force_data][checksum]
 ```
+
 - Contains 8 force samples representing drive/finish phase
 - No leading `!` character
 - Example: `y002533320.*$!D8`
 
 ### Z Frame (Third Part)
+
 ```
 z[distance][padding][checksum]
 ```
-- Usually contains padding (`!!!!!!!!`) 
+
+- Usually contains padding (`!!!!!!!!`)
 - Represents recovery phase where force is typically zero
 - Example: `z00253!!!!!!!!7C`
 
@@ -55,7 +64,7 @@ z[distance][padding][checksum]
 Force values are encoded using ASCII characters 33-68, mapping to force values 0-35:
 
 | ASCII | Char | Force Value | ASCII | Char | Force Value | ASCII | Char | Force Value |
-|-------|------|-------------|-------|------|-------------|-------|------|-------------|
+| ----- | ---- | ----------- | ----- | ---- | ----------- | ----- | ---- | ----------- |
 | 33    | `!`  | 0           | 45    | `-`  | 12          | 57    | `9`  | 24          |
 | 34    | `"`  | 1           | 46    | `.`  | 13          | 58    | `:`  | 25          |
 | 35    | `#`  | 2           | 47    | `/`  | 14          | 59    | `;`  | 26          |
@@ -70,6 +79,7 @@ Force values are encoded using ASCII characters 33-68, mapping to force values 0
 | 44    | `,`  | 11          | 56    | `8`  | 23          | 68    | `D`  | 35          |
 
 ### Conversion Formula
+
 ```typescript
 function charToForceValue(char: string): number {
   const ascii = char.charCodeAt(0);
@@ -95,6 +105,7 @@ If any frame is missing or out of order, the sequence is discarded and parsing r
 ## Data Structure
 
 ### ForceCurveSample
+
 ```typescript
 interface ForceCurveSample {
   /** Force value (0-35 scale, needs calibration to actual force units) */
@@ -105,6 +116,7 @@ interface ForceCurveSample {
 ```
 
 ### ForceCurveStroke
+
 ```typescript
 interface ForceCurveStroke {
   /** Distance when stroke occurred (meters) */
@@ -141,7 +153,7 @@ A `ForceCurveState` class manages the x/y/z sequence assembly:
 class ForceCurveState {
   private currentSequence: {
     xFrame?: string;
-    yFrame?: string; 
+    yFrame?: string;
     zFrame?: string;
     timestamp?: number;
   } = {};
@@ -155,7 +167,7 @@ class ForceCurveState {
 ### Usage Example
 
 ```typescript
-import { parseSmartRowEvent, INITIAL_VALUES } from './parser';
+import { parseSmartRowEvent, INITIAL_VALUES } from "./parser";
 
 let values = INITIAL_VALUES;
 
@@ -166,8 +178,11 @@ values = parseSmartRowEvent("z00253!!!!!!!!7C", values, { nowMs: Date.now() + 20
 
 // Force curve is now available
 if (values.current_force_curve) {
-  console.log('Stroke at', values.current_force_curve.distance, 'meters');
-  console.log('Force samples:', values.current_force_curve.samples.map(s => s.force));
+  console.log("Stroke at", values.current_force_curve.distance, "meters");
+  console.log(
+    "Force samples:",
+    values.current_force_curve.samples.map((s) => s.force),
+  );
 }
 ```
 
@@ -176,16 +191,19 @@ if (values.current_force_curve) {
 Based on analysis of real SmartRow data:
 
 ### Timing
+
 - **Stroke frequency**: ~18-23 strokes per minute (2.6-3.2 seconds per stroke)
 - **Distance per stroke**: 7-9 meters consistently
 
 ### Force Profile
+
 - **Total samples**: 15 per stroke (7 from X + 8 from Y frame)
 - **Peak force position**: Typically occurs around sample 5-6 (mid-drive phase)
 - **Force range**: 0-19 scale (requires calibration for actual force units)
 - **Typical pattern**: Gradual build-up → peak → gradual decline
 
 ### Example Force Curve
+
 ```
 Sample positions: 0  1  2  3  4  5  6  7  8  9 10 11 12 13 14
 Force values:     9 13 15 17 17 18 18 18 18 17 15 13  9  3  0
@@ -200,9 +218,9 @@ The 0-19 force scale requires calibration to convert to actual force units (Newt
 function calibrateForceValues(
   rawForce: number,
   calibrationFactor: number = 1.0,
-  offset: number = 0
+  offset: number = 0,
 ): number {
-  return (rawForce * calibrationFactor) + offset;
+  return rawForce * calibrationFactor + offset;
 }
 ```
 
@@ -214,16 +232,16 @@ Calculate useful metrics from force curve data:
 
 ```typescript
 function calculateStrokeMetrics(stroke: ForceCurveStroke) {
-  const forces = stroke.samples.map(s => s.force);
-  
+  const forces = stroke.samples.map((s) => s.force);
+
   return {
     peakForce: Math.max(...forces),
     averageForce: forces.reduce((a, b) => a + b, 0) / forces.length,
     forceIntegral: forces.reduce((a, b) => a + b, 0), // Work approximation
     catchForce: forces[0] || 0,
     finishForce: forces[forces.length - 1] || 0,
-    driveLength: forces.filter(f => f > 0).length, // Active samples
-    forceProfile: forces // Raw curve for visualization
+    driveLength: forces.filter((f) => f > 0).length, // Active samples
+    forceProfile: forces, // Raw curve for visualization
   };
 }
 ```
@@ -234,15 +252,15 @@ Force curves can be visualized using the sample data:
 
 ```typescript
 function visualizeForceCurve(stroke: ForceCurveStroke) {
-  const forces = stroke.samples.map(s => s.force);
+  const forces = stroke.samples.map((s) => s.force);
   const maxForce = Math.max(...forces);
-  
+
   // Create ASCII visualization or chart data
   // Sample positions represent stroke progression (0=catch, 14=finish)
   return forces.map((force, position) => ({
     x: position,
     y: force,
-    normalized: force / maxForce
+    normalized: force / maxForce,
   }));
 }
 ```
@@ -252,7 +270,7 @@ function visualizeForceCurve(stroke: ForceCurveStroke) {
 The parser handles various error conditions gracefully:
 
 - **Incomplete sequences**: Missing x, y, or z frames are discarded
-- **Out-of-order frames**: Sequences restart if frames arrive out of order  
+- **Out-of-order frames**: Sequences restart if frames arrive out of order
 - **Invalid characters**: Non-ASCII 33-52 characters default to force value 0
 - **Malformed frames**: Short or corrupted frames are ignored
 
@@ -282,5 +300,5 @@ Comprehensive tests validate the force curve parsing:
 
 - [SmartRow Protocol Documentation](./smartrow_protocol.md)
 - [Force Curve Analysis](./refs/smartrow-force-curve/)
-- [Test Implementation](../app/src/tests/smartrow_force_curve_integration.test.ts)
-- [Parser Source Code](../app/src/frontend/smartrow/parser.ts)
+- [Test Implementation](../src/tests/smartrow_force_curve_integration.test.ts)
+- [Parser Source Code](../src/frontend/smartrow/parser.ts)

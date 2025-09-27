@@ -58,7 +58,7 @@ This document extracts the critical implementation details from the browser PoCs
     - `a`: total distance (m, 5 digits); total kcal (4 digits)
     - `b`: total distance; work (J, 1 decimal across 4 digits); stroke length (cm, 3 digits)
     - `c`: total distance; watts (3 digits); average watts (5 digits, 1 decimal)
-    - `d`: total distance; stroke rate (2 digits, spm = value*2 unless halted); total strokes (4 digits)
+    - `d`: total distance; stroke rate (2 digits, spm = value\*2 unless halted); total strokes (4 digits)
     - `e`: total distance; pace_inst (mm:ss -> seconds); speed (derived: `500*100/pace_inst` cm/s or 0 when halted); pace_avg (mm:ss)
     - `f`: total distance; optional force (N, 4 digits) on non-V3; activity state: `'!'` indicates halt/full stop, otherwise running
   - Runtime-derived
@@ -113,7 +113,7 @@ This document extracts the critical implementation details from the browser PoCs
   - energy fields as given; HR `uint8`; MET `u8/10`; elapsed/remaining `u16 s`
   - speed_ms can be derived from pace: `speed_ms ≈ 500 / pace_s_500m` when pace present
 - SmartRow → Unified
-  - strokeRate_spm: from `d` frame (value*2 unless halted)
+  - strokeRate_spm: from `d` frame (value\*2 unless halted)
   - strokeCount: total_strokes
   - distance_m: total_distance_m
   - pace_s_500m: `e` frame mm:ss → seconds

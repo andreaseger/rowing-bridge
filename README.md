@@ -1,22 +1,52 @@
 # Rowing Bridge
 
-Rowing Bridge is a two-part tool:
-- A web app that connects to BLE rowing machines (FTMS or SmartRow) and an optional BLE heart-rate monitor, controls the session (start/stop/reset), visualizes live workout metrics, and streams unified telemetry to the backend over WebSocket.
-- A backend service that manages an ANT+ USB dongle and broadcasts as a Rowing Fitness Machine, mirroring control state and forwarding telemetry so devices like Garmin watches can record the workout.
+Rowing Bridge collects rowing-machine telemetry and rebroadcasts it as ANT+ Fitness Equipment data. A Bun backend hosts the WebSocket API and ANT+ bridge while the bundled frontend handles BLE device connections.
 
-## Status
-- Project scaffolded with Bun + React + Tailwind.
-- Proofs of concept exist under `docs/poc_web/` for FTMS BLE, SmartRow BLE, and ANT+.
+## Quick Start
 
-## Roadmap and Tasks
-See `TASKS.md` for the detailed roadmap, milestones, and task list.
+```bash
+bun install
+cp .env.example .env.local
+bun dev          # development with HMR
+bun start        # production-like run
+```
 
-## Development
-- Install deps: `cd app && bun install`
-- Start frontend/backend dev server(s): coming in upcoming milestones
-- Specs will live under `app/spec/` (OpenAPI for REST, AsyncAPI for WebSocket).
+Open `http://localhost:3000` while the server is running to access the UI.
 
-## Goals
-- Unified telemetry schema regardless of source (FTMS or SmartRow)
-- TDD and API-first workflow
-- Minimal viable end-to-end: connect → row → rebroadcast over ANT+ → Garmin records
+## Configuration
+
+| Variable              | Description                           | Default                                 |
+| --------------------- | ------------------------------------- | --------------------------------------- |
+| `ANT_NETWORK_KEY`     | ANT+ network key (16 hex chars)       | Built-in public key (override for prod) |
+| `ANT_DEVICE_NUMBER`   | Device number (1-65535)               | `13555`                                 |
+| `ANT_MANUFACTURER_ID` | Manufacturer ID                       | `1`                                     |
+| `ANT_PRODUCT_ID`      | Product/Model ID                      | `1`                                     |
+| `ANT_HW_REVISION`     | Hardware revision                     | `1`                                     |
+| `ANT_SW_MAIN`         | Software main version                 | `1`                                     |
+| `ANT_SW_SUPPLEMENTAL` | Software supplemental version         | `0`                                     |
+| `LOG_LEVEL`           | Logging level (ERROR/WARN/INFO/DEBUG) | `ERROR`                                 |
+
+⚠️ Use your licensed ANT+ network key in production. The bundled default is for development/testing only.
+
+### ANT+ USB permissions (Linux/WSL)
+
+```bash
+sudo scripts/setup-antusb-udev.sh
+```
+
+Reconnect the ANTUSB2 stick (or reattach via `usbipd wsl`) after running the script so the new udev rule takes effect.
+
+## Development Commands
+
+```bash
+bun test        # run tests
+bun lint:fix    # lint with fixes
+bun format      # prettier format
+bun type-check  # TypeScript type checking
+bun pre-commit  # full validation pipeline
+```
+
+## Further Reading
+
+- `docs/` – protocol specifics, data-page mappings, SmartRow notes
+- `TASKS.md` – roadmap, milestones, and in-progress work

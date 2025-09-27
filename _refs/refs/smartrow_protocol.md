@@ -25,7 +25,7 @@ Frame types (ASCII first char) and field layout, based on observed device output
   - distance: [1,6)
   - pace (instant): [6,7) minutes + [7,9) seconds — s/500m
   - pace_avg: [9,10) minutes + [10,12) seconds — s/500m average
-  - Derived speed (cm/s) = floor((500*100)/pace_s)
+  - Derived speed (cm/s) = floor((500\*100)/pace_s)
 
 - FORCE_MESSAGE (`f`)
   - distance: [1,6)
@@ -37,7 +37,7 @@ Frame types (ASCII first char) and field layout, based on observed device output
     - force_data: [7,-2) — 7 force samples (catch/early drive phase)
     - Always starts with `!` after distance field
   - SECOND_PART_FORCE_CURVE_MESSAGE (`y`)
-    - distance: [1,6) — cumulative meters  
+    - distance: [1,6) — cumulative meters
     - force_data: [6,-2) — 8 force samples (drive/finish phase)
   - THIRD_PART_FORCE_CURVE_MESSAGE (`z`)
     - distance: [1,6) — cumulative meters
@@ -47,8 +47,7 @@ Frame types (ASCII first char) and field layout, based on observed device output
   - See [Force Curve Parsing Documentation](../smartrow-force-curve-parsing.md) for details
 
 Notes:
+
 - Some frames include trailing checksum-like suffixes (e.g., space + 2 hex chars). We strip these and normalize spaces within numeric fields to zero during parsing.
 - SmartRow V3: payload after first char may be obfuscated; `parseV3Decrypt` maps chars 1..5 to digit-nibbles before normal parsing.
 - Halt detection: `f` frames include an exclamation mark `!` when halted; we zero certain instantaneous metrics during halt.
-
-

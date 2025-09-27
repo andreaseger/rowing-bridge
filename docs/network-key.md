@@ -2,7 +2,7 @@
 
 https://www.thisisant.com/developer/ant-plus/ant-plus-basics/network-keys
 
-The ANT+ network key is to be used by devices that will communicate on the ANT+ network and strictly adhere to the ANT+ Device Profiles. The ANT-FS network key is similarly used strictly for ANT-FS applications.  The Garmin Developer key is for use with the LiDar module and other Garmin developer products.
+The ANT+ network key is to be used by devices that will communicate on the ANT+ network and strictly adhere to the ANT+ Device Profiles. The ANT-FS network key is similarly used strictly for ANT-FS applications. The Garmin Developer key is for use with the LiDar module and other Garmin developer products.
 
 Important!
 The ANT+ network key and RF frequency 2457MHz may only be used by ANT+ devices.

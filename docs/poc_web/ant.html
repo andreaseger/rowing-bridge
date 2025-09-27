@@ -3,14 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <title>ANT+ FE Rower Broadcaster (WebUSB, Spec-Accurate)</title>
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, user-scalable=no"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
     <style>
       html,
       body {
-        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          sans-serif;
         margin: 0;
         padding: 0;
         background: #0f1320;
@@ -103,12 +105,7 @@
       <div class="grid">
         <div>
           <label>ANT+ Network Key (hex, 16 chars)</label>
-          <input
-            id="key"
-            type="text"
-            placeholder="b3b3b3b3b3b3b3b3"
-            maxlength="16"
-          />
+          <input id="key" type="text" placeholder="b3b3b3b3b3b3b3b3" maxlength="16" />
         </div>
         <div>
           <label>Device Number (1-65535)</label>
@@ -309,10 +306,7 @@
 
         // payload layouts for incoming from radio:
         // - BROADCAST_DATA/ACK_DATA: [channel][8 data bytes]
-        if (
-          (msgId === ANT.BROADCAST_DATA || msgId === ANT.ACK_DATA) &&
-          payload.length >= 9
-        ) {
+        if ((msgId === ANT.BROADCAST_DATA || msgId === ANT.ACK_DATA) && payload.length >= 9) {
           const page = payload[1]; // first byte of 8-byte ANT+ payload
           const data = payload.slice(1, 9);
 
@@ -359,25 +353,14 @@
           epOut = null;
           for (const iface of device.configuration.interfaces) {
             for (const alt of iface.alternates) {
-              const hasIn = alt.endpoints.some(
-                (e) => e.direction === "in" && e.type === "bulk"
-              );
-              const hasOut = alt.endpoints.some(
-                (e) => e.direction === "out" && e.type === "bulk"
-              );
+              const hasIn = alt.endpoints.some((e) => e.direction === "in" && e.type === "bulk");
+              const hasOut = alt.endpoints.some((e) => e.direction === "out" && e.type === "bulk");
               if (hasIn && hasOut) {
                 ifaceNumber = iface.interfaceNumber;
                 await device.claimInterface(ifaceNumber);
-                await device.selectAlternateInterface(
-                  ifaceNumber,
-                  alt.alternateSetting
-                );
-                const inEp = alt.endpoints.find(
-                  (e) => e.direction === "in" && e.type === "bulk"
-                );
-                const outEp = alt.endpoints.find(
-                  (e) => e.direction === "out" && e.type === "bulk"
-                );
+                await device.selectAlternateInterface(ifaceNumber, alt.alternateSetting);
+                const inEp = alt.endpoints.find((e) => e.direction === "in" && e.type === "bulk");
+                const outEp = alt.endpoints.find((e) => e.direction === "out" && e.type === "bulk");
                 epIn = inEp.endpointNumber;
                 epOut = outEp.endpointNumber;
                 break;
@@ -385,14 +368,13 @@
             }
             if (ifaceNumber !== null) break;
           }
-          if (ifaceNumber === null)
-            throw new Error("No suitable bulk in/out interface found.");
+          if (ifaceNumber === null) throw new Error("No suitable bulk in/out interface found.");
 
           setStatus(
             `Connected: VID ${hex(device.vendorId, 4)} PID ${hex(
               device.productId,
-              4
-            )} IF ${ifaceNumber} IN ${hex(epIn)} OUT ${hex(epOut)}`
+              4,
+            )} IF ${ifaceNumber} IN ${hex(epIn)} OUT ${hex(epOut)}`,
           );
           $("btnStart").disabled = false;
           $("btnStop").disabled = false;
@@ -425,7 +407,7 @@
       const rower = {
         // Identity
         devNum: Math.floor(10000 + Math.random() * 50000),
-        manufId: 118, // garmin: 1, waterrower: 118 
+        manufId: 118, // garmin: 1, waterrower: 118
         prodId: 1,
         hwRev: 1,
         swMain: 1,
@@ -655,10 +637,7 @@
           txType,
         ]);
 
-        await sendAnt(ANT.SET_CHANNEL_RF_FREQ, [
-          ANT.CHANNEL_NUMBER,
-          ANT.RF_FREQ_2457,
-        ]);
+        await sendAnt(ANT.SET_CHANNEL_RF_FREQ, [ANT.CHANNEL_NUMBER, ANT.RF_FREQ_2457]);
 
         await sendAnt(ANT.SET_CHANNEL_PERIOD, [
           ANT.CHANNEL_NUMBER,
@@ -780,15 +759,11 @@
         const keyHex = $("key").value.trim();
         const key = parseKey(keyHex);
         if (!key) {
-          alert(
-            "Enter your 8-byte ANT+ network key as 16 hex characters (no spaces)."
-          );
+          alert("Enter your 8-byte ANT+ network key as 16 hex characters (no spaces).");
           return;
         }
         rower.devNum =
-          Number($("devNum").value) ||
-          rower.devNum ||
-          Math.floor(10000 + Math.random() * 50000);
+          Number($("devNum").value) || rower.devNum || Math.floor(10000 + Math.random() * 50000);
         rower.manufId = Number($("manufId").value || 1);
         rower.prodId = Number($("prodId").value || 1);
         rower.hwRev = Number($("hwRev").value || 1);

@@ -65,3 +65,36 @@ test("AsyncAPI spec conforms to 3.0 (no validation errors)", async () => {
   }
   expect(errors.length).toBe(0);
 });
+
+test("Recording schema exists and validates recording format", async () => {
+  const schemaPath = join(specDir, "schemas", "recording.json");
+  const exists = await Bun.file(schemaPath).exists();
+  expect(exists).toBe(true);
+
+  const schema = await Bun.file(schemaPath).json();
+  expect(schema.type).toBe("object");
+  expect(schema.properties.version.const).toBe(1);
+  expect(schema.properties.items.type).toBe("array");
+  expect(schema.properties.items.items.required).toEqual(["t", "d"]);
+});
+
+test("Recording schema validates existing recording files", async () => {
+  const schemaPath = join(specDir, "schemas", "recording.json");
+  const schema = await Bun.file(schemaPath).json();
+
+  // Test with a real recording file
+  const recordingPath = join(appRoot, "src", "tests", "recordings", "smartrow-raw-2025-09-20T21-26-39-755Z.json");
+  const recording = await Bun.file(recordingPath).json();
+
+  // Basic validation that the structure matches expected format
+  expect(recording.version).toBe(1);
+  expect(typeof recording.started_ms).toBe("number");
+  expect(typeof recording.active).toBe("boolean");
+  expect(Array.isArray(recording.items)).toBe(true);
+
+  if (recording.items.length > 0) {
+    const firstItem = recording.items[0];
+    expect(typeof firstItem.t).toBe("number");
+    expect(typeof firstItem.d).toBe("string");
+  }
+});

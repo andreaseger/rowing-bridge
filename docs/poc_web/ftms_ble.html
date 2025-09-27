@@ -3,10 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>FTMS Rowing (Web Bluetooth) PoC</title>
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <style>
       :root {
         color-scheme: light dark;
@@ -23,7 +20,12 @@
       body {
         margin: 0;
         padding: 0;
-        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          sans-serif;
         background: var(--bg);
         color: var(--fg);
       }
@@ -157,22 +159,20 @@
     <div class="container">
       <h1>FTMS Rowing (Web Bluetooth) PoC</h1>
       <div class="subtle">
-        Secure context required (HTTPS or localhost). Works on Chromium-based
-        browsers on desktop and Android. Connect to an FTMS rowing machine,
-        subscribe to Rowing Machine Data notifications, and view live data.
+        Secure context required (HTTPS or localhost). Works on Chromium-based browsers on desktop
+        and Android. Connect to an FTMS rowing machine, subscribe to Rowing Machine Data
+        notifications, and view live data.
       </div>
 
       <div id="bannerNoBT" class="banner hidden">
-        Web Bluetooth is not available in this browser/device (e.g., iOS Safari
-        and all iOS browsers). Use Chrome/Edge on desktop or Android.
+        Web Bluetooth is not available in this browser/device (e.g., iOS Safari and all iOS
+        browsers). Use Chrome/Edge on desktop or Android.
       </div>
 
       <div class="controls">
         <button id="btnConnect" class="primary">Connect</button>
         <button id="btnReconnect" disabled>Reconnect last</button>
-        <button id="btnDisconnect" class="danger" disabled>
-          Disconnect
-        </button>
+        <button id="btnDisconnect" class="danger" disabled>Disconnect</button>
         <button id="btnStart" disabled>Request control + start</button>
         <button id="btnStop" disabled>Stop/Pause</button>
 
@@ -194,9 +194,7 @@
             <div id="metaDevice">—</div>
 
             <div>Connected:</div>
-            <div id="metaConn">
-              <span class="status-dot" id="dotConn"></span>No
-            </div>
+            <div id="metaConn"><span class="status-dot" id="dotConn"></span>No</div>
 
             <div>Service (FTMS 0x1826):</div>
             <div id="metaSvc">—</div>
@@ -304,13 +302,10 @@
       </div>
 
       <div class="subtle" style="margin-top: 12px">
-        Tips:
-        - If no data after connect, click “Request control + start” (some
-        devices require it).
-        - The “Reconnect last” button appears after you grant device access
-        once, and lets you reconnect without prompts (Chrome 122+).
-        - Wake lock keeps the display on; OS power policies may still force
-        system sleep.
+        Tips: - If no data after connect, click “Request control + start” (some devices require it).
+        - The “Reconnect last” button appears after you grant device access once, and lets you
+        reconnect without prompts (Chrome 122+). - Wake lock keeps the display on; OS power policies
+        may still force system sleep.
       </div>
     </div>
 
@@ -371,8 +366,7 @@
 
       function setConnState(connected) {
         app.connected = connected;
-        qs("#dotConn").className =
-          "status-dot " + (connected ? "ok" : "");
+        qs("#dotConn").className = "status-dot " + (connected ? "ok" : "");
         qs("#metaConn").innerHTML =
           '<span class="status-dot ' +
           (connected ? "ok" : "") +
@@ -397,17 +391,11 @@
       function hexDump(buf) {
         if (!buf || buf.byteLength === 0) return "—";
         const a = Array.from(new Uint8Array(buf));
-        return a
-          .map((b) => b.toString(16).padStart(2, "0"))
-          .join(" ");
+        return a.map((b) => b.toString(16).padStart(2, "0")).join(" ");
       }
 
       function readUInt24LE(dv, off) {
-        return (
-          dv.getUint8(off) |
-          (dv.getUint8(off + 1) << 8) |
-          (dv.getUint8(off + 2) << 16)
-        );
+        return dv.getUint8(off) | (dv.getUint8(off + 1) << 8) | (dv.getUint8(off + 2) << 16);
       }
 
       function secondsToHMS(s) {
@@ -534,13 +522,11 @@
           "#dInstPace",
           obj.instantaneousPace_s_per_500m != null
             ? formatPace(obj.instantaneousPace_s_per_500m)
-            : "—"
+            : "—",
         );
         setMeta(
           "#dAvgPace",
-          obj.averagePace_s_per_500m != null
-            ? formatPace(obj.averagePace_s_per_500m)
-            : "—"
+          obj.averagePace_s_per_500m != null ? formatPace(obj.averagePace_s_per_500m) : "—",
         );
 
         setMeta("#dInstPower", fmt(obj.instantaneousPowerWatts, "W"));
@@ -563,8 +549,7 @@
       }
       function fmt(v, unit) {
         if (v == null || Number.isNaN(v)) return "—";
-        const n =
-          typeof v === "number" && Math.abs(v) % 1 !== 0 ? v.toFixed(1) : v;
+        const n = typeof v === "number" && Math.abs(v) % 1 !== 0 ? v.toFixed(1) : v;
         return unit ? `${n} ${unit}` : String(n);
       }
       function formatPace(secPer500) {
@@ -590,16 +575,10 @@
           app.lastDeviceId = device.id;
           qs("#btnReconnect").disabled = false;
 
-          setMeta(
-            "#metaDevice",
-            `${device.name || "Unknown"} (${device.id})`
-          );
+          setMeta("#metaDevice", `${device.name || "Unknown"} (${device.id})`);
           log("Selected device: " + (device.name || "Unknown"));
 
-          device.addEventListener(
-            "gattserverdisconnected",
-            onDisconnected
-          );
+          device.addEventListener("gattserverdisconnected", onDisconnected);
 
           const server = await device.gatt.connect();
           await postConnectedSetup(server);
@@ -622,16 +601,11 @@
         setMeta("#metaSvc", "OK");
 
         // Rowing Data
-        const rowingChar = await service.getCharacteristic(
-          CHAR_ROWING_DATA
-        );
+        const rowingChar = await service.getCharacteristic(CHAR_ROWING_DATA);
         app.rowingChar = rowingChar;
 
         await rowingChar.startNotifications();
-        rowingChar.addEventListener(
-          "characteristicvaluechanged",
-          onRowingData
-        );
+        rowingChar.addEventListener("characteristicvaluechanged", onRowingData);
         app.notifActive = true;
         setMeta("#metaChar", "OK");
         setMeta("#metaNotif", "Active");
@@ -639,18 +613,14 @@
 
         // Control Point (optional)
         try {
-          app.controlPoint = await service.getCharacteristic(
-            CHAR_CONTROL_POINT
-          );
+          app.controlPoint = await service.getCharacteristic(CHAR_CONTROL_POINT);
           log("Control Point available.");
         } catch (e) {
           log("Control Point not available (optional).");
         }
 
         // Device Information (best-effort)
-        await readDeviceInfo(server).catch((e) =>
-          log("DIS read failed: " + e.message)
-        );
+        await readDeviceInfo(server).catch((e) => log("DIS read failed: " + e.message));
       }
 
       async function readDeviceInfo(server) {
@@ -760,10 +730,7 @@
 
         setConnState(false);
         if (app.device) {
-          app.device.removeEventListener(
-            "gattserverdisconnected",
-            onDisconnected
-          );
+          app.device.removeEventListener("gattserverdisconnected", onDisconnected);
         }
         app.server = null;
         app.ftms = null;
@@ -783,9 +750,7 @@
           const d = devices[0];
           app.lastDeviceId = d.id;
           qs("#btnReconnect").disabled = false;
-          log(
-            "Previously granted device available: " + (d.name || d.id)
-          );
+          log("Previously granted device available: " + (d.name || d.id));
         } catch (e) {
           log("getDevices failed: " + e.message);
         }
@@ -801,14 +766,10 @@
           log("No previously granted devices.");
           return;
         }
-        const d =
-          devices.find((x) => x.id === app.lastDeviceId) || devices[0];
+        const d = devices.find((x) => x.id === app.lastDeviceId) || devices[0];
 
         app.device = d;
-        setMeta(
-          "#metaDevice",
-          `${d.name || "Unknown"} (${d.id})`
-        );
+        setMeta("#metaDevice", `${d.name || "Unknown"} (${d.id})`);
 
         d.addEventListener("gattserverdisconnected", onDisconnected);
         try {
@@ -829,7 +790,7 @@
         app.reconnectAttempts++;
         log(
           `Reconnecting in ${Math.round(delay / 1000)}s ` +
-            `(attempt ${app.reconnectAttempts}/${maxAttempts})...`
+            `(attempt ${app.reconnectAttempts}/${maxAttempts})...`,
         );
         setTimeout(() => {
           reconnectLast()
@@ -861,11 +822,7 @@
               app.wakeLock.addEventListener("release", () => {
                 updateWakeStatus("Released");
                 app.wakeLock = null;
-                if (
-                  document.visibilityState === "visible" &&
-                  app.keepAwakePref &&
-                  app.connected
-                ) {
+                if (document.visibilityState === "visible" && app.keepAwakePref && app.connected) {
                   ensureWakeLock(true).catch(() => {});
                 }
               });
@@ -885,11 +842,7 @@
 
       // Reacquire wake lock when tab visible
       document.addEventListener("visibilitychange", () => {
-        if (
-          document.visibilityState === "visible" &&
-          app.keepAwakePref &&
-          app.connected
-        ) {
+        if (document.visibilityState === "visible" && app.keepAwakePref && app.connected) {
           ensureWakeLock(true).catch(() => {});
         }
       });
@@ -902,10 +855,7 @@
           if (!app.server || !app.ftms) return;
           if (!app.controlPoint) {
             try {
-              app.controlPoint =
-                await app.ftms.getCharacteristic(
-                  CHAR_CONTROL_POINT
-                );
+              app.controlPoint = await app.ftms.getCharacteristic(CHAR_CONTROL_POINT);
             } catch {
               log("Control Point not available.");
               return;
@@ -932,9 +882,7 @@
         }
       });
 
-      qs("#btnReconnect").addEventListener("click", () =>
-        reconnectLast()
-      );
+      qs("#btnReconnect").addEventListener("click", () => reconnectLast());
 
       qs("#keepAwake").addEventListener("change", (e) => {
         app.keepAwakePref = e.target.checked;

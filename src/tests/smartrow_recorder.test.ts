@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 
-import { fakeNowSequence } from "./helpers";
+import { fakeNowSequence } from "./helpers.ts";
 import { Recorder } from "../frontend/recorder.ts";
 
 test("recorder captures RX lines with timestamps while running", () => {

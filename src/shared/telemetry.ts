@@ -1,4 +1,4 @@
-// Unified Telemetry type (aligns with /app/spec/schemas/telemetry.json)
+// Unified Telemetry type (aligns with /spec/schemas/telemetry.json)
 export type Telemetry = {
   timestamp_ms: number;
   sampleIndex?: number;
