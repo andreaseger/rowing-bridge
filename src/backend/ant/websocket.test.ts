@@ -1,7 +1,7 @@
 import { test, expect, beforeEach, afterEach } from "bun:test";
 
-import { AntFeBroadcaster } from "../backend/ant/broadcaster.js";
-import { AntWebSocketManager } from "../backend/ant/websocket.js";
+import { AntFeBroadcaster } from "./broadcaster.js";
+import { AntWebSocketManager } from "./websocket.js";
 
 // Mock ServerWebSocket
 class MockWebSocket {

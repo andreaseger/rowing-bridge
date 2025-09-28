@@ -1,7 +1,21 @@
 import { test, expect } from "bun:test";
 
-import { fakeNowSequence } from "./helpers.ts";
-import { Recorder } from "../frontend/recorder.ts";
+import { Recorder } from "./recorder.ts";
+
+export function fakeNowSequence(times: number[], fn: () => void): void {
+  const realNow = Date.now;
+  let i = -1;
+  const dateStatic = Date as unknown as { now: () => number };
+  dateStatic.now = () => {
+    i = Math.min(i + 1, times.length - 1);
+    return times[i] as number;
+  };
+  try {
+    fn();
+  } finally {
+    dateStatic.now = realNow as any;
+  }
+}
 
 test("recorder captures RX lines with timestamps while running", () => {
   const r = new Recorder({ label: "smartrow" });

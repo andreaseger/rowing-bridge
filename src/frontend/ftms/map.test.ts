@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 
-import { mapFtmsToTelemetry } from "../frontend/ftms/map.ts";
+import { mapFtmsToTelemetry } from "./map.ts";
 
 test("mapFtmsToTelemetry maps basic FTMS fields to unified telemetry", () => {
   const now = 1700000000000;

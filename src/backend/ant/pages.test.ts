@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 
-import { FE_STATE, FE_TYPES, DATA_PAGES } from "../backend/ant/constants.js";
+import { FE_STATE, FE_TYPES, DATA_PAGES } from "./constants.js";
 import {
   buildPage16,
   buildPage17,
@@ -9,8 +9,8 @@ import {
   buildPage81,
   buildPage54,
   getPageBuilder,
-} from "../backend/ant/pages.js";
-import type { AntFeModel } from "../backend/ant/types.js";
+} from "./pages.js";
+import type { AntFeModel } from "./types.js";
 
 // Helper to create test FE model
 function createTestFeModel(): AntFeModel {

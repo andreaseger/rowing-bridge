@@ -3,7 +3,7 @@ import { test, expect, beforeAll, afterEach, afterAll } from "bun:test";
 import { JSDOM } from "jsdom";
 import React from "react";
 
-import { useTelemetryWS } from "../frontend/hooks/useTelemetryWS";
+import { useTelemetryWS } from "./useTelemetryWS";
 
 type TestComponentProps = {
   factory: any;

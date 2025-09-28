@@ -1,6 +1,6 @@
 import { describe, test, expect } from "bun:test";
 
-import { getDropzoneMessage } from "../frontend/replay/ui_utils";
+import { getDropzoneMessage } from "./ui_utils";
 
 describe("getDropzoneMessage", () => {
   test("default prompt when nothing loaded", () => {

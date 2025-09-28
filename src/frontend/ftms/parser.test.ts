@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 
-import { FTMS_FLAG, parseFtmsRowingData } from "../frontend/ftms/parser";
+import { FTMS_FLAG, parseFtmsRowingData } from "./parser";
 
 function u16le(v: number): number[] {
   return [v & 0xff, (v >> 8) & 0xff];

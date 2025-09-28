@@ -2,7 +2,8 @@ import { describe, test, expect } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import App from "../App";
+import { ForceCurve } from "./ForceCurve";
+import App from "../../App";
 
 function renderHTML(mode?: "smartrow" | "ftms") {
   return renderToStaticMarkup(<App initialMode={mode} />);
@@ -24,5 +25,27 @@ describe("Force curve placement", () => {
   test("is hidden in FTMS mode", () => {
     const html = renderHTML("ftms");
     expect(html).not.toContain('data-testid="force-curve"');
+  });
+});
+
+describe("ForceCurve axes", () => {
+  test("renders X and Y axes regardless of stroke data", () => {
+    const htmlEmpty = renderToStaticMarkup(<ForceCurve stroke={null} />);
+    expect(htmlEmpty).toMatch(/data-testid="force-axis-x"/);
+    expect(htmlEmpty).toMatch(/data-testid="force-axis-y"/);
+
+    const htmlWithData = renderToStaticMarkup(
+      <ForceCurve
+        stroke={{
+          samples: [
+            { position: 0, force: 0 },
+            { position: 5, force: 10 },
+            { position: 10, force: 0 },
+          ],
+        }}
+      />,
+    );
+    expect(htmlWithData).toMatch(/data-testid="force-axis-x"/);
+    expect(htmlWithData).toMatch(/data-testid="force-axis-y"/);
   });
 });

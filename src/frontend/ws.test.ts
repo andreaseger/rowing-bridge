@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 
-import { TelemetryWSClient } from "../frontend/ws";
+import { TelemetryWSClient } from "./ws";
 
 test("TelemetryWSClient connects only once and queues send when closed", () => {
   const client = new TelemetryWSClient({ url: "ws://localhost:0/ws" });

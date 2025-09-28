@@ -2,7 +2,7 @@ import { describe, test, expect } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { Collapsible } from "../frontend/components/Collapsible";
+import { Collapsible } from "./Collapsible";
 
 describe("Collapsible", () => {
   test("is collapsed by default and renders header", () => {
