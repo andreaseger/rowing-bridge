@@ -25,15 +25,28 @@ export function ForceCurve({
   const points = (() => {
     const s = stroke?.samples ?? [];
     if (s.length === 0) return "";
-    const maxPos = Math.max(...s.map((p) => p.position), 1);
-    const maxForce = Math.max(...s.map((p) => p.force), 1);
-    return s
+
+    // Fixed dimensions: 21 units wide (0-20) for sample positions, 36 units high (0-35) for force values
+    const fixedWidth = 21; // Up to 21 samples per stroke (position 0-20)
+    const fixedHeight = 36; // Force values range from 0-35
+
+    const curvePoints = s
       .map((p) => {
-        const x = padLeft + (p.position / maxPos) * plotWidth;
-        const y = height - padBottom - (p.force / maxForce) * plotHeight;
+        const x = padLeft + (p.position / fixedWidth) * plotWidth;
+        const y = height - padBottom - (p.force / fixedHeight) * plotHeight;
         return `${x},${y}`;
       })
       .join(" ");
+
+    // Add extra point at the end with position = last position + 1 and force = 0
+    if (s.length > 0) {
+      const lastPoint = s[s.length - 1]!;
+      const endX = padLeft + ((lastPoint.position + 1) / fixedWidth) * plotWidth;
+      const endY = height - padBottom - (0 / fixedHeight) * plotHeight; // force = 0
+      return `${curvePoints} ${endX},${endY}`;
+    }
+
+    return curvePoints;
   })();
 
   const peakGuide = (() => {
@@ -46,12 +59,13 @@ export function ForceCurve({
       if (s[i]!.force > peak.force) peak = s[i]!;
     }
 
-    const maxPos = Math.max(...s.map((p) => p.position), 1);
-    const maxForce = Math.max(...s.map((p) => p.force), 1);
+    // Fixed dimensions: 21 units wide (0-20) for sample positions, 36 units high (0-35) for force values
+    const fixedWidth = 21; // Up to 21 samples per stroke (position 0-20)
+    const fixedHeight = 36; // Force values range from 0-35
 
     // Position guide at the peak of the curve
-    const x = padLeft + (peak.position / maxPos) * plotWidth;
-    const y = height - padBottom - (peak.force / maxForce) * plotHeight;
+    const x = padLeft + (peak.position / fixedWidth) * plotWidth;
+    const y = height - padBottom - (peak.force / fixedHeight) * plotHeight;
 
     // Use current force value for label if available, otherwise use peak force
     const labelValue = currentForce ?? peak.force;

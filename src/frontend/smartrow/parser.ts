@@ -218,7 +218,7 @@ export function parseForceCurveSequence(
   return {
     distance,
     samples,
-    isComplete: zData.includes("!!!!"), // Has padding marker
+    isComplete: zData.includes("!!"), // Has padding marker
     timestamp,
   };
 }
