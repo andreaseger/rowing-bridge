@@ -67,16 +67,28 @@ describe("Recording JSON Schema", () => {
 
   test("Recording schema validates existing recording files", async () => {
     const schemaPath = join(specDir, "schemas", "recording.json");
-    const _schema = await Bun.file(schemaPath).json();
+    const schemaText = await Bun.file(schemaPath).text();
+    const schema = JSON.parse(schemaText);
+    const ajv = new Ajv2020({ allErrors: true, strict: false });
+    const validate = ajv.compile(schema);
 
     // Test with a real recording file
     const recordingPath = recordings("smartrow-raw-2025-09-20T21-26-39-755Z.json");
     const recording = await Bun.file(recordingPath).json();
 
-    // Basic validation that the structure matches expected format
+    // Validate the recording against the schema
+    const isValid = validate(recording);
+    expect(isValid).toBe(true);
+
+    if (!isValid) {
+      console.log("Schema validation errors:", validate.errors);
+    }
+
+    // Additional basic structure validation
     expect(recording.version).toBe(1);
     expect(typeof recording.started_ms).toBe("number");
-    expect(typeof recording.active).toBe("boolean");
+    expect(typeof recording.stopped_ms).toBe("number");
+    expect(typeof recording.source).toBe("string");
     expect(Array.isArray(recording.items)).toBe(true);
 
     if (recording.items.length > 0) {
