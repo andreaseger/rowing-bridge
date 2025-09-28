@@ -88,6 +88,14 @@ export class AntLogger {
   private log(entry: LogEntry): void {
     if (!this.shouldLog(entry.level)) return;
 
+    // Silence all logging during tests to reduce noise
+    const isTestEnvironment = process.env.NODE_ENV === "test" ||
+                             process.env.BUN_ENV === "test" ||
+                             (typeof globalThis !== "undefined" &&
+                              (globalThis as any).process?.env?.NODE_ENV === "test");
+
+    if (isTestEnvironment) return;
+
     const formattedMessage = this.formatMessage(entry);
 
     switch (entry.level) {
