@@ -176,7 +176,7 @@ export class AntUsbDevice {
             operation: "disconnect",
           });
         });
-      } catch (error) {
+      } catch (_error) {
         this.log.warn("Error releasing USB interface", {
           operation: "disconnect",
         });
@@ -189,7 +189,7 @@ export class AntUsbDevice {
         this.log.debug("USB device closed successfully", {
           operation: "disconnect",
         });
-      } catch (error) {
+      } catch (_error) {
         this.log.warn("Error closing USB device", {
           operation: "disconnect",
         });

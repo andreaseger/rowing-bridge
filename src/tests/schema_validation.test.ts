@@ -67,7 +67,7 @@ describe("Recording JSON Schema", () => {
 
   test("Recording schema validates existing recording files", async () => {
     const schemaPath = join(specDir, "schemas", "recording.json");
-    const schema = await Bun.file(schemaPath).json();
+    const _schema = await Bun.file(schemaPath).json();
 
     // Test with a real recording file
     const recordingPath = recordings("smartrow-raw-2025-09-20T21-26-39-755Z.json");

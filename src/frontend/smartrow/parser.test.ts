@@ -145,11 +145,12 @@ test("parseForceCurveSequence decodes x/y/z frames correctly", () => {
 });
 
 test("force curve character encoding maps ASCII correctly", () => {
-  // Test the ASCII 33-68 to 0-35 mapping (REVISED from 33-52 to 0-19)
+  // Test the ASCII 33-76 to 0-43 mapping
   const testFrames = [
     ["x00100!!!!!!!!AB", "y00100!!!!!!!!AB", "z00100!!!!!!!!AB"], // All zeros
     ["x00100!\"#$%&'AB", "y00100()*+,-./AB", "z00100!!!!!!!!AB"], // Sequential chars
-    ["x00100!56789:AB", "y00100;<=>?@ABAB", "z00100!!!!!!!!AB"], // Extended range chars
+    ["x00100!56789:AB", "y00100;<=>?@ABAB", "z00100!!!!!!!!AB"], // Extended range chars up to @
+    ["x00100!EFGHIJAB", "y00100KLMNOPABAB", "z00100!!!!!!!!AB"], // Highest range chars E-L
   ];
 
   const stroke1 = parseForceCurveSequence(...(testFrames[0] as [string, string, string]));
@@ -163,12 +164,33 @@ test("force curve character encoding maps ASCII correctly", () => {
     expect(sample.force).toBe(expectedForces[i]!);
   });
 
-  // Test extended range
+  // Test extended range up to @
   const stroke3 = parseForceCurveSequence(...(testFrames[2] as [string, string, string]));
-  const extendedForces = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]; // 5 to B
+  const extendedForces = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]; // 5 to B (ASCII 53-65)
   stroke3.samples.forEach((sample, i) => {
     expect(sample.force).toBe(extendedForces[i]!);
   });
+
+  // Test highest range E-L (ASCII 69-76) and verify unsupported chars return 0
+  const stroke4 = parseForceCurveSequence(...(testFrames[3] as [string, string, string]));
+
+  // X frame: EFGHIJ (positions 0-5)
+  expect(stroke4.samples[0]?.force).toBe(36); // E (69-33)
+  expect(stroke4.samples[1]?.force).toBe(37); // F (70-33)
+  expect(stroke4.samples[2]?.force).toBe(38); // G (71-33)
+  expect(stroke4.samples[3]?.force).toBe(39); // H (72-33)
+  expect(stroke4.samples[4]?.force).toBe(40); // I (73-33)
+  expect(stroke4.samples[5]?.force).toBe(41); // J (74-33)
+
+  // Y frame: KLMNOPAB (positions 6-13) - K,L supported, M-P unsupported, A,B supported
+  expect(stroke4.samples[6]?.force).toBe(42); // K (75-33)
+  expect(stroke4.samples[7]?.force).toBe(43); // L (76-33)
+  expect(stroke4.samples[8]?.force).toBe(0); // M (unsupported)
+  expect(stroke4.samples[9]?.force).toBe(0); // N (unsupported)
+  expect(stroke4.samples[10]?.force).toBe(0); // O (unsupported)
+  expect(stroke4.samples[11]?.force).toBe(0); // P (unsupported)
+  expect(stroke4.samples[12]?.force).toBe(32); // A (65-33)
+  expect(stroke4.samples[13]?.force).toBe(33); // B (66-33)
 });
 
 test("parseSmartRowEvent handles force curve frames in sequence", () => {

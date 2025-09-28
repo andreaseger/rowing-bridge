@@ -31,9 +31,9 @@ interface RecordingData {
 }
 
 interface ForceCurveSequence {
-  xFrame: string;
-  yFrame: string;
-  zFrame: string;
+  x: string;
+  y: string;
+  z: string;
   timestamp?: number;
   distance: number;
 }
@@ -64,15 +64,13 @@ interface AnalysisResult {
   warnings: string[];
 }
 
-// Current known character mapping (will be extended if needed)
-function charToForceValue(char: string, extendedRange = true): number {
+// Current known character mapping (matches main parser range)
+function charToForceValue(char: string): number {
   const ascii = char.charCodeAt(0);
-  if (extendedRange && ascii >= 33 && ascii <= 68) {
-    return ascii - 33; // Current known range: ! to D (0-35)
-  } else if (!extendedRange && ascii >= 33 && ascii <= 52) {
-    return ascii - 33; // Original range: ! to 4 (0-19)
+  if (ascii >= 33 && ascii <= 76) {
+    return ascii - 33; // Extended range: ! to L (0-43)
   }
-  return 0;
+  return 0; // Default to 0 for invalid characters
 }
 
 async function analyzeRecording(
@@ -134,9 +132,9 @@ async function analyzeRecording(
   for (const seq of sequences) {
     if (!seq) continue;
 
-    const xData = seq.xFrame.slice(7, -2); // Skip distance, !, checksum
-    const yData = seq.yFrame.slice(6, -2); // Skip distance, checksum
-    const zData = seq.zFrame.slice(6, -2); // Skip distance, checksum
+    const xData = seq.x.slice(7, -2); // Skip distance, !, checksum
+    const yData = seq.y.slice(6, -2); // Skip distance, checksum
+    const zData = seq.z.slice(6, -2); // Skip distance, checksum
 
     for (const char of xData + yData + zData) {
       allChars.add(char);
@@ -155,20 +153,20 @@ async function analyzeRecording(
   console.log(`   Range: ASCII ${minAscii}-${maxAscii} (${totalRange} values)`);
   console.log(`   Characters: ${Array.from(allChars).sort().join(" ")}`);
 
-  // Check for extended range
-  const KNOWN_MAX = 68; // 'D'
+  // Check for extended range (beyond current parser capabilities)
+  const KNOWN_MAX = 76; // 'L' - current parser maximum
   const extendedRange = maxAscii > KNOWN_MAX;
   const newChars = Array.from(allChars).filter((char) => char.charCodeAt(0) > KNOWN_MAX);
 
   if (extendedRange) {
-    console.log(`   🚨 EXTENDED RANGE DETECTED! New characters beyond 'D' (ASCII 68):`);
+    console.log(`   🚨 EXTENDED RANGE DETECTED! New characters beyond 'L' (ASCII 76):`);
     newChars.forEach((char) => {
       console.log(
         `      '${char}' = ASCII ${char.charCodeAt(0)} = force value ${char.charCodeAt(0) - 33}`,
       );
     });
   } else {
-    console.log(`   ✅ Within known range (ASCII 33-68)`);
+    console.log(`   ✅ Within known range (ASCII 33-76)`);
   }
 
   // Force curve analysis
@@ -183,15 +181,15 @@ async function analyzeRecording(
     const seq = sequences[i];
     if (!seq) continue;
 
-    const xData = seq.xFrame.slice(7, -2);
-    const yData = seq.yFrame.slice(6, -2);
-    const zData = seq.zFrame.slice(6, -2);
+    const xData = seq.x.slice(7, -2);
+    const yData = seq.y.slice(6, -2);
+    const zData = seq.z.slice(6, -2);
 
-    const xForces = Array.from(xData).map((char: string) => charToForceValue(char, true));
-    const yForces = Array.from(yData).map((char: string) => charToForceValue(char, true));
+    const xForces = Array.from(xData).map((char: string) => charToForceValue(char));
+    const yForces = Array.from(yData).map((char: string) => charToForceValue(char));
     const zForces = Array.from(zData)
       .filter((c: string) => c !== "!")
-      .map((char: string) => charToForceValue(char, true));
+      .map((char: string) => charToForceValue(char));
 
     const allForces = [...xForces, ...yForces, ...zForces];
     const peakForce = Math.max(...allForces);
@@ -238,7 +236,7 @@ async function analyzeRecording(
 
   if (extendedRange) {
     warnings.push(
-      `Extended character range detected (ASCII ${maxAscii}). Update parser to handle range 33-${maxAscii}.`,
+      `Extended character range detected (ASCII ${maxAscii}). Parser supports up to ASCII 76, but recording contains higher values.`,
     );
     recommendations.push(`Test with even higher intensity to find maximum force range.`);
   }
@@ -270,7 +268,7 @@ async function analyzeRecording(
 
     sortedFreqs.forEach(([char, count]) => {
       const ascii = (char as string).charCodeAt(0);
-      const force = charToForceValue(char as string, true);
+      const force = charToForceValue(char as string);
       console.log(`   '${char}' (ASCII ${ascii}, force ${force}): ${count} times`);
     });
   }
@@ -309,16 +307,16 @@ async function analyzeRecording(
       };
     }
 
-    const xData = firstSeq.xFrame.slice(7, -2);
-    const yData = firstSeq.yFrame.slice(6, -2);
-    const zData = firstSeq.zFrame.slice(6, -2);
+    const xData = firstSeq.x.slice(7, -2);
+    const yData = firstSeq.y.slice(6, -2);
+    const zData = firstSeq.z.slice(6, -2);
 
     const allForces = [
-      ...Array.from(xData).map((char: string) => charToForceValue(char, true)),
-      ...Array.from(yData).map((char: string) => charToForceValue(char, true)),
+      ...Array.from(xData).map((char: string) => charToForceValue(char)),
+      ...Array.from(yData).map((char: string) => charToForceValue(char)),
       ...Array.from(zData)
         .filter((c: string) => c !== "!")
-        .map((char: string) => charToForceValue(char, true)),
+        .map((char: string) => charToForceValue(char)),
     ];
     typicalCurveShape.push(...allForces);
   }
@@ -547,12 +545,12 @@ Examples:
 
     if (result.characterAnalysis.extendedRange) {
       console.log(`\n🎯 NEXT STEPS:`);
+      console.log(`   1. Parser now supports extended range (ASCII 33-76)`);
       console.log(
-        `   1. Update parser character range to ASCII 33-${result.characterAnalysis.range.max}`,
+        `   2. Current recording uses characters up to ASCII ${result.characterAnalysis.range.max}`,
       );
-      console.log(`   2. Update force value range to 0-${result.characterAnalysis.range.max - 33}`);
-      console.log(`   3. Run tests to ensure compatibility`);
-      console.log(`   4. Try rowing at even higher intensity to find maximum range`);
+      console.log(`   3. Test with even higher intensity to find maximum possible range`);
+      console.log(`   4. Consider if further parser extensions are needed`);
       process.exit(1); // Exit with error code to indicate action needed
     }
   } catch (error) {
