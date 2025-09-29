@@ -19,6 +19,7 @@ export type {
 } from "./usb-abstraction.js";
 export { NodeUsbAdapter } from "./node-usb-adapter.js";
 export { WebUsbAdapter } from "./webusb-adapter.js";
+export { UsbMessageProcessor, BaseUsbAdapter } from "./usb-common.js";
 
 export type {
   AntConfig,
