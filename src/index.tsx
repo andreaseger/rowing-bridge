@@ -10,7 +10,7 @@ import replay from "./replay.html";
 async function initializeBroadcaster() {
   try {
     // Create the appropriate USB adapter for this environment
-    const usbAdapter = await createUsbAdapter();
+    const usbAdapter = await createUsbAdapter({ implementation: "node" });
 
     // Create broadcaster with the USB adapter directly
     const antBroadcaster = new AntFeBroadcaster(usbAdapter);
