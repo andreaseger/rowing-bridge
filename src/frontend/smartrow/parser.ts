@@ -215,10 +215,12 @@ export function parseForceCurveSequence(
     }
   }
 
+  const isComplete = !!(xFrame && yFrame && zFrame);
+
   return {
     distance,
     samples,
-    isComplete: zData.includes("!!"), // Has padding marker
+    isComplete: isComplete,
     timestamp,
   };
 }
