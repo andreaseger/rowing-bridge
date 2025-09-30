@@ -1,12 +1,29 @@
 import { serve } from "bun";
 
-import { AntFeBroadcaster } from "./backend/ant/index";
+import { AntFeBroadcaster } from "./backend/ant/broadcaster";
+import { createUsbAdapter } from "./backend/ant/usb-factory";
 import { AntWebSocketManager } from "./backend/websocket/index";
 import index from "./index.html";
 import replay from "./replay.html";
 
+// Initialize ANT+ broadcaster with explicit USB adapter
+async function initializeBroadcaster() {
+  try {
+    // Create the appropriate USB adapter for this environment
+    const usbAdapter = await createUsbAdapter();
+
+    // Create broadcaster with the USB adapter directly
+    const antBroadcaster = new AntFeBroadcaster(usbAdapter);
+
+    return antBroadcaster;
+  } catch (error) {
+    console.error("Failed to initialize ANT+ broadcaster:", error);
+    throw error;
+  }
+}
+
 // Initialize ANT+ broadcaster and WebSocket manager
-const antBroadcaster = new AntFeBroadcaster();
+const antBroadcaster = await initializeBroadcaster();
 const antWebSocketManager = new AntWebSocketManager(antBroadcaster, {
   connectOnStartup: true,
 });

@@ -8,10 +8,11 @@ import { test, expect, beforeEach, describe } from "bun:test";
 import { NodeUsbAdapter } from "./node-usb-adapter";
 import type { AntMessage } from "./types";
 import { AntUsbDevice } from "./usb";
+import type { IUsbDevice } from "./usb-abstraction";
 import { WebUsbAdapter } from "./webusb-adapter";
 
 // Mock USB device for testing
-class MockUsbDevice {
+class MockUsbDevice implements IUsbDevice {
   private messageHandlers: ((message: AntMessage) => void)[] = [];
   private connected = false;
   private messageQueue: AntMessage[] = [];
@@ -169,33 +170,30 @@ describe("WebUsbAdapter", () => {
 
 describe("AntUsbDevice", () => {
   let antDevice: AntUsbDevice;
+  let mockUsbDevice: MockUsbDevice;
 
   beforeEach(() => {
-    antDevice = new AntUsbDevice();
+    mockUsbDevice = new MockUsbDevice();
+    antDevice = new AntUsbDevice(mockUsbDevice);
   });
 
   test("constructor creates instance with default Node.js adapter", () => {
     expect(antDevice).toBeInstanceOf(AntUsbDevice);
   });
 
-  test("constructor accepts USB implementation config", () => {
-    const webusbDevice = new AntUsbDevice({ implementation: "webusb" });
-    expect(webusbDevice).toBeInstanceOf(AntUsbDevice);
+  test("constructor requires IUsbDevice instance", () => {
+    const mockDevice = new MockUsbDevice();
+    const usbDevice = new AntUsbDevice(mockDevice);
+    expect(usbDevice).toBeInstanceOf(AntUsbDevice);
   });
 
-  test("constructor throws for invalid implementation", () => {
-    try {
-      new AntUsbDevice({ implementation: "invalid" as any });
-      throw new Error("Should have thrown error for invalid implementation");
-    } catch (error) {
-      expect(error).toBeInstanceOf(Error);
-      expect((error as Error).message).toContain("Unsupported USB implementation");
-    }
-  });
-
-  test("getDeviceInfo returns null when not connected", () => {
+  test("getDeviceInfo returns device info when connected", async () => {
+    await mockUsbDevice.connect();
     const info = antDevice.getDeviceInfo();
-    expect(info).toBeNull();
+    expect(info).toEqual({
+      vendorId: "0x0fcf",
+      productId: "0x1006",
+    });
   });
 
   test("onMessage adds handler", () => {
@@ -212,34 +210,20 @@ describe("AntUsbDevice", () => {
   });
 
   test("connect delegates to underlying adapter", async () => {
-    // This test will fail in real environments where ANT+ device is not connected
-    // In a proper test environment, we'd mock the usb module or WebUSB
-    try {
-      await antDevice.connect();
-      // If we get here, a device was found and connected successfully
-    } catch (error) {
-      // Expected to fail in test environment without ANT+ device
-      expect(error).toBeInstanceOf(Error);
-    }
+    await antDevice.connect();
+    expect(mockUsbDevice.isConnected()).toBe(true);
   });
 
   test("disconnect delegates to underlying adapter", async () => {
-    try {
-      await antDevice.disconnect();
-      // Should not throw even if not connected
-    } catch {
-      throw new Error("Disconnect should not throw even if not connected");
-    }
+    await antDevice.connect();
+    await antDevice.disconnect();
+    expect(mockUsbDevice.isConnected()).toBe(false);
   });
 
   test("sendMessage delegates to underlying adapter", async () => {
-    try {
-      await antDevice.sendMessage(0x4e, [0x00, 0x01]);
-      throw new Error("Should have thrown error since device not connected");
-    } catch (error) {
-      expect(error).toBeInstanceOf(Error);
-      expect((error as Error).message).toContain("Device not connected");
-    }
+    await antDevice.connect();
+    await antDevice.sendMessage(0x4e, [0x00, 0x01]);
+    // Should not throw when connected
   });
 });
 

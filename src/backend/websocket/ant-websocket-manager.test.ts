@@ -2,6 +2,39 @@ import { test, expect, beforeEach, afterEach } from "bun:test";
 
 import { AntWebSocketManager } from "./ant-websocket-manager";
 import { AntFeBroadcaster } from "../ant/broadcaster";
+import type { IUsbDevice } from "../ant/usb-abstraction";
+
+// Mock USB device for testing
+class MockUsbDevice implements IUsbDevice {
+  private connected = false;
+
+  async connect(): Promise<void> {
+    this.connected = true;
+  }
+
+  async disconnect(): Promise<void> {
+    this.connected = false;
+  }
+
+  async sendMessage(_messageId: number, _payload: number[] = []): Promise<void> {
+    // Mock implementation
+  }
+
+  onMessage(_handler: (message: any) => void): void {
+    // Mock implementation
+  }
+
+  removeMessageHandler(_handler: (message: any) => void): void {
+    // Mock implementation
+  }
+
+  getDeviceInfo(): { vendorId: string; productId: string } | null {
+    return {
+      vendorId: "0x0fcf",
+      productId: "0x1006",
+    };
+  }
+}
 
 // Mock ServerWebSocket
 class MockWebSocket {
@@ -42,7 +75,8 @@ afterEach(() => {
 });
 
 test("AntWebSocketManager auto-probes ANT+ availability on startup", async () => {
-  const broadcaster = new AntFeBroadcaster();
+  const mockUsbDevice = new MockUsbDevice();
+  const broadcaster = new AntFeBroadcaster(mockUsbDevice);
   const manager = new AntWebSocketManager(broadcaster, {
     connectOnStartup: true,
   });
@@ -56,7 +90,8 @@ test("AntWebSocketManager auto-probes ANT+ availability on startup", async () =>
 });
 
 test("AntWebSocketManager registers and unregisters clients", () => {
-  const broadcaster = new AntFeBroadcaster();
+  const mockUsbDevice = new MockUsbDevice();
+  const broadcaster = new AntFeBroadcaster(mockUsbDevice);
   const manager = new AntWebSocketManager(broadcaster);
 
   const ws1 = new MockWebSocket() as any;
@@ -78,7 +113,8 @@ test("AntWebSocketManager registers and unregisters clients", () => {
 });
 
 test("AntWebSocketManager sends initial status to new clients", () => {
-  const broadcaster = new AntFeBroadcaster();
+  const mockUsbDevice = new MockUsbDevice();
+  const broadcaster = new AntFeBroadcaster(mockUsbDevice);
   const manager = new AntWebSocketManager(broadcaster);
 
   const ws = new MockWebSocket() as any;
@@ -97,7 +133,8 @@ test("AntWebSocketManager sends initial status to new clients", () => {
 });
 
 test("AntWebSocketManager handles ANT+ start command", async () => {
-  const broadcaster = new AntFeBroadcaster();
+  const mockUsbDevice = new MockUsbDevice();
+  const broadcaster = new AntFeBroadcaster(mockUsbDevice);
   const manager = new AntWebSocketManager(broadcaster);
 
   const ws = new MockWebSocket() as any;
@@ -134,7 +171,8 @@ test("AntWebSocketManager handles ANT+ start command", async () => {
 });
 
 test("AntWebSocketManager handles ANT+ stop command", async () => {
-  const broadcaster = new AntFeBroadcaster();
+  const mockUsbDevice = new MockUsbDevice();
+  const broadcaster = new AntFeBroadcaster(mockUsbDevice);
   const manager = new AntWebSocketManager(broadcaster);
 
   const ws = new MockWebSocket() as any;
@@ -164,7 +202,8 @@ test("AntWebSocketManager handles ANT+ stop command", async () => {
 });
 
 test("AntWebSocketManager handles errors gracefully", async () => {
-  const broadcaster = new AntFeBroadcaster();
+  const mockUsbDevice = new MockUsbDevice();
+  const broadcaster = new AntFeBroadcaster(mockUsbDevice);
   const manager = new AntWebSocketManager(broadcaster);
 
   const ws = new MockWebSocket() as any;
@@ -197,7 +236,8 @@ test("AntWebSocketManager handles errors gracefully", async () => {
 });
 
 test("AntWebSocketManager ignores unknown commands", async () => {
-  const broadcaster = new AntFeBroadcaster();
+  const mockUsbDevice = new MockUsbDevice();
+  const broadcaster = new AntFeBroadcaster(mockUsbDevice);
   const manager = new AntWebSocketManager(broadcaster);
 
   const ws = new MockWebSocket() as any;
@@ -223,7 +263,8 @@ test("AntWebSocketManager ignores unknown commands", async () => {
 });
 
 test("AntWebSocketManager handles WebSocket send failures", () => {
-  const broadcaster = new AntFeBroadcaster();
+  const mockUsbDevice = new MockUsbDevice();
+  const broadcaster = new AntFeBroadcaster(mockUsbDevice);
   const manager = new AntWebSocketManager(broadcaster);
 
   const ws = new MockWebSocket() as any;

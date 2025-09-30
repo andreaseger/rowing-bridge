@@ -16,6 +16,7 @@ import {
 } from "./pages";
 import type { AntConfig, AntBroadcasterState, AntFeModel, AntMessage } from "./types";
 import { AntUsbDevice } from "./usb";
+import type { IUsbDevice } from "./usb-abstraction";
 import type { Telemetry } from "../../shared/telemetry";
 
 /**
@@ -30,8 +31,10 @@ export class AntFeBroadcaster {
   private injectionQueue: (() => Uint8Array)[] = [];
   private log = logger.createComponentLogger("AntFeBroadcaster");
 
-  constructor() {
-    this.usbDevice = new AntUsbDevice();
+  constructor(usbAdapter: IUsbDevice) {
+    // Create the USB device wrapper with the provided adapter
+    this.usbDevice = new AntUsbDevice(usbAdapter);
+
     this.state = {
       status: "disconnected",
       deviceInfo: null,

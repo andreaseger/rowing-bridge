@@ -4,10 +4,8 @@
  */
 
 import { logger } from "./logger";
-import { NodeUsbAdapter } from "./node-usb-adapter";
 import type { AntMessage } from "./types";
-import type { IUsbDevice, UsbAdapterConfig, UsbImplementation } from "./usb-abstraction";
-import { WebUsbAdapter } from "./webusb-adapter";
+import type { IUsbDevice } from "./usb-abstraction";
 
 /**
  * ANT+ USB Device wrapper with pluggable USB implementations
@@ -17,24 +15,8 @@ export class AntUsbDevice {
   private messageHandlers: ((message: AntMessage) => void)[] = [];
   private log = logger.createComponentLogger("AntUsbDevice");
 
-  constructor(config?: UsbAdapterConfig) {
-    // Default to Node.js USB if no config provided for backward compatibility
-    const implementation: UsbImplementation = config?.implementation || "node";
-    this.usbDevice = this.createUsbDevice(implementation);
-  }
-
-  /**
-   * Create USB device implementation based on configuration
-   */
-  private createUsbDevice(implementation: UsbImplementation): IUsbDevice {
-    switch (implementation) {
-      case "node":
-        return new NodeUsbAdapter();
-      case "webusb":
-        return new WebUsbAdapter();
-      default:
-        throw new Error(`Unsupported USB implementation: ${implementation}`);
-    }
+  constructor(usbDevice: IUsbDevice) {
+    this.usbDevice = usbDevice;
   }
 
   /**

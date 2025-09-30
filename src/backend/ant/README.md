@@ -26,8 +26,7 @@ src/backend/ant/
 ├── pages.ts            # ANT+ data page builders (16, 17, 22, 54, 80, 81)
 ├── constants.ts        # ANT+ protocol constants and device filters
 ├── types.ts            # TypeScript type definitions
-├── logger.ts           # Structured logging for ANT+ operations
-└── index.ts            # Module exports
+└── logger.ts           # Structured logging for ANT+ operations
 ```
 
 ## Key Features
