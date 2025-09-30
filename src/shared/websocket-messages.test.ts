@@ -6,7 +6,7 @@ import type {
   OutboundMessage,
   AntControlCommand,
   AntStatusEvent,
-} from "./ws";
+} from "./websocket-messages";
 
 test("shared ws types module exists and exports message shapes", () => {
   const cmd: AntControlCommand = {

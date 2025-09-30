@@ -3,9 +3,9 @@
  * Implements ANT+ Device Profile specifications for Fitness Equipment
  */
 
-import { FE_TYPES, DATA_PAGES } from "./constants.js";
-import { AntUtils } from "./mapper.js";
-import type { AntFeModel } from "./types.js";
+import { FE_TYPES, DATA_PAGES } from "./constants";
+import { AntUtils } from "./mapper";
+import type { AntFeModel } from "./types";
 
 /**
  * Generates FE state nibble for data pages

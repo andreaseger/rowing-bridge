@@ -15,7 +15,7 @@ import type { TelemetryWSClientLike } from "./frontend/hooks/useTelemetryWS";
 import { Recorder } from "./frontend/recorder";
 import { SmartRowClient } from "./frontend/smartrow/ble";
 import { TelemetryWSClient } from "./frontend/ws";
-import type { AntStatus, OutboundMessage } from "./shared/ws";
+import type { AntStatus, OutboundMessage } from "./shared/websocket-messages";
 
 export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {}) {
   const clientRef = useRef<UnifiedRowingClient | null>(null);

@@ -5,10 +5,10 @@
 
 import { test, expect, beforeEach, describe } from "bun:test";
 
-import { NodeUsbAdapter } from "./node-usb-adapter.js";
-import type { AntMessage } from "./types.js";
-import { AntUsbDevice } from "./usb.js";
-import { WebUsbAdapter } from "./webusb-adapter.js";
+import { NodeUsbAdapter } from "./node-usb-adapter";
+import type { AntMessage } from "./types";
+import { AntUsbDevice } from "./usb";
+import { WebUsbAdapter } from "./webusb-adapter";
 
 // Mock USB device for testing
 class MockUsbDevice {

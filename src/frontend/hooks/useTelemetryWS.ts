@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { InboundMessage, AntStatus } from "../../shared/ws";
+import type { InboundMessage, AntStatus } from "../../shared/websocket-messages";
 
 export type TelemetryWSClientLike = {
   connect: () => void;

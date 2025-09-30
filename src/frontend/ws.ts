@@ -1,4 +1,4 @@
-import type { InboundMessage, OutboundMessage } from "../shared/ws";
+import type { InboundMessage, OutboundMessage } from "../shared/websocket-messages";
 
 export type WSClientOptions = {
   url: string;

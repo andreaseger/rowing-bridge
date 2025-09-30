@@ -2,9 +2,9 @@
  * Common USB functionality shared between Node.js and WebUSB adapters
  */
 
-import { ANT } from "./constants.js";
-import { logger } from "./logger.js";
-import type { AntMessage } from "./types.js";
+import { ANT } from "./constants";
+import { logger } from "./logger";
+import type { AntMessage } from "./types";
 
 /**
  * Shared USB message processing utilities

@@ -5,11 +5,11 @@
 
 import type { ServerWebSocket } from "bun";
 
-import type { AntFeBroadcaster } from "./broadcaster.js";
-import { loadAntConfig } from "./config.js";
-import { logger } from "./logger.js";
-import type { AntBroadcasterState } from "./types.js";
-import type { AntControlCommand, AntStatusEvent } from "../../shared/ws.js";
+import type { AntControlCommand, AntStatusEvent } from "../../shared/websocket-messages";
+import type { AntFeBroadcaster } from "../ant/broadcaster";
+import { loadAntConfig } from "../ant/config";
+import { logger } from "../ant/logger";
+import type { AntBroadcasterState } from "../ant/types";
 
 /**
  * ANT+ WebSocket Manager

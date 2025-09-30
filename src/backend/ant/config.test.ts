@@ -1,6 +1,6 @@
 import { test, expect, beforeEach, afterEach } from "bun:test";
 
-import { loadAntConfig, getConfigSummary } from "./config.js";
+import { loadAntConfig, getConfigSummary } from "./config";
 
 // Store original environment
 const originalEnv = { ...process.env };

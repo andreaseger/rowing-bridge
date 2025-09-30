@@ -5,9 +5,9 @@
 
 import * as usb from "usb";
 
-import { ANT_USB_FILTERS } from "./constants.js";
-import type { IUsbDevice, UsbDeviceInfo } from "./usb-abstraction.js";
-import { BaseUsbAdapter } from "./usb-common.js";
+import { ANT_USB_FILTERS } from "./constants";
+import type { IUsbDevice, UsbDeviceInfo } from "./usb-abstraction";
+import { BaseUsbAdapter } from "./usb-common";
 
 /**
  * Node.js USB device implementation

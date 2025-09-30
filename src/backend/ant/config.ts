@@ -3,9 +3,9 @@
  * Loads configuration from environment variables with validation
  */
 
-import { DEFAULT_CONFIG } from "./constants.js";
-import { logger } from "./logger.js";
-import type { AntConfig } from "./types.js";
+import { DEFAULT_CONFIG } from "./constants";
+import { logger } from "./logger";
+import type { AntConfig } from "./types";
 
 /**
  * Parses a hex string to Uint8Array

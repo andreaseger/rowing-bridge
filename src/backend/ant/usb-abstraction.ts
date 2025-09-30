@@ -3,7 +3,7 @@
  * Provides a common interface for different USB implementations (Node.js USB and WebUSB)
  */
 
-import type { AntMessage } from "./types.js";
+import type { AntMessage } from "./types";
 
 /**
  * USB device information interface

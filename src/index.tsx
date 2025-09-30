@@ -1,7 +1,7 @@
 import { serve } from "bun";
 
-import { AntFeBroadcaster } from "./backend/ant/index.js";
-import { AntWebSocketManager } from "./backend/ant/websocket.js";
+import { AntFeBroadcaster } from "./backend/ant/index";
+import { AntWebSocketManager } from "./backend/websocket/index";
 import index from "./index.html";
 import replay from "./replay.html";
 

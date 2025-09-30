@@ -2,7 +2,7 @@
  * Type definitions for ANT+ FE broadcasting
  */
 
-import type { FE_STATE } from "./constants.js";
+import type { FE_STATE } from "./constants";
 
 /**
  * ANT+ device configuration

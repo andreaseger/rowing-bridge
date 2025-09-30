@@ -3,11 +3,11 @@
  * Handles low-level USB communication with ANT+ dongles using pluggable USB implementations
  */
 
-import { logger } from "./logger.js";
-import { NodeUsbAdapter } from "./node-usb-adapter.js";
-import type { AntMessage } from "./types.js";
-import type { IUsbDevice, UsbAdapterConfig, UsbImplementation } from "./usb-abstraction.js";
-import { WebUsbAdapter } from "./webusb-adapter.js";
+import { logger } from "./logger";
+import { NodeUsbAdapter } from "./node-usb-adapter";
+import type { AntMessage } from "./types";
+import type { IUsbDevice, UsbAdapterConfig, UsbImplementation } from "./usb-abstraction";
+import { WebUsbAdapter } from "./webusb-adapter";
 
 /**
  * ANT+ USB Device wrapper with pluggable USB implementations

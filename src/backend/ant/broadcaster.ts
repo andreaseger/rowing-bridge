@@ -3,9 +3,9 @@
  * Main module for ANT+ Fitness Equipment broadcasting
  */
 
-import { ANT, FE_STATE, DEFAULT_CONFIG, DATA_PAGES } from "./constants.js";
-import { logger } from "./logger.js";
-import { mapTelemetryToAntModel } from "./mapper.js";
+import { ANT, FE_STATE, DEFAULT_CONFIG, DATA_PAGES } from "./constants";
+import { logger } from "./logger";
+import { mapTelemetryToAntModel } from "./mapper";
 import {
   buildPage16,
   buildPage17,
@@ -13,10 +13,10 @@ import {
   buildPage80,
   buildPage81,
   buildPage54,
-} from "./pages.js";
-import type { AntConfig, AntBroadcasterState, AntFeModel, AntMessage } from "./types.js";
-import { AntUsbDevice } from "./usb.js";
-import type { Telemetry } from "../../shared/telemetry.js";
+} from "./pages";
+import type { AntConfig, AntBroadcasterState, AntFeModel, AntMessage } from "./types";
+import { AntUsbDevice } from "./usb";
+import type { Telemetry } from "../../shared/telemetry";
 
 /**
  * ANT+ FE Broadcaster

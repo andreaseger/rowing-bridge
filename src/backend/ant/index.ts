@@ -3,11 +3,10 @@
  * Main exports for ANT+ Fitness Equipment broadcasting functionality
  */
 
-export { AntFeBroadcaster } from "./broadcaster.js";
-export { loadAntConfig, getConfigSummary } from "./config.js";
-export { AntWebSocketManager } from "./websocket.js";
-export { AntUsbDevice } from "./usb.js";
-export { logger, LogLevel } from "./logger.js";
+export { AntFeBroadcaster } from "./broadcaster";
+export { loadAntConfig, getConfigSummary } from "./config";
+export { AntUsbDevice } from "./usb";
+export { logger, LogLevel } from "./logger";
 
 // USB abstraction exports
 export type {
@@ -16,17 +15,11 @@ export type {
   UsbDeviceInfo,
   UsbAdapterConfig,
   UsbImplementation,
-} from "./usb-abstraction.js";
-export { NodeUsbAdapter } from "./node-usb-adapter.js";
-export { WebUsbAdapter } from "./webusb-adapter.js";
-export { UsbMessageProcessor, BaseUsbAdapter } from "./usb-common.js";
+} from "./usb-abstraction";
+export { NodeUsbAdapter } from "./node-usb-adapter";
+export { WebUsbAdapter } from "./webusb-adapter";
+export { UsbMessageProcessor, BaseUsbAdapter } from "./usb-common";
 
-export type {
-  AntConfig,
-  AntBroadcasterState,
-  AntFeModel,
-  AntDeviceInfo,
-  AntStatus,
-} from "./types.js";
+export type { AntConfig, AntBroadcasterState, AntFeModel, AntDeviceInfo, AntStatus } from "./types";
 
-export { ANT, FE_STATE, FE_TYPES, DATA_PAGES, DEFAULT_CONFIG } from "./constants.js";
+export { ANT, FE_STATE, FE_TYPES, DATA_PAGES, DEFAULT_CONFIG } from "./constants";

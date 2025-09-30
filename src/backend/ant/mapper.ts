@@ -3,9 +3,9 @@
  * Converts telemetry data to ANT+ FE model and frame formats
  */
 
-import { FE_STATE } from "./constants.js";
-import type { AntFeModel } from "./types.js";
-import type { Telemetry } from "../../shared/telemetry.js";
+import { FE_STATE } from "./constants";
+import type { AntFeModel } from "./types";
+import type { Telemetry } from "../../shared/telemetry";
 
 /**
  * Maps unified telemetry data to ANT+ FE model

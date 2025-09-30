@@ -1,9 +1,9 @@
 import { test, expect } from "bun:test";
 
-import { FE_STATE } from "./constants.js";
-import { mapTelemetryToAntModel, AntUtils } from "./mapper.js";
-import type { AntFeModel } from "./types.js";
-import type { Telemetry } from "../../shared/telemetry.js";
+import { FE_STATE } from "./constants";
+import { mapTelemetryToAntModel, AntUtils } from "./mapper";
+import type { AntFeModel } from "./types";
+import type { Telemetry } from "../../shared/telemetry";
 
 // Helper to create test FE model
 function createTestFeModel(): AntFeModel {
