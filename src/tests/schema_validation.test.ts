@@ -73,7 +73,7 @@ describe("Recording JSON Schema", () => {
     const validate = ajv.compile(schema);
 
     // Test with a real recording file
-    const recordingPath = recordings("smartrow-raw-2025-09-20T21-26-39-755Z.json");
+    const recordingPath = recordings("smartrow-raw-2025-09-28T16-44-10-946Z.json");
     const recording = await Bun.file(recordingPath).json();
 
     // Validate the recording against the schema

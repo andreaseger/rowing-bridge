@@ -15,12 +15,12 @@ export type BluetoothStatus =
 /**
  * Common callback interface for rowing machine clients
  */
-export interface RowingClientCallbacks<TData = any> {
-  onUpdate?: (data: TData) => void;
+export interface RowingClientCallbacks {
   onTelemetry?: (telemetry: Telemetry) => void;
   onEvent?: (text: string) => void;
   onStatus?: (status: BluetoothStatus) => void;
   onError?: (err: unknown) => void;
+  onForceCurve?: (forceCurve: any) => void;
 }
 
 /**

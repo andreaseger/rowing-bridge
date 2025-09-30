@@ -59,8 +59,8 @@ describe("SmartRowClient.connect reliability", () => {
     const statuses: string[] = [];
     const errors: string[] = [];
     const client = new SmartRowClient({
-      onStatus: (s) => statuses.push(s),
-      onError: (e) => errors.push(String((e as any)?.message || e)),
+      onStatus: (s: any) => statuses.push(s),
+      onError: (e: any) => errors.push(String((e as any)?.message || e)),
     });
 
     // This should eventually resolve even if the first attempt fails
@@ -75,19 +75,15 @@ describe("SmartRowClient reset functionality", () => {
   test("SmartRowClient reset functionality", async () => {
     let resetEventReceived = false;
     let telemetryReceived: any = null;
-    let updateReceived: any = null;
 
     const client = new SmartRowClient({
-      onEvent: (text) => {
+      onEvent: (text: string) => {
         if (text.includes("Device reset")) {
           resetEventReceived = true;
         }
       },
-      onTelemetry: (telemetry) => {
+      onTelemetry: (telemetry: any) => {
         telemetryReceived = telemetry;
-      },
-      onUpdate: (values) => {
-        updateReceived = values;
       },
     });
 
@@ -118,22 +114,22 @@ describe("SmartRowClient reset functionality", () => {
     // Verify reset event was emitted
     expect(resetEventReceived).toBe(true);
 
-    // Verify all values were reset to zero
-    expect(updateReceived).toEqual({
-      stroke_rate: 0,
-      total_strokes: 0,
-      total_distance_m: 0,
-      pace_inst: 0,
-      speed: 0,
-      watts: 0,
-      watts_avg: 0,
-      total_kcal: 0,
-      pace_avg: 0,
-      work: 0,
-      stroke_length: 0,
-      force: 0,
-      elapsedtime: 0,
-      latest_force_curves: [],
+    // Verify reset telemetry has correct zero/undefined values
+    expect(telemetryReceived).toEqual({
+      strokeRate_spm: 0,
+      strokeCount: 0,
+      distance_m: 0,
+      pace_s_500m: undefined, // 0 pace doesn't make sense for reset
+      speed_ms: undefined, // 0 speed doesn't make sense for reset
+      power_w: undefined, // 0 watts doesn't make sense for reset
+      avgPower_w: undefined, // 0 watts doesn't make sense for reset
+      energy_total_kcal: undefined, // 0 kcal doesn't make sense for reset
+      avgPace_s_500m: undefined, // 0 pace doesn't make sense for reset
+      work_j: 0, // work is reset to 0
+      strokeLength_m: undefined, // 0 stroke length becomes undefined
+      force: 0, // force is reset to 0
+      elapsedTime_s: 0, // elapsed time is reset to 0
+      timestamp_ms: expect.any(Number),
     });
 
     // Verify telemetry was emitted with reset values

@@ -14,11 +14,11 @@ export abstract class BluetoothRowingClientBase<TData = any> implements RowingCl
   protected device: BluetoothDevice | null = null;
   protected server: BluetoothRemoteGATTServer | null = null;
   protected characteristics: Map<string, BluetoothRemoteGATTCharacteristic> = new Map();
-  protected callbacks: RowingClientCallbacks<TData>;
+  protected callbacks: RowingClientCallbacks;
   private reconnecting: boolean = false;
   private reconnectAttempt: number = 0;
 
-  constructor(callbacks: RowingClientCallbacks<TData> = {}) {
+  constructor(callbacks: RowingClientCallbacks = {}) {
     this.callbacks = callbacks;
   }
 
@@ -225,12 +225,12 @@ export abstract class BluetoothRowingClientBase<TData = any> implements RowingCl
     this.callbacks.onError?.(err);
   }
 
-  protected emitUpdate(data: TData): void {
-    this.callbacks.onUpdate?.(data);
-  }
-
   protected emitTelemetry(telemetry: Telemetry): void {
     this.callbacks.onTelemetry?.(telemetry);
+  }
+
+  protected emitForceCurve(forceCurve: any): void {
+    this.callbacks.onForceCurve?.(forceCurve);
   }
 
   /**

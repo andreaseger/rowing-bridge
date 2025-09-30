@@ -22,7 +22,7 @@ const CHAR_UUID_DATA = "00001236-0000-1000-8000-00805f9b34fb";
 const BYTE_PING = 0x24; // heartbeat
 const RESET_SEQUENCE = [13, 86, 64, 13];
 
-export type SmartRowCallbacks = RowingClientCallbacks<SmartRowValues>;
+export type SmartRowCallbacks = RowingClientCallbacks;
 
 export class SmartRowClient
   extends BluetoothRowingClientBase<SmartRowValues>
@@ -114,7 +114,6 @@ export class SmartRowClient
       this.halted = true;
 
       this.emitEvent("Device reset - all values zeroed");
-      this.emitUpdate(this.values);
 
       // Emit telemetry with reset values
       const telemetry = mapSmartRowToTelemetry(this.values);
@@ -167,11 +166,16 @@ export class SmartRowClient
       startMs,
       nowMs,
     });
-    this.emitUpdate(this.values);
     // Prepare telemetry payload for future WS streaming
     const telemetry = mapSmartRowToTelemetry(this.values);
     this.emitTelemetry(telemetry);
     this.emitEvent("telemetry: " + JSON.stringify(telemetry));
+
+    // Emit force curve if available and complete
+    if (this.values.current_force_curve?.isComplete) {
+      this.emitForceCurve(this.values.current_force_curve);
+      this.emitEvent("force_curve: " + JSON.stringify(this.values.current_force_curve));
+    }
   }
 
   private async safeSend0x23() {

@@ -76,10 +76,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             ws.sendTelemetry({ source: mode, values: t });
           }
         },
-        onUpdate: (v: any) => {
-          // capture current_force_curve when it changes (SmartRow specific)
-          if (mode === "smartrow" && v?.current_force_curve) {
-            setLastForceCurve({ samples: v.current_force_curve.samples });
+        onForceCurve: (forceCurve: any) => {
+          // Handle force curve data from dedicated callback
+          if (forceCurve?.samples) {
+            setLastForceCurve({ samples: forceCurve.samples });
           }
         },
         onEvent: (t: string) => {

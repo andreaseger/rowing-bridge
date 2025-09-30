@@ -12,7 +12,7 @@ const FTMS_SERVICE = 0x1826;
 const CHAR_ROWING_DATA = 0x2ad1;
 const CHAR_CONTROL_POINT = 0x2ad9;
 
-export type FtmsCallbacks = RowingClientCallbacks<FtmsRowingData>;
+export type FtmsCallbacks = RowingClientCallbacks;
 
 export class FtmsClient
   extends BluetoothRowingClientBase<FtmsRowingData>
@@ -54,7 +54,6 @@ export class FtmsClient
       // Log raw bytes in hex for reproducibility in tests
       this.emitEvent("RX: " + this.dataViewToHex(dv));
       const obj = parseFtmsRowingData(dv);
-      this.emitUpdate(obj);
 
       const telemetry = mapFtmsToTelemetry(obj);
       this.emitTelemetry(telemetry);
