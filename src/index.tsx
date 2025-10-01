@@ -1,9 +1,9 @@
 import { serve } from "bun";
 
-import { AntFeBroadcaster } from "./backend/ant/broadcaster";
-import { loadAntConfig } from "./backend/ant/config";
-import { createUsbAdapter } from "./backend/ant/usb-factory";
 import { AntWebSocketManager } from "./backend/websocket/index";
+import { AntFeBroadcaster } from "./features/ant/broadcaster";
+import { loadAntConfig } from "./features/ant/config";
+import { createUsbAdapter } from "./features/ant/usb-factory";
 import full from "./pages/full/index.html";
 import replay from "./pages/replay/index.html";
 import root from "./pages/root/index.html";
@@ -70,6 +70,7 @@ const server = serve({
             networkKey: hexKey,
           });
         } catch (error) {
+          console.error("Failed to load ANT+ configuration:", error);
           return new Response("Failed to load ANT+ configuration", { status: 500 });
         }
       },

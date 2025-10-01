@@ -1,8 +1,8 @@
 import { test, expect, beforeEach, afterEach } from "bun:test";
 
 import { AntWebSocketManager } from "./ant-websocket-manager";
-import { AntFeBroadcaster } from "../ant/broadcaster";
-import type { IUsbDevice } from "../ant/usb-abstraction";
+import { AntFeBroadcaster } from "../../features/ant/broadcaster";
+import type { IUsbDevice } from "../../features/ant/usb-abstraction";
 
 // Mock USB device for testing
 class MockUsbDevice implements IUsbDevice {

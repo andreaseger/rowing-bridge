@@ -2,7 +2,7 @@ import React, { useCallback, useRef, useState } from "react";
 
 import { ReplayPlayer } from "./player";
 import { getDropzoneMessage } from "./ui_utils";
-import type { UnifiedTelemetry } from "../../frontend/common";
+import type { UnifiedTelemetry } from "../../features/common";
 import CircularDistanceGauge from "../../frontend/components/CircularDistanceGauge";
 import ForceCurve from "../../frontend/components/ForceCurve";
 import TelemetryPanel from "../../frontend/components/TelemetryPanel";

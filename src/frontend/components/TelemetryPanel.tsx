@@ -1,7 +1,7 @@
 import React from "react";
 
-import type { UnifiedTelemetry } from "../common";
-import { formatElapsedCompact, formatPaceSecondsPer500m } from "../common";
+import type { UnifiedTelemetry } from "../../features/common";
+import { formatElapsedCompact, formatPaceSecondsPer500m } from "../utils/format";
 
 const formatPace = formatPaceSecondsPer500m;
 const formatElapsed = formatElapsedCompact;

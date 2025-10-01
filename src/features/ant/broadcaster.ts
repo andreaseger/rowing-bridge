@@ -17,7 +17,7 @@ import {
 import type { AntConfig, AntBroadcasterState, AntFeModel, AntMessage } from "./types";
 import { AntUsbDevice } from "./usb";
 import type { IUsbDevice } from "./usb-abstraction";
-import type { Telemetry } from "../../shared/telemetry";
+import type { Telemetry } from "../common/telemetry";
 
 /**
  * ANT+ FE Broadcaster

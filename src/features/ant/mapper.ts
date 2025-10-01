@@ -5,7 +5,7 @@
 
 import { FE_STATE } from "./constants";
 import type { AntFeModel } from "./types";
-import type { Telemetry } from "../../shared/telemetry";
+import type { Telemetry } from "../common/telemetry";
 
 /**
  * Maps unified telemetry data to ANT+ FE model

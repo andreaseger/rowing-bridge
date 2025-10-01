@@ -1,10 +1,10 @@
-import type { Recording } from "../../frontend/recorder";
-import { mapSmartRowToTelemetry } from "../../frontend/smartrow/map";
+import { mapSmartRowToTelemetry } from "../../features/smartrow/map";
 import {
   INITIAL_VALUES,
   parseSmartRowEvent,
   type SmartRowValues,
-} from "../../frontend/smartrow/parser";
+} from "../../features/smartrow/parser";
+import type { Recording } from "../../frontend/recorder";
 
 export type ReplayPlayerCallbacks = {
   onTelemetry?: (t: any) => void;

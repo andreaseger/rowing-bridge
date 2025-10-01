@@ -4,7 +4,7 @@
  * Test the integrated SmartRow parser with force curve support
  */
 
-import { parseSmartRowEvent, INITIAL_VALUES } from "../../src/frontend/smartrow/parser";
+import { parseSmartRowEvent, INITIAL_VALUES } from "../../src/features/smartrow/parser";
 
 async function main() {
   try {

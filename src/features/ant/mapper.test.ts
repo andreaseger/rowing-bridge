@@ -3,7 +3,7 @@ import { test, expect } from "bun:test";
 import { FE_STATE } from "./constants";
 import { mapTelemetryToAntModel, AntUtils } from "./mapper";
 import type { AntFeModel } from "./types";
-import type { Telemetry } from "../../shared/telemetry";
+import type { Telemetry } from "../common/telemetry";
 
 // Helper to create test FE model
 function createTestFeModel(): AntFeModel {

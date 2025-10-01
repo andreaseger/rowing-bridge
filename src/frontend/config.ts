@@ -112,7 +112,7 @@ function hexStringToUint8Array(hexString: string): Uint8Array {
  */
 export function setAntLogLevel(level: "ERROR" | "WARN" | "INFO" | "DEBUG"): void {
   // Import the logger dynamically to avoid circular dependencies
-  import("../backend/ant/logger").then(({ AntLogger }) => {
+  import("../features/ant/logger").then(({ AntLogger }) => {
     AntLogger.setLogLevel(level);
   });
 }

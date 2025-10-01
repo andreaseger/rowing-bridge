@@ -3,20 +3,19 @@ import { useRef, useState, useEffect } from "react";
 import "../../index.css";
 
 // Reuse existing components
-import { AntFeBroadcaster } from "../../backend/ant/broadcaster";
-import { createUsbAdapter } from "../../backend/ant/usb-factory";
-import type { UnifiedTelemetry, UnifiedRowingClient } from "../../frontend/common";
+import { AntFeBroadcaster } from "../../features/ant/broadcaster";
+import { createUsbAdapter } from "../../features/ant/usb-factory";
+import type { UnifiedTelemetry, UnifiedRowingClient } from "../../features/common";
+import { FtmsClient } from "../../features/ftms/ble";
+import { SmartRowClient } from "../../features/smartrow/ble";
+import { TelemetryCircularQueue } from "../../features/utils/CircularQueue";
 import CircularDistanceGauge from "../../frontend/components/CircularDistanceGauge";
 import Collapsible from "../../frontend/components/Collapsible";
 import ForceCurve from "../../frontend/components/ForceCurve";
 import TelemetryPanel from "../../frontend/components/TelemetryPanel";
-
 // Reuse existing clients and types
 import { getAntConfig, setAntLogLevel } from "../../frontend/config";
-import { FtmsClient } from "../../frontend/ftms/ble";
 import { Recorder } from "../../frontend/recorder";
-import { SmartRowClient } from "../../frontend/smartrow/ble";
-import { TelemetryCircularQueue } from "../../frontend/utils/CircularQueue";
 
 // ANT+ broadcaster for local broadcasting
 

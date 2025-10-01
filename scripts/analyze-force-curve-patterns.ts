@@ -2,7 +2,7 @@
 
 import { readFileSync } from "fs";
 
-import { FRAMES } from "../src/frontend/smartrow/frames";
+import { FRAMES } from "../src/features/smartrow/frames";
 
 interface FrameData {
   t: number; // timestamp

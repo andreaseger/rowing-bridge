@@ -3,18 +3,18 @@ import { useRef, useState, useEffect } from "react";
 import "../../index.css";
 
 // ANT+ controls are unified into the main controls bar
-import type { UnifiedTelemetry, UnifiedRowingClient } from "../../frontend/common";
+import type { UnifiedTelemetry, UnifiedRowingClient } from "../../features/common";
+import { FtmsClient } from "../../features/ftms/ble";
+import { SmartRowClient } from "../../features/smartrow/ble";
 import CircularDistanceGauge from "../../frontend/components/CircularDistanceGauge";
 import Collapsible from "../../frontend/components/Collapsible";
 import ForceCurve from "../../frontend/components/ForceCurve";
 import TelemetryPanel from "../../frontend/components/TelemetryPanel";
 import { getWebSocketUrl, getConfig } from "../../frontend/config";
-import { FtmsClient } from "../../frontend/ftms/ble";
 import { useTelemetryWS } from "../../frontend/hooks/useTelemetryWS";
 import type { TelemetryWSClientLike } from "../../frontend/hooks/useTelemetryWS";
 import { Recorder } from "../../frontend/recorder";
-import { SmartRowClient } from "../../frontend/smartrow/ble";
-import { TelemetryWSClient } from "../../frontend/ws";
+import { TelemetryWSClient } from "../../frontend/websocket-client";
 import type { AntStatus, OutboundMessage } from "../../shared/websocket-messages";
 
 export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {}) {

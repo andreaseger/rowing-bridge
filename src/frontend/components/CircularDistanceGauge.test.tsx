@@ -3,8 +3,8 @@ import { describe, expect, test, beforeAll, afterEach, afterAll } from "bun:test
 import { JSDOM } from "jsdom";
 import React from "react";
 
-import type { UnifiedTelemetry } from "../common";
 import CircularDistanceGauge from "./CircularDistanceGauge";
+import type { UnifiedTelemetry } from "../../features/common";
 
 const base: UnifiedTelemetry = {
   timestamp_ms: Date.now(),
