@@ -26,15 +26,15 @@ export class CircularQueue<T> {
    * Add an item to the queue
    */
   enqueue(item: T): void {
+    this.buffer[this.head] = item;
+    this.head = (this.head + 1) % this.capacity;
+
     if (this.size === this.capacity) {
-      // Overwrite oldest item when buffer is full
+      // Overwrite oldest item when buffer is full - move tail
       this.tail = (this.tail + 1) % this.capacity;
     } else {
       this.size++;
     }
-
-    this.buffer[this.head] = item;
-    this.head = (this.head + 1) % this.capacity;
   }
 
   /**
