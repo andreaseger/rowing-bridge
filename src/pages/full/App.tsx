@@ -147,6 +147,13 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const onReset = async () => {
     try {
       await ensureClient().reset();
+
+      // Also reset ANT+ broadcaster if it's initialized
+      if (antBroadcasterRef.current) {
+        antBroadcasterRef.current.reset();
+        appendLog("ANT+ broadcaster reset");
+      }
+
       appendLog(`${mode} reset completed`);
     } catch (e) {
       appendLog("Reset failed: " + ((e as any)?.message ?? String(e)));
@@ -350,12 +357,12 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       {/* Main dashboard with responsive layout */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-8">
         {/* Left column: Circular gauge */}
-        <div className="flex items-center justify-center">
+        <div className="flex min-h-[540px] items-center justify-center">
           <CircularDistanceGauge data={values} size={520} />
         </div>
 
         {/* Right column: Telemetry and Force Curve stacked */}
-        <div className="flex flex-col gap-4">
+        <div className="flex min-h-[540px] flex-col gap-4">
           <TelemetryPanel data={values} />
           {lastForceCurve && <ForceCurve stroke={lastForceCurve} currentForce={values?.force} />}
         </div>

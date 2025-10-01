@@ -398,7 +398,17 @@ function generateInsights(analysis: AnalysisResult): void {
  * Main execution
  */
 async function main() {
-  const filePath = "./src/tests/recordings/smartrow-raw-2025-09-28T16-44-10-946Z.json";
+  // Get file path from command line argument
+  const args = process.argv.slice(2);
+  const filePath = args[0];
+
+  if (!filePath) {
+    console.error("Usage: bun scripts/analyze-force-curve-patterns.ts <recording-file-path>");
+    console.error(
+      "Example: bun scripts/analyze-force-curve-patterns.ts src/tests/recordings/smartrow-raw-2025-10-01T18-51-45-863Z.json",
+    );
+    process.exit(1);
+  }
 
   console.log(`Loading data from: ${filePath}`);
   const rawData = loadData(filePath);

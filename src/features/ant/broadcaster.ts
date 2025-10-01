@@ -194,6 +194,27 @@ export class AntFeBroadcaster {
     this.feModel = mapTelemetryToAntModel(telemetry, this.feModel);
   }
 
+  /**
+   * Resets the ANT+ broadcaster's internal state including distance counter
+   */
+  reset(): void {
+    this.log.debug("Resetting ANT+ broadcaster state", {
+      operation: "reset",
+      previousDistance: this.feModel.distance_m,
+    });
+
+    // Reset distance and other counters while preserving device configuration
+    this.feModel.distance_m = 0;
+    this.feModel.strokeCount = 0;
+    this.feModel.elapsed_s = 0;
+    this.feModel.feState = FE_STATE.READY;
+
+    this.log.info("ANT+ broadcaster state reset", {
+      operation: "reset",
+      newDistance: this.feModel.distance_m,
+    });
+  }
+
   setErrorState(message: string): void {
     this.state.status = "error";
     this.state.errorMessage = message;

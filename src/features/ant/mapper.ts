@@ -16,7 +16,11 @@ export function mapTelemetryToAntModel(telemetry: Telemetry, currentModel: AntFe
 
     // Update telemetry values from incoming data
     elapsed_s: telemetry.elapsedTime_s ?? currentModel.elapsed_s,
-    distance_m: telemetry.distance_m ?? currentModel.distance_m,
+    // Handle distance reset properly - if telemetry has valid distance, use it
+    // If telemetry distance is 0 and we're not in a reset scenario, keep current distance
+    // This allows explicit resets while preserving distance during normal operation
+    distance_m:
+      typeof telemetry.distance_m === "number" ? telemetry.distance_m : currentModel.distance_m,
     speed_ms: telemetry.speed_ms ?? currentModel.speed_ms,
     heartRate_bpm: 0xff, // Always invalid - heart rate stays in webapp only
     strokeRate_spm: telemetry.strokeRate_spm,

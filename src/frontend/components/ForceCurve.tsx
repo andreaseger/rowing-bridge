@@ -12,15 +12,18 @@ export function ForceCurve({
   stroke: ForceCurveStroke | null;
   currentForce?: number;
 }) {
-  // Simple SVG polyline rendering of force vs position
+  // Responsive SVG rendering of force vs position
+  // Use viewBox for scalable coordinates that work with responsive containers
   const width = 600;
   const height = 200;
+  const viewBoxWidth = width;
+  const viewBoxHeight = height;
   const padLeft = 48;
   const padRight = 12;
   const padTop = 12;
   const padBottom = 12;
-  const plotWidth = width - padLeft - padRight;
-  const plotHeight = height - padTop - padBottom;
+  const plotWidth = viewBoxWidth - padLeft - padRight;
+  const plotHeight = viewBoxHeight - padTop - padBottom;
 
   const points = (() => {
     const s = stroke?.samples ?? [];
@@ -76,115 +79,122 @@ export function ForceCurve({
   return (
     <div
       data-testid="force-curve"
-      className="rounded border border-[var(--panel-border)] bg-[var(--panel-bg)] p-2"
+      className="min-h-[220px] rounded border border-[var(--panel-border)] bg-[var(--panel-bg)] p-2"
     >
       <div className="mb-1 text-xs text-[var(--text-muted)]">Force Curve</div>
-      <svg width={width} height={height} className="block h-auto max-w-full">
-        <rect x={0} y={0} width={width} height={height} fill="transparent" />
-        {/* Axes with small arrows at both ends */}
-        {(() => {
-          const ext = 12;
-          const arrow = 8;
-          // X-axis (horizontal at bottom), start at plot origin, extend only at right end
-          const xY = height - padBottom;
-          const xStart = padLeft;
-          const xEnd = width - padRight + ext;
-          // Y-axis (vertical at left), start at plot origin (bottom), extend only at top end
-          const yX = padLeft;
-          const yTop = padTop - ext;
-          const yBottom = height - padBottom;
-          return (
-            <>
-              {/* X-axis */}
-              <line
-                data-testid="force-axis-x"
-                x1={xStart}
-                y1={xY}
-                x2={xEnd}
-                y2={xY}
-                stroke="var(--text-muted)"
-                strokeWidth={1}
-              />
-              {/* X-axis arrow at right end */}
-              <line
-                x1={xEnd}
-                y1={xY}
-                x2={xEnd - arrow}
-                y2={xY - arrow / 2}
-                stroke="var(--text-muted)"
-                strokeWidth={1}
-              />
-              <line
-                x1={xEnd}
-                y1={xY}
-                x2={xEnd - arrow}
-                y2={xY + arrow / 2}
-                stroke="var(--text-muted)"
-                strokeWidth={1}
-              />
+      <div className="flex justify-center">
+        <svg
+          viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}
+          className="block h-auto w-full max-w-[600px]"
+          preserveAspectRatio="xMidYMid meet"
+          style={{ aspectRatio: `${viewBoxWidth}/${viewBoxHeight}` }}
+        >
+          <rect x={0} y={0} width={viewBoxWidth} height={viewBoxHeight} fill="transparent" />
+          {/* Axes with small arrows at both ends */}
+          {(() => {
+            const ext = 12;
+            const arrow = 8;
+            // X-axis (horizontal at bottom), start at plot origin, extend only at right end
+            const xY = height - padBottom;
+            const xStart = padLeft;
+            const xEnd = width - padRight + ext;
+            // Y-axis (vertical at left), start at plot origin (bottom), extend only at top end
+            const yX = padLeft;
+            const yTop = padTop - ext;
+            const yBottom = height - padBottom;
+            return (
+              <>
+                {/* X-axis */}
+                <line
+                  data-testid="force-axis-x"
+                  x1={xStart}
+                  y1={xY}
+                  x2={xEnd}
+                  y2={xY}
+                  stroke="var(--text-muted)"
+                  strokeWidth={1}
+                />
+                {/* X-axis arrow at right end */}
+                <line
+                  x1={xEnd}
+                  y1={xY}
+                  x2={xEnd - arrow}
+                  y2={xY - arrow / 2}
+                  stroke="var(--text-muted)"
+                  strokeWidth={1}
+                />
+                <line
+                  x1={xEnd}
+                  y1={xY}
+                  x2={xEnd - arrow}
+                  y2={xY + arrow / 2}
+                  stroke="var(--text-muted)"
+                  strokeWidth={1}
+                />
 
-              {/* Y-axis */}
+                {/* Y-axis */}
+                <line
+                  data-testid="force-axis-y"
+                  x1={yX}
+                  y1={yTop}
+                  x2={yX}
+                  y2={yBottom}
+                  stroke="var(--text-muted)"
+                  strokeWidth={1}
+                />
+                {/* Y-axis arrow at top end */}
+                <line
+                  x1={yX}
+                  y1={yTop}
+                  x2={yX - arrow / 2}
+                  y2={yTop + arrow}
+                  stroke="var(--text-muted)"
+                  strokeWidth={1}
+                />
+                <line
+                  x1={yX}
+                  y1={yTop}
+                  x2={yX + arrow / 2}
+                  y2={yTop + arrow}
+                  stroke="var(--text-muted)"
+                  strokeWidth={1}
+                />
+              </>
+            );
+          })()}
+          {/* Horizontal guide with force label */}
+          {peakGuide ? (
+            <>
               <line
-                data-testid="force-axis-y"
-                x1={yX}
-                y1={yTop}
-                x2={yX}
-                y2={yBottom}
+                x1={peakGuide.x}
+                y1={peakGuide.y}
+                x2={padLeft}
+                y2={peakGuide.y}
                 stroke="var(--text-muted)"
                 strokeWidth={1}
+                strokeDasharray="4 4"
               />
-              {/* Y-axis arrow at top end */}
-              <line
-                x1={yX}
-                y1={yTop}
-                x2={yX - arrow / 2}
-                y2={yTop + arrow}
-                stroke="var(--text-muted)"
-                strokeWidth={1}
-              />
-              <line
-                x1={yX}
-                y1={yTop}
-                x2={yX + arrow / 2}
-                y2={yTop + arrow}
-                stroke="var(--text-muted)"
-                strokeWidth={1}
-              />
+              <text
+                x={padLeft - 8}
+                y={peakGuide.y}
+                fill="var(--text-muted)"
+                fontSize="12"
+                textAnchor="end"
+                dominantBaseline="middle"
+              >
+                {peakGuide.force}
+              </text>
             </>
-          );
-        })()}
-        {/* Horizontal guide with force label */}
-        {peakGuide ? (
-          <>
-            <line
-              x1={peakGuide.x}
-              y1={peakGuide.y}
-              x2={padLeft}
-              y2={peakGuide.y}
-              stroke="var(--text-muted)"
-              strokeWidth={1}
-              strokeDasharray="4 4"
-            />
-            <text
-              x={padLeft - 8}
-              y={peakGuide.y}
-              fill="var(--text-muted)"
-              fontSize="12"
-              textAnchor="end"
-              dominantBaseline="middle"
-            >
-              {peakGuide.force}
+          ) : null}
+          {points ? (
+            <polyline fill="none" stroke="var(--accent)" strokeWidth={2} points={points} />
+          ) : (
+            <text x={padLeft} y={viewBoxHeight / 2} fill="var(--text-muted)" fontSize="12">
+              No strokes yet
             </text>
-          </>
-        ) : null}
-        {points ? (
-          <polyline fill="none" stroke="var(--accent)" strokeWidth={2} points={points} />
-        ) : (
-          <text x={padLeft} y={height / 2} fill="var(--text-muted)" fontSize="12">
-            No strokes yet
-          </text>
-        )}
-      </svg>
+          )}
+        </svg>
+      </div>
     </div>
   );
 }
