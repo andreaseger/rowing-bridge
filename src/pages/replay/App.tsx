@@ -1,11 +1,11 @@
 import React, { useCallback, useRef, useState } from "react";
 
-import type { UnifiedTelemetry } from "../common";
+import type { UnifiedTelemetry } from "../../frontend/common";
 import { ReplayPlayer } from "./player";
 import { getDropzoneMessage } from "./ui_utils";
-import CircularDistanceGauge from "../components/CircularDistanceGauge";
-import ForceCurve from "../components/ForceCurve";
-import TelemetryPanel from "../components/TelemetryPanel";
+import CircularDistanceGauge from "../../frontend/components/CircularDistanceGauge";
+import ForceCurve from "../../frontend/components/ForceCurve";
+import TelemetryPanel from "../../frontend/components/TelemetryPanel";
 
 export function ReplayPage() {
   const playerRef = useRef<ReplayPlayer | null>(null);

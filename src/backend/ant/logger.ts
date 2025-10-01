@@ -36,9 +36,14 @@ export class AntLogger {
 
   private constructor() {
     // Set log level from environment variable, default to ERROR only
-    const envLogLevel = process.env.LOG_LEVEL?.toUpperCase();
-    this.logLevel = this.parseLogLevel(envLogLevel);
-    this.isDevelopment = process.env.NODE_ENV === "development";
+    // Handle both Node.js and browser environments
+    const envLogLevel = typeof process !== "undefined" && process.env?.LOG_LEVEL;
+    this.logLevel = this.parseLogLevel(envLogLevel || undefined);
+
+    // Check if we're in development mode (Node.js or browser)
+    this.isDevelopment =
+      (typeof process !== "undefined" && process.env?.NODE_ENV === "development") ||
+      (typeof window !== "undefined" && window.location.hostname === "localhost");
   }
 
   static getInstance(): AntLogger {
@@ -90,8 +95,10 @@ export class AntLogger {
 
     // Silence all logging during tests to reduce noise
     const isTestEnvironment =
-      process.env.NODE_ENV === "test" ||
-      process.env.BUN_ENV === "test" ||
+      (typeof process !== "undefined" && (
+        (process.env?.NODE_ENV === "test") ||
+        (process.env?.BUN_ENV === "test")
+      )) ||
       (typeof globalThis !== "undefined" && (globalThis as any).process?.env?.NODE_ENV === "test");
 
     if (isTestEnvironment) return;

@@ -3,8 +3,9 @@ import { serve } from "bun";
 import { AntFeBroadcaster } from "./backend/ant/broadcaster";
 import { createUsbAdapter } from "./backend/ant/usb-factory";
 import { AntWebSocketManager } from "./backend/websocket/index";
-import index from "./index.html";
-import replay from "./replay.html";
+import root from "./pages/root/index.html";
+import replay from "./pages/replay/index.html";
+import full from "./pages/full/index.html";
 
 // Initialize ANT+ broadcaster with explicit USB adapter
 async function initializeBroadcaster() {
@@ -25,7 +26,7 @@ async function initializeBroadcaster() {
 // Initialize ANT+ broadcaster and WebSocket manager
 const antBroadcaster = await initializeBroadcaster();
 const antWebSocketManager = new AntWebSocketManager(antBroadcaster, {
-  connectOnStartup: true,
+  connectOnStartup: false,
 });
 
 const server = serve({
@@ -51,8 +52,8 @@ const server = serve({
     },
 
     "/replay": replay,
-    // Serve index.html for all unmatched routes.
-    "/*": index,
+    "/full": full,
+    "/*": root,
   },
 
   websocket: {

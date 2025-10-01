@@ -1,17 +1,12 @@
-/**
- * This file is the entry point for the React app, it sets up the root
- * element and renders the App component to the DOM.
- *
- * It is included in `src/index.html`.
- */
-
+import React from "react";
 import { createRoot } from "react-dom/client";
 
-import { App } from "./App";
+import { ReplayPage } from "./App";
+import "../../index.css";
 
 function start() {
   const root = createRoot(document.getElementById("root")!);
-  root.render(<App />);
+  root.render(<ReplayPage />);
 }
 
 if (document.readyState === "loading") {

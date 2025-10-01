@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type Recording } from "../recorder";
+import { type Recording } from "../../frontend/recorder";
 import { ReplayPlayer } from "./player";
 
 function makeRecording(items: { t: number; d: string }[]): Recording {

@@ -2,7 +2,7 @@ import { describe, test, expect } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { ReplayPage } from "./ui";
+import { ReplayPage } from "./App";
 
 function renderHTML() {
   return renderToStaticMarkup(<ReplayPage />);
