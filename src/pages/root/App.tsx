@@ -131,7 +131,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   };
 
   // ANT+ broadcasting next to Start/Stop
-  const antCanStart = antStatus.status === "connected" && !!wsClient;
+  const antCanStart = !!wsClient;
   const antCanStop =
     (antStatus.status === "connected" || antStatus.status === "broadcasting") && !!wsClient;
 
@@ -209,6 +209,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           className="rounded border px-3 py-1 disabled:opacity-50"
           onClick={onAntStart}
           disabled={!antCanStart}
+          title="Connect ANT+ dongle and start broadcasting"
         >
           Start Broadcasting
         </button>
@@ -254,6 +255,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           Download Rec
         </button>
       </div>
+
       <div className="text-sm text-[var(--text-muted)]">
         Status: {status} • {wsStatus} • ant:{antStatus.status} • rec:{recActive ? "on" : "off"}
       </div>

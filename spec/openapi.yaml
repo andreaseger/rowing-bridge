@@ -14,6 +14,8 @@ servers:
 tags:
   - name: health
     description: Endpoints for monitoring service health
+  - name: ant
+    description: ANT+ configuration and control endpoints
 
 paths:
   /healthz:
@@ -35,5 +37,33 @@ paths:
                     type: string
                     enum: [ok]
                 required: [status]
+
+  /api/ant/network-key:
+    get:
+      summary: Get ANT+ network key
+      description: Returns the ANT+ network key as a hex string for frontend use. This endpoint provides secure access to the ANT+ network key required for client-side ANT+ broadcasting.
+      operationId: getAntNetworkKey
+      tags:
+        - ant
+      responses:
+        "200":
+          description: ANT+ network key retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  networkKey:
+                    type: string
+                    description: ANT+ network key as a 16-character hex string (8 bytes as hex)
+                    example: "0011223344556677"
+                    pattern: "^[0-9a-fA-F]{16}$"
+                required: [networkKey]
+        "500":
+          description: Failed to load ANT+ configuration
+          content:
+            text/plain:
+              schema:
+                type: string
 
 components: {}

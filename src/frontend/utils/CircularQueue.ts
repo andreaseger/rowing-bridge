@@ -152,6 +152,6 @@ export class TelemetryCircularQueue extends CircularQueue<QueuedTelemetry> {
     const now = Date.now();
     const cutoff = now - windowMs;
 
-    return this.getAll().filter(item => item.timestamp >= cutoff);
+    return this.getAll().filter((item) => item.timestamp >= cutoff);
   }
 }

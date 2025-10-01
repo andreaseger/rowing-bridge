@@ -35,15 +35,19 @@ export class AntLogger {
   private isDevelopment: boolean;
 
   private constructor() {
-    // Set log level from environment variable, default to ERROR only
-    // Handle both Node.js and browser environments
-    const envLogLevel = typeof process !== "undefined" && process.env?.LOG_LEVEL;
-    this.logLevel = this.parseLogLevel(envLogLevel || undefined);
-
     // Check if we're in development mode (Node.js or browser)
     this.isDevelopment =
       (typeof process !== "undefined" && process.env?.NODE_ENV === "development") ||
       (typeof window !== "undefined" && window.location.hostname === "localhost");
+
+    // Set log level from environment variable, default to ERROR only
+    // Handle both Node.js and browser environments
+    const envLogLevel = typeof process !== "undefined" && process.env?.LOG_LEVEL;
+
+    // Check for global log level configuration (for browser environments)
+    const globalLogLevel = (globalThis as any).__ANT_LOG_LEVEL;
+
+    this.logLevel = this.parseLogLevel(globalLogLevel || envLogLevel || undefined);
   }
 
   static getInstance(): AntLogger {
@@ -51,6 +55,23 @@ export class AntLogger {
       AntLogger.instance = new AntLogger();
     }
     return AntLogger.instance;
+  }
+
+  /**
+   * Set the log level for the logger instance
+   * Useful for configuring log level in browser environments
+   */
+  static setLogLevel(level: LogLevel | string): void {
+    if (AntLogger.instance) {
+      if (typeof level === "string") {
+        AntLogger.instance.logLevel = AntLogger.instance.parseLogLevel(level);
+      } else {
+        AntLogger.instance.logLevel = level;
+      }
+    } else {
+      // Set global configuration for when instance is created
+      (globalThis as any).__ANT_LOG_LEVEL = level;
+    }
   }
 
   private parseLogLevel(level?: string): LogLevel {
@@ -95,10 +116,8 @@ export class AntLogger {
 
     // Silence all logging during tests to reduce noise
     const isTestEnvironment =
-      (typeof process !== "undefined" && (
-        (process.env?.NODE_ENV === "test") ||
-        (process.env?.BUN_ENV === "test")
-      )) ||
+      (typeof process !== "undefined" &&
+        (process.env?.NODE_ENV === "test" || process.env?.BUN_ENV === "test")) ||
       (typeof globalThis !== "undefined" && (globalThis as any).process?.env?.NODE_ENV === "test");
 
     if (isTestEnvironment) return;

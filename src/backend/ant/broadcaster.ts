@@ -62,7 +62,14 @@ export class AntFeBroadcaster {
     });
 
     try {
-      await this.connect(config);
+      // Only connect if not already connected
+      if (this.state.status !== "connected") {
+        await this.connect(config);
+      } else {
+        // Update config if already connected
+        this.state.config = config;
+        this.updateFeModelFromConfig(config);
+      }
 
       // Start broadcasting
       this.startBroadcastLoop();

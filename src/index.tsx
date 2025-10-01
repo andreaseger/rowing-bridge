@@ -1,11 +1,12 @@
 import { serve } from "bun";
 
 import { AntFeBroadcaster } from "./backend/ant/broadcaster";
+import { loadAntConfig } from "./backend/ant/config";
 import { createUsbAdapter } from "./backend/ant/usb-factory";
 import { AntWebSocketManager } from "./backend/websocket/index";
-import root from "./pages/root/index.html";
-import replay from "./pages/replay/index.html";
 import full from "./pages/full/index.html";
+import replay from "./pages/replay/index.html";
+import root from "./pages/root/index.html";
 
 // Initialize ANT+ broadcaster with explicit USB adapter
 async function initializeBroadcaster() {
@@ -48,6 +49,23 @@ const server = serve({
         return Response.json({
           status: "ok",
         });
+      },
+    },
+
+    "/api/ant/network-key": {
+      async GET(_req) {
+        try {
+          const config = loadAntConfig();
+          // Return the network key as a hex string for frontend use
+          const hexKey = Array.from(config.networkKey, (byte) =>
+            byte.toString(16).padStart(2, "0"),
+          ).join("");
+          return Response.json({
+            networkKey: hexKey,
+          });
+        } catch (error) {
+          return new Response("Failed to load ANT+ configuration", { status: 500 });
+        }
       },
     },
 

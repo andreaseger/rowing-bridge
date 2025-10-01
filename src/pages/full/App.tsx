@@ -3,22 +3,22 @@ import { useRef, useState, useEffect } from "react";
 import "../../index.css";
 
 // Reuse existing components
+import { AntFeBroadcaster } from "../../backend/ant/broadcaster";
+import { createUsbAdapter } from "../../backend/ant/usb-factory";
+import type { UnifiedTelemetry, UnifiedRowingClient } from "../../frontend/common";
 import CircularDistanceGauge from "../../frontend/components/CircularDistanceGauge";
 import Collapsible from "../../frontend/components/Collapsible";
 import ForceCurve from "../../frontend/components/ForceCurve";
 import TelemetryPanel from "../../frontend/components/TelemetryPanel";
 
 // Reuse existing clients and types
-import type { UnifiedTelemetry, UnifiedRowingClient } from "../../frontend/common";
-import { getConfig } from "../../frontend/config";
+import { getConfig, loadAntNetworkKey, setAntLogLevel } from "../../frontend/config";
 import { FtmsClient } from "../../frontend/ftms/ble";
 import { Recorder } from "../../frontend/recorder";
 import { SmartRowClient } from "../../frontend/smartrow/ble";
 import { TelemetryCircularQueue } from "../../frontend/utils/CircularQueue";
 
 // ANT+ broadcaster for local broadcasting
-import { AntFeBroadcaster } from "../../backend/ant/broadcaster";
-import { createUsbAdapter } from "../../backend/ant/usb-factory";
 
 export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {}) {
   const clientRef = useRef<UnifiedRowingClient | null>(null);
@@ -35,8 +35,33 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [recActive, setRecActive] = useState(false);
   const [mode, setMode] = useState<"smartrow" | "ftms">(initialMode ?? "smartrow");
   const [antStatus, setAntStatus] = useState<string>("disconnected");
+  const [networkKey, setNetworkKey] = useState<Uint8Array | null>(null);
+  const [logLevel, setLogLevelState] = useState<"ERROR" | "WARN" | "INFO" | "DEBUG">("ERROR");
 
   const appendLog = (line: string) => setLog((prev) => [...prev.slice(-200), line]);
+
+  // Load ANT+ network key on component mount
+  useEffect(() => {
+    loadAntNetworkKey()
+      .then((key) => {
+        setNetworkKey(key);
+        appendLog("ANT+ network key loaded successfully");
+      })
+      .catch((error) => {
+        appendLog(`Failed to load ANT+ network key: ${error.message}`);
+      });
+  }, []);
+
+  // Set initial log level
+  useEffect(() => {
+    setAntLogLevel(logLevel);
+  }, [logLevel]);
+
+  const onLogLevelChange = (newLevel: "ERROR" | "WARN" | "INFO" | "DEBUG") => {
+    setLogLevelState(newLevel);
+    setAntLogLevel(newLevel);
+    appendLog(`Log level changed to ${newLevel}`);
+  };
 
   const ensureRecorder = () => {
     if (!recorderRef.current) recorderRef.current = new Recorder({ label: mode });
@@ -70,11 +95,12 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
 
         // Clean up interval on unmount
         const cleanup = () => clearInterval(antInterval);
-        window.addEventListener('beforeunload', cleanup);
-
-        antBroadcasterRef.current = antBroadcasterRef.current;
+        window.addEventListener("beforeunload", cleanup);
       } catch (error) {
-        appendLog(`ANT+ initialization failed: ${error instanceof Error ? error.message : String(error)}`);
+        appendLog(
+          `ANT+ initialization failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        throw error;
       }
     }
     return antBroadcasterRef.current;
@@ -167,20 +193,21 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const onAntStart = async () => {
     try {
       const antBroadcaster = await ensureAntBroadcaster();
-      if (antBroadcaster) {
-        // Get ANT+ config from the existing config system
+      if (antBroadcaster && networkKey) {
         const config = getConfig();
         await antBroadcaster.start({
-          deviceNumber: config.antDeviceNumber || 12345,
-          manufacturerId: config.antManufacturerId || 255,
-          productId: config.antProductId || 1,
-          hwRevision: config.antHwRevision || 1,
-          swMain: config.antSwMain || 1,
-          swSupplemental: config.antSwSupplemental || 1,
-          networkKey: config.antNetworkKey || new Uint8Array([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
+          deviceNumber: config.antDeviceNumber,
+          manufacturerId: config.antManufacturerId,
+          productId: config.antProductId,
+          hwRevision: config.antHwRevision,
+          swMain: config.antSwMain,
+          swSupplemental: config.antSwSupplemental,
+          networkKey: networkKey,
         });
-        setAntStatus("broadcasting");
+        // The broadcaster will set status to "broadcasting" internally
         appendLog("🐜 ANT+ broadcasting started");
+      } else if (!networkKey) {
+        appendLog("ANT+ start failed: Network key not loaded");
       }
     } catch (e) {
       appendLog("ANT+ start failed: " + ((e as any)?.message ?? String(e)));
@@ -262,7 +289,8 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         <button
           className="rounded border px-3 py-1 disabled:opacity-50"
           onClick={onAntStart}
-          disabled={status !== "connected" || antStatus === "broadcasting"}
+          disabled={status !== "connected" || !networkKey || antStatus === "broadcasting"}
+          title="Connect ANT+ dongle and start broadcasting"
         >
           Start ANT+ Broadcast
         </button>
@@ -311,7 +339,14 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       </div>
 
       <div className="text-sm text-[var(--text-muted)]">
-        Status: {status} • ant:{antStatus} • rec:{recActive ? "on" : "off"}
+        Status: {status} • ANT+:
+        {antStatus === "broadcasting"
+          ? "broadcasting"
+          : antStatus === "connected"
+            ? "connected"
+            : "disconnected"}{" "}
+        • Log:{logLevel} • Network Key:{networkKey ? "loaded" : "loading..."} • rec:
+        {recActive ? "on" : "off"}
       </div>
 
       {/* Main dashboard with responsive layout */}
@@ -329,6 +364,21 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       </div>
 
       <Collapsible title="Log" defaultOpen={false}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-[var(--text-muted)]">Log Level:</span>
+          <select
+            className="rounded border px-2 py-1 text-sm"
+            value={logLevel}
+            onChange={(e) =>
+              onLogLevelChange(e.target.value as "ERROR" | "WARN" | "INFO" | "DEBUG")
+            }
+          >
+            <option value="ERROR">ERROR</option>
+            <option value="WARN">WARN</option>
+            <option value="INFO">INFO</option>
+            <option value="DEBUG">DEBUG</option>
+          </select>
+        </div>
         <div className="max-h-48 overflow-auto rounded border border-[var(--panel-border)] bg-[var(--panel-bg)] p-2 text-xs text-[var(--text-primary)]">
           {log.map((l, i) => (
             <div key={i}>{l}</div>

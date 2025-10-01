@@ -3,7 +3,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ForceCurve } from "./ForceCurve";
-import App from "../../App";
+import { App } from "../../pages/root/App";
 
 function renderHTML(mode?: "smartrow" | "ftms") {
   return renderToStaticMarkup(<App initialMode={mode} />);

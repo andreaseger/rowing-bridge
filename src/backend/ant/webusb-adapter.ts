@@ -39,6 +39,14 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
 
     try {
       // Request device selection from user
+      this.log.debug("Requesting WebUSB device selection", {
+        operation: "connect",
+        filters: ANT_USB_FILTERS.map((filter) => ({
+          vendorId: parseInt(filter.vendorId.toString()),
+          productId: parseInt(filter.productId.toString()),
+        })),
+      });
+
       this.device = await (navigator as any).usb.requestDevice({
         filters: ANT_USB_FILTERS.map((filter) => ({
           vendorId: parseInt(filter.vendorId.toString()),
@@ -56,30 +64,76 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
         operation: "connect",
         vendorId: `0x${this.device.vendorId.toString(16).padStart(4, "0")}`,
         productId: `0x${this.device.productId.toString(16).padStart(4, "0")}`,
+        deviceClass: this.device.deviceClass,
+        deviceSubclass: this.device.deviceSubclass,
+        deviceProtocol: this.device.deviceProtocol,
       });
 
       // Open the device
       await this.device.open();
 
+      this.log.debug("WebUSB device opened", {
+        operation: "connect",
+        opened: this.device!.opened,
+        configurations: this.device!.configurations?.length || 0,
+      });
+
       // Select configuration (usually configuration 1)
       if (this.device.configuration === null) {
         await this.device.selectConfiguration(1);
+        this.log.debug("Selected configuration 1", {
+          operation: "connect",
+          configurationValue: this.device!.configuration
+            ? (this.device!.configuration as any).configurationValue
+            : null,
+        });
       }
 
       this.log.debug("WebUSB device opened successfully", {
         operation: "connect",
-        configuration: this.device.configuration?.configurationValue,
+        configuration: this.device!.configuration
+          ? (this.device!.configuration as any).configurationValue
+          : null,
       });
 
       // Find suitable interface with bulk in/out endpoints
-      for (const iface of this.device.configuration!.interfaces) {
+      const configuration = this.device!.configuration!;
+      this.log.debug("Scanning WebUSB interfaces", {
+        operation: "connect",
+        interfaceCount: configuration.interfaces.length,
+      });
+
+      for (const iface of configuration.interfaces) {
+        this.log.debug("Checking interface", {
+          operation: "connect",
+          interfaceNumber: (iface as any).interfaceNumber,
+          alternateCount: iface.alternates.length,
+        });
+
         for (const alt of iface.alternates) {
+          this.log.debug("Checking alternate setting", {
+            operation: "connect",
+            alternateSetting: alt.alternateSetting,
+            endpointCount: alt.endpoints.length,
+          });
+
           const hasIn = alt.endpoints.some(
             (e: USBEndpoint) => e.direction === "in" && e.type === "bulk",
           );
           const hasOut = alt.endpoints.some(
             (e: USBEndpoint) => e.direction === "out" && e.type === "bulk",
           );
+
+          this.log.debug("Interface capabilities", {
+            operation: "connect",
+            hasIn,
+            hasOut,
+            endpoints: alt.endpoints.map((e: any) => ({
+              type: e.type,
+              direction: e.direction,
+              endpointNumber: e.endpointNumber,
+            })),
+          });
 
           if (hasIn && hasOut) {
             this.interfaceNumber = (iface as any).interfaceNumber;
@@ -88,27 +142,40 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
             if (this.interfaceNumber !== null) {
               await this.device.claimInterface(this.interfaceNumber);
 
-              // Select alternate interface if needed
-              if (alt.alternateSetting !== (iface.alternate as any).interfaceNumber) {
+              // Select alternate interface if it's not the default (0)
+              if (alt.alternateSetting !== 0) {
                 await this.device.selectAlternateInterface(
                   this.interfaceNumber,
                   alt.alternateSetting,
                 );
               }
-            }
 
-            // Find bulk endpoints
-            const inEp = alt.endpoints.find(
-              (e: USBEndpoint) => e.direction === "in" && e.type === "bulk",
-            );
-            const outEp = alt.endpoints.find(
-              (e: USBEndpoint) => e.direction === "out" && e.type === "bulk",
-            );
+              // Find bulk endpoints
+              const inEp = alt.endpoints.find(
+                (e: USBEndpoint) => e.direction === "in" && e.type === "bulk",
+              );
+              const outEp = alt.endpoints.find(
+                (e: USBEndpoint) => e.direction === "out" && e.type === "bulk",
+              );
 
-            if (inEp && outEp) {
-              this.inEndpoint = inEp.endpointNumber;
-              this.outEndpoint = outEp.endpointNumber;
-              break;
+              if (inEp && outEp) {
+                this.inEndpoint = inEp.endpointNumber;
+                this.outEndpoint = outEp.endpointNumber;
+
+                this.log.debug("WebUSB interface and endpoints configured", {
+                  operation: "connect",
+                  interfaceNumber: this.interfaceNumber,
+                  inEndpoint: this.inEndpoint,
+                  outEndpoint: this.outEndpoint,
+                  alternateSetting: alt.alternateSetting,
+                });
+
+                break;
+              } else {
+                // Release interface if endpoints not found
+                await this.device.releaseInterface(this.interfaceNumber);
+                this.interfaceNumber = null;
+              }
             }
           }
         }
@@ -121,7 +188,7 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
           "No suitable bulk interface found",
           {
             operation: "connect",
-            interfacesChecked: this.device.configuration!.interfaces.length,
+            interfacesChecked: configuration.interfaces.length,
           },
           error,
         );
@@ -133,6 +200,7 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
         interfaceNumber: this.interfaceNumber,
         inEndpoint: this.inEndpoint,
         outEndpoint: this.outEndpoint,
+        configuration: configuration.configurationValue || null,
       });
 
       // Start reading
@@ -175,9 +243,15 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
       }
     }
 
-    if (this.device) {
+    // Reset state
+    this.device = null;
+    this.interfaceNumber = null;
+    this.inEndpoint = null;
+    this.outEndpoint = null;
+
+    if (this.device && "close" in this.device) {
       try {
-        await this.device.close();
+        await (this.device as any).close();
         this.log.debug("WebUSB device closed successfully", {
           operation: "disconnect",
         });
@@ -189,6 +263,7 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
       }
     }
 
+    // Reset state (already done above, but keeping for clarity)
     this.device = null;
     this.interfaceNumber = null;
     this.inEndpoint = null;
@@ -233,7 +308,7 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
         frame.byteOffset,
         frame.byteOffset + frame.byteLength,
       ) as ArrayBuffer;
-      const result = await this.device.transferOut(this.outEndpoint, buffer);
+      const result = await this.device!.transferOut(this.outEndpoint, buffer);
 
       if (result.status !== "ok") {
         const error = new Error(`WebUSB transfer failed: ${result.status}`);
@@ -277,8 +352,8 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
     if (!this.device) return null;
 
     return {
-      vendorId: `0x${this.device.vendorId.toString(16).padStart(4, "0")}`,
-      productId: `0x${this.device.productId.toString(16).padStart(4, "0")}`,
+      vendorId: `0x${this.device!.vendorId.toString(16).padStart(4, "0")}`,
+      productId: `0x${this.device!.productId.toString(16).padStart(4, "0")}`,
     };
   }
 
@@ -299,7 +374,17 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
     if (!this.device || this.inEndpoint === null || !this.isReading) return;
 
     try {
-      const result = await this.device.transferIn(this.inEndpoint, 64);
+      // Check if device is still connected and interface is claimed
+      if (!this.device!.opened) {
+        this.log.error("WebUSB device is not open", {
+          operation: "readNext",
+          endpoint: this.inEndpoint,
+        });
+        this.isReading = false;
+        return;
+      }
+
+      const result = await this.device!.transferIn(this.inEndpoint, 64);
 
       if (result.status === "ok" && result.data) {
         const data = new Uint8Array(result.data.buffer);
@@ -314,7 +399,7 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
         }
       } else if (result.status === "stall") {
         // Clear stall condition
-        await this.device.clearHalt("in", this.inEndpoint);
+        await this.device!.clearHalt("in", this.inEndpoint);
         this.log.debug("WebUSB stall condition cleared", {
           operation: "readNext",
           endpoint: this.inEndpoint,
@@ -326,19 +411,62 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
         setTimeout(() => this.readNext(), 0);
       }
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+
+      // Check if this is the specific interface error we're seeing
+      if (errorMessage.includes("not part of a claimed and selected alternate interface")) {
+        this.log.error("WebUSB interface error - interface may not be properly claimed", {
+          operation: "readNext",
+          endpoint: this.inEndpoint,
+          error: errorMessage,
+        });
+        this.isReading = false;
+        // Try to reconnect the interface
+        setTimeout(() => this.handleInterfaceError(), 100);
+        return;
+      }
+
       this.log.error(
         "WebUSB read error",
         {
           operation: "readNext",
           endpoint: this.inEndpoint,
+          error: errorMessage,
         },
-        error instanceof Error ? error : new Error(String(error)),
+        error instanceof Error ? error : new Error(errorMessage),
       );
 
-      // Continue reading on error to maintain connection
+      // Continue reading on error to maintain connection (but with longer delay for interface errors)
       if (this.isReading) {
         setTimeout(() => this.readNext(), 100);
       }
+    }
+  }
+
+  /**
+   * Handle interface-related errors by attempting to reconnect
+   */
+  private async handleInterfaceError(): Promise<void> {
+    this.log.info("Attempting to recover from WebUSB interface error", {
+      operation: "handleInterfaceError",
+      interfaceNumber: this.interfaceNumber,
+    });
+
+    try {
+      // Release and re-claim the interface
+      if (this.interfaceNumber !== null && this.device) {
+        await this.device!.releaseInterface(this.interfaceNumber);
+        await this.device!.claimInterface(this.interfaceNumber);
+        this.log.info("WebUSB interface recovered", {
+          operation: "handleInterfaceError",
+          interfaceNumber: this.interfaceNumber,
+        });
+      }
+    } catch (error) {
+      this.log.error("Failed to recover WebUSB interface", {
+        operation: "handleInterfaceError",
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 }
