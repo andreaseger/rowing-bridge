@@ -26,32 +26,65 @@ export function getWebSocketUrl(path: string = "/ws"): string {
 export function getConfig() {
   return {
     wsPath: "/ws",
-    // ANT+ configuration - network key will be loaded dynamically
-    antDeviceNumber: 12345,
-    antManufacturerId: 118,
-    antProductId: 1,
-    antHwRevision: 1,
-    antSwMain: 1,
-    antSwSupplemental: 1,
     // Add other config options here as needed
   };
 }
 
 /**
- * Loads ANT+ network key from the backend API
+ * ANT+ configuration state (now includes network key)
  */
-export async function loadAntNetworkKey(): Promise<Uint8Array> {
+let antConfig: {
+  deviceNumber: number;
+  manufacturerId: number;
+  productId: number;
+  hwRevision: number;
+  swMain: number;
+  swSupplemental: number;
+  networkKey: Uint8Array;
+} | null = null;
+
+/**
+ * Loads ANT+ configuration from the backend API
+ */
+export async function loadAntConfig(): Promise<typeof antConfig> {
+  if (antConfig) {
+    return antConfig; // Return cached config
+  }
+
   try {
-    const response = await fetch("/api/ant/network-key");
+    const response = await fetch("/api/ant/config");
     if (!response.ok) {
-      throw new Error(`Failed to load network key: ${response.status}`);
+      throw new Error(`Failed to load ANT+ config: ${response.status}`);
     }
     const data = await response.json();
-    return hexStringToUint8Array(data.networkKey);
+    data.networkKey = hexStringToUint8Array(data.networkKey);
+    antConfig = data;
+    return antConfig;
   } catch (error) {
-    console.error("Failed to load ANT+ network key:", error);
+    console.error("Failed to load ANT+ configuration:", error);
     throw error;
   }
+}
+
+/**
+ * Gets ANT+ configuration values (loads from API if not cached)
+ */
+export async function getAntConfig(): Promise<{
+  deviceNumber: number;
+  manufacturerId: number;
+  productId: number;
+  hwRevision: number;
+  swMain: number;
+  swSupplemental: number;
+  networkKey: Uint8Array;
+}> {
+  if (!antConfig) {
+    await loadAntConfig();
+  }
+  if (!antConfig) {
+    throw new Error("Failed to load ANT+ configuration");
+  }
+  return antConfig;
 }
 
 /**

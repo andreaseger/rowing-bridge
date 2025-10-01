@@ -12,7 +12,7 @@ import ForceCurve from "../../frontend/components/ForceCurve";
 import TelemetryPanel from "../../frontend/components/TelemetryPanel";
 
 // Reuse existing clients and types
-import { getConfig, loadAntNetworkKey, setAntLogLevel } from "../../frontend/config";
+import { getAntConfig, setAntLogLevel } from "../../frontend/config";
 import { FtmsClient } from "../../frontend/ftms/ble";
 import { Recorder } from "../../frontend/recorder";
 import { SmartRowClient } from "../../frontend/smartrow/ble";
@@ -35,20 +35,20 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [recActive, setRecActive] = useState(false);
   const [mode, setMode] = useState<"smartrow" | "ftms">(initialMode ?? "smartrow");
   const [antStatus, setAntStatus] = useState<string>("disconnected");
-  const [networkKey, setNetworkKey] = useState<Uint8Array | null>(null);
+  const [antConfig, setAntConfig] = useState<Awaited<ReturnType<typeof getAntConfig>> | null>(null);
   const [logLevel, setLogLevelState] = useState<"ERROR" | "WARN" | "INFO" | "DEBUG">("ERROR");
 
   const appendLog = (line: string) => setLog((prev) => [...prev.slice(-200), line]);
 
-  // Load ANT+ network key on component mount
+  // Load ANT+ configuration on component mount
   useEffect(() => {
-    loadAntNetworkKey()
-      .then((key) => {
-        setNetworkKey(key);
-        appendLog("ANT+ network key loaded successfully");
+    getAntConfig()
+      .then((config) => {
+        setAntConfig(config);
+        appendLog("ANT+ configuration loaded successfully");
       })
       .catch((error) => {
-        appendLog(`Failed to load ANT+ network key: ${error.message}`);
+        appendLog(`Failed to load ANT+ configuration: ${error.message}`);
       });
   }, []);
 
@@ -193,21 +193,20 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const onAntStart = async () => {
     try {
       const antBroadcaster = await ensureAntBroadcaster();
-      if (antBroadcaster && networkKey) {
-        const config = getConfig();
+      if (antBroadcaster && antConfig) {
         await antBroadcaster.start({
-          deviceNumber: config.antDeviceNumber,
-          manufacturerId: config.antManufacturerId,
-          productId: config.antProductId,
-          hwRevision: config.antHwRevision,
-          swMain: config.antSwMain,
-          swSupplemental: config.antSwSupplemental,
-          networkKey: networkKey,
+          deviceNumber: antConfig.deviceNumber,
+          manufacturerId: antConfig.manufacturerId,
+          productId: antConfig.productId,
+          hwRevision: antConfig.hwRevision,
+          swMain: antConfig.swMain,
+          swSupplemental: antConfig.swSupplemental,
+          networkKey: antConfig.networkKey,
         });
         // The broadcaster will set status to "broadcasting" internally
         appendLog("🐜 ANT+ broadcasting started");
-      } else if (!networkKey) {
-        appendLog("ANT+ start failed: Network key not loaded");
+      } else if (!antConfig) {
+        appendLog("ANT+ start failed: Configuration not loaded");
       }
     } catch (e) {
       appendLog("ANT+ start failed: " + ((e as any)?.message ?? String(e)));
@@ -289,7 +288,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         <button
           className="rounded border px-3 py-1 disabled:opacity-50"
           onClick={onAntStart}
-          disabled={status !== "connected" || !networkKey || antStatus === "broadcasting"}
+          disabled={status !== "connected" || !antConfig || antStatus === "broadcasting"}
           title="Connect ANT+ dongle and start broadcasting"
         >
           Start ANT+ Broadcast
@@ -345,7 +344,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           : antStatus === "connected"
             ? "connected"
             : "disconnected"}{" "}
-        • Log:{logLevel} • Network Key:{networkKey ? "loaded" : "loading..."} • rec:
+        • Log:{logLevel} • Config:{antConfig ? "loaded" : "loading..."} • rec:
         {recActive ? "on" : "off"}
       </div>
 

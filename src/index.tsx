@@ -52,15 +52,21 @@ const server = serve({
       },
     },
 
-    "/api/ant/network-key": {
+    "/api/ant/config": {
       async GET(_req) {
         try {
           const config = loadAntConfig();
-          // Return the network key as a hex string for frontend use
+          // Return all config values for frontend use including network key
           const hexKey = Array.from(config.networkKey, (byte) =>
             byte.toString(16).padStart(2, "0"),
           ).join("");
           return Response.json({
+            deviceNumber: config.deviceNumber,
+            manufacturerId: config.manufacturerId,
+            productId: config.productId,
+            hwRevision: config.hwRevision,
+            swMain: config.swMain,
+            swSupplemental: config.swSupplemental,
             networkKey: hexKey,
           });
         } catch (error) {
