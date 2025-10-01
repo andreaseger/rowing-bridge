@@ -162,12 +162,20 @@ export class AntFeBroadcaster {
         this.broadcastTimer = null;
       }
 
-      // Send ANT+ close commands
-      await this.usbDevice.sendMessage(ANT.CLOSE_CHANNEL, [ANT.CHANNEL_NUMBER]);
-      await this.usbDevice.sendMessage(ANT.UNASSIGN_CHANNEL, [ANT.CHANNEL_NUMBER]);
+      // Only send ANT+ close commands if we're actually connected/broadcasting
+      if (this.state.status === "broadcasting") {
+        // Send ANT+ close commands
+        await this.usbDevice.sendMessage(ANT.CLOSE_CHANNEL, [ANT.CHANNEL_NUMBER]);
+        await this.usbDevice.sendMessage(ANT.UNASSIGN_CHANNEL, [ANT.CHANNEL_NUMBER]);
 
-      // Disconnect USB
-      await this.usbDevice.disconnect();
+        // Disconnect USB
+        await this.usbDevice.disconnect();
+      } else {
+        this.log.debug("Skipping ANT+ close commands - device not connected", {
+          operation: "stop",
+          currentStatus: this.state.status,
+        });
+      }
 
       this.state.status = "disconnected";
       this.state.deviceInfo = null;
