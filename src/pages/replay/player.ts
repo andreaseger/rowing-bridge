@@ -1,13 +1,12 @@
-import { mapSmartRowToTelemetry } from "../../features/smartrow/map";
+import type { UnifiedTelemetry } from "@/features/common";
+import { mapSmartRowToTelemetry } from "@/features/smartrow/map";
 import {
   INITIAL_VALUES,
   parseSmartRowEvent,
   type ForceCurveStroke,
   type SmartRowValues,
-} from "../../features/smartrow/parser";
-import type { Recording } from "../../frontend/recorder";
-
-import type { UnifiedTelemetry } from "@/features/common";
+} from "@/features/smartrow/parser";
+import type { Recording } from "@/frontend/recorder";
 
 export type ReplayPlayerCallbacks = {
   onTelemetry?: (t: UnifiedTelemetry) => void;

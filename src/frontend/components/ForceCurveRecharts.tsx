@@ -10,7 +10,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-import type { ForceCurveStroke } from "../../features/smartrow/parser";
+import type { ForceCurveStroke } from "@/features/smartrow/parser";
 
 export type ForceCurveSample = { position: number; force: number };
 

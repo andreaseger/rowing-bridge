@@ -1,21 +1,22 @@
 import React from "react";
 import { useRef, useState, useEffect } from "react";
-import "../../index.css";
+import "@/index.css";
 
 // Reuse existing components
-import { AntFeBroadcaster } from "../../features/ant/broadcaster";
-import { createUsbAdapter } from "../../features/ant/usb-factory";
-import type { UnifiedTelemetry, UnifiedRowingClient } from "../../features/common";
-import { FtmsClient } from "../../features/ftms/ble";
-import { SmartRowClient } from "../../features/smartrow/ble";
-import { TelemetryCircularQueue } from "../../features/utils/CircularQueue";
-import CircularDistanceGauge from "../../frontend/components/CircularDistanceGauge";
-import Collapsible from "../../frontend/components/Collapsible";
-import ForceCurve from "../../frontend/components/ForceCurve";
-import TelemetryPanel from "../../frontend/components/TelemetryPanel";
+import { AntFeBroadcaster } from "@/features/ant/broadcaster";
+import { createUsbAdapter } from "@/features/ant/usb-factory";
+import type { UnifiedTelemetry, UnifiedRowingClient } from "@/features/common";
+import { FtmsClient } from "@/features/ftms/ble";
+import { SmartRowClient } from "@/features/smartrow/ble";
+import type { ForceCurveStroke } from "@/features/smartrow/parser";
+import { TelemetryCircularQueue } from "@/features/utils/CircularQueue";
+import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
+import Collapsible from "@/frontend/components/Collapsible";
+import ForceCurveRechartsComponent from "@/frontend/components/ForceCurveRecharts";
+import TelemetryPanel from "@/frontend/components/TelemetryPanel";
 // Reuse existing clients and types
-import { getAntConfig, setAntLogLevel } from "../../frontend/config";
-import { Recorder } from "../../frontend/recorder";
+import { getAntConfig, setAntLogLevel } from "@/frontend/config";
+import { Recorder } from "@/frontend/recorder";
 
 // ANT+ broadcaster for local broadcasting
 
@@ -27,9 +28,8 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
 
   const [status, setStatus] = useState("idle");
   const [values, setValues] = useState<UnifiedTelemetry | null>(null);
-  const [lastForceCurve, setLastForceCurve] = useState<{
-    samples: { position: number; force: number }[];
-  } | null>(null);
+  const [currentStroke, setCurrentStroke] = useState<ForceCurveStroke | null>(null);
+  const [previousStroke, setPreviousStroke] = useState<ForceCurveStroke | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [recActive, setRecActive] = useState(false);
   const [mode, setMode] = useState<"smartrow" | "ftms">(initialMode ?? "smartrow");
@@ -109,7 +109,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     if (!clientRef.current) {
       const callbacks = {
         onStatus: setStatus,
-        onTelemetry: (t: any) => {
+        onTelemetry: (t: UnifiedTelemetry) => {
           const telemetryWithSource = { ...t, source: mode };
 
           // Update UI state immediately
@@ -125,11 +125,14 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             antBroadcaster.updateTelemetry(t);
           }
         },
-        onForceCurve: (forceCurve: any) => {
-          // Handle force curve data from dedicated callback
-          if (forceCurve?.samples) {
-            setLastForceCurve({ samples: forceCurve.samples });
-          }
+        onForceCurve: (forceCurve: ForceCurveStroke) => {
+          // Save the current stroke as previous before updating
+          setCurrentStroke((prevCurrent: ForceCurveStroke | null) => {
+            if (prevCurrent && prevCurrent.timestamp !== forceCurve.timestamp) {
+              setPreviousStroke(prevCurrent);
+            }
+            return forceCurve;
+          });
         },
         onEvent: (t: string) => {
           appendLog(t);
@@ -364,7 +367,9 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         {/* Right column: Telemetry and Force Curve stacked */}
         <div className="flex min-h-[540px] flex-col gap-4">
           <TelemetryPanel data={values} />
-          {lastForceCurve && <ForceCurve stroke={lastForceCurve} currentForce={values?.force} />}
+          {currentStroke && (
+            <ForceCurveRechartsComponent stroke={currentStroke} previousStroke={previousStroke} />
+          )}
         </div>
       </div>
 
