@@ -4,15 +4,15 @@ import { ReplayPlayer } from "./player";
 import { getDropzoneMessage } from "./ui_utils";
 import type { UnifiedTelemetry } from "../../features/common";
 import CircularDistanceGauge from "../../frontend/components/CircularDistanceGauge";
-import ForceCurve from "../../frontend/components/ForceCurve";
+import ForceCurveRechartsComponent from "../../frontend/components/ForceCurveRecharts";
+import type { ForceCurveStroke } from "../../frontend/components/ForceCurveRecharts";
 import TelemetryPanel from "../../frontend/components/TelemetryPanel";
 
 export function ReplayPage() {
   const playerRef = useRef<ReplayPlayer | null>(null);
   const [telemetry, setTelemetry] = useState<UnifiedTelemetry | null>(null);
-  const [stroke, setStroke] = useState<{ samples: { position: number; force: number }[] } | null>(
-    null,
-  );
+  const [currentStroke, setCurrentStroke] = useState<ForceCurveStroke | null>(null);
+  const [previousStroke, setPreviousStroke] = useState<ForceCurveStroke | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -24,7 +24,10 @@ export function ReplayPage() {
     if (!playerRef.current) {
       playerRef.current = new ReplayPlayer({
         onTelemetry: (t) => setTelemetry({ ...t, source: "smartrow" }),
-        onForceCurve: (s) => setStroke(s),
+        onForceCurve: (current, previous) => {
+          setCurrentStroke(current);
+          setPreviousStroke(previous);
+        },
         onTick: (ms) => setPositionMs(ms),
         onSchedule: (d) => setNextDelayMs(d),
         onPlayStateChange: (p) => setPlaying(p),
@@ -63,7 +66,8 @@ export function ReplayPage() {
   const onReset = () => {
     ensurePlayer().rewindToStart();
     setTelemetry(null);
-    setStroke(null);
+    setCurrentStroke(null);
+    setPreviousStroke(null);
     setPositionMs(0);
     setNextDelayMs(null);
   };
@@ -113,7 +117,7 @@ export function ReplayPage() {
           <TelemetryPanel data={telemetry} />
         </div>
         <div className="w-full lg:col-span-2">
-          <ForceCurve stroke={stroke} currentForce={telemetry?.force} />
+          <ForceCurveRechartsComponent stroke={currentStroke} previousStroke={previousStroke} />
         </div>
       </div>
     </div>

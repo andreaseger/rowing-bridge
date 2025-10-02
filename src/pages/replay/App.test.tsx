@@ -17,6 +17,6 @@ describe("ReplayPage UI", () => {
     expect(html).toContain(">Reset<");
     expect(html).toMatch(/data-testid="circular-gauge"/);
     expect(html).toMatch(/data-testid="telemetry-panel"/);
-    expect(html).toMatch(/data-testid="force-curve"/);
+    expect(html).toMatch(/data-testid="force-curve-recharts"/);
   });
 });
