@@ -2,13 +2,16 @@ import { mapSmartRowToTelemetry } from "../../features/smartrow/map";
 import {
   INITIAL_VALUES,
   parseSmartRowEvent,
+  type ForceCurveStroke,
   type SmartRowValues,
 } from "../../features/smartrow/parser";
 import type { Recording } from "../../frontend/recorder";
 
+import type { UnifiedTelemetry } from "@/features/common";
+
 export type ReplayPlayerCallbacks = {
-  onTelemetry?: (t: any) => void;
-  onForceCurve?: (stroke: { samples: { position: number; force: number }[] }) => void;
+  onTelemetry?: (t: UnifiedTelemetry) => void;
+  onForceCurve?: (stroke: ForceCurveStroke) => void;
   onTick?: (positionMs: number) => void;
   onSchedule?: (delayMs: number) => void;
   onPlayStateChange?: (playing: boolean) => void;

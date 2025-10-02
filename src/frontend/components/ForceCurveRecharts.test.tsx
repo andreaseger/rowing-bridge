@@ -14,6 +14,8 @@ describe("ForceCurveRecharts", () => {
     const html = renderToStaticMarkup(
       <ForceCurveRecharts
         stroke={{
+          distance: 100,
+          isComplete: true,
           samples: [
             { position: 0, force: 0 },
             { position: 5, force: 10 },
@@ -31,6 +33,8 @@ describe("ForceCurveRecharts", () => {
     const html = renderToStaticMarkup(
       <ForceCurveRecharts
         stroke={{
+          distance: 100,
+          isComplete: true,
           samples: [
             { position: 0, force: 0 },
             { position: 5, force: 10 },
@@ -38,6 +42,8 @@ describe("ForceCurveRecharts", () => {
           ],
         }}
         previousStroke={{
+          distance: 90,
+          isComplete: true,
           samples: [
             { position: 0, force: 0 },
             { position: 5, force: 8 },
@@ -55,6 +61,8 @@ describe("ForceCurveRecharts", () => {
     const html = renderToStaticMarkup(
       <ForceCurveRecharts
         stroke={{
+          distance: 100,
+          isComplete: true,
           samples: [
             { position: 0, force: 0 },
             { position: 5, force: 10 },

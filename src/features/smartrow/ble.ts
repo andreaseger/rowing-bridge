@@ -24,10 +24,7 @@ const RESET_SEQUENCE = [13, 86, 64, 13];
 
 export type SmartRowCallbacks = RowingClientCallbacks;
 
-export class SmartRowClient
-  extends BluetoothRowingClientBase<SmartRowValues>
-  implements UnifiedRowingClient
-{
+export class SmartRowClient extends BluetoothRowingClientBase implements UnifiedRowingClient {
   private hbTimer: any = null;
   private smartRowV3: boolean | null = null;
   private halted: boolean = true;

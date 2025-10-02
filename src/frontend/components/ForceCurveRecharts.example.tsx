@@ -12,6 +12,8 @@ import { ForceCurveRecharts } from "./ForceCurveRecharts";
 export function ForceCurveRechartsExample() {
   // Example: Current stroke data
   const currentStroke = {
+    distance: 100,
+    isComplete: true,
     samples: [
       { position: 0, force: 2 },
       { position: 1, force: 5 },
@@ -33,6 +35,8 @@ export function ForceCurveRechartsExample() {
 
   // Example: Previous stroke data (for comparison)
   const previousStroke = {
+    distance: 90,
+    isComplete: true,
     samples: [
       { position: 0, force: 1 },
       { position: 1, force: 4 },

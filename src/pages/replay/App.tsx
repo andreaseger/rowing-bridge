@@ -3,9 +3,9 @@ import React, { useCallback, useRef, useState } from "react";
 import { ReplayPlayer } from "./player";
 import { getDropzoneMessage } from "./ui_utils";
 import type { UnifiedTelemetry } from "../../features/common";
+import type { ForceCurveStroke } from "../../features/smartrow/parser";
 import CircularDistanceGauge from "../../frontend/components/CircularDistanceGauge";
 import ForceCurveRechartsComponent from "../../frontend/components/ForceCurveRecharts";
-import type { ForceCurveStroke } from "../../frontend/components/ForceCurveRecharts";
 import TelemetryPanel from "../../frontend/components/TelemetryPanel";
 
 export function ReplayPage() {
@@ -24,12 +24,14 @@ export function ReplayPage() {
     if (!playerRef.current) {
       playerRef.current = new ReplayPlayer({
         onTelemetry: (t) => setTelemetry({ ...t, source: "smartrow" }),
-        onForceCurve: (newStroke) => {
+        onForceCurve: (newStroke: ForceCurveStroke) => {
           // Save the current stroke as previous before updating
-          if (currentStroke) {
-            setPreviousStroke(currentStroke);
-          }
-          setCurrentStroke(newStroke);
+          setCurrentStroke((prevCurrent: ForceCurveStroke | null) => {
+            if (prevCurrent && prevCurrent.timestamp !== newStroke.timestamp) {
+              setPreviousStroke(prevCurrent);
+            }
+            return newStroke;
+          });
         },
         onTick: (ms) => setPositionMs(ms),
         onSchedule: (d) => setNextDelayMs(d),
@@ -37,7 +39,7 @@ export function ReplayPage() {
       });
     }
     return playerRef.current;
-  }, [currentStroke]);
+  }, []);
 
   const onDrop = useCallback(
     async (ev: React.DragEvent) => {

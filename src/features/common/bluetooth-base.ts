@@ -10,7 +10,7 @@ import type {
 /**
  * Base class for Bluetooth rowing machine clients that handles common connection patterns
  */
-export abstract class BluetoothRowingClientBase<TData = any> implements RowingClient {
+export abstract class BluetoothRowingClientBase implements RowingClient {
   protected device: BluetoothDevice | null = null;
   protected server: BluetoothRemoteGATTServer | null = null;
   protected characteristics: Map<string, BluetoothRemoteGATTCharacteristic> = new Map();

@@ -1,5 +1,5 @@
 import { mapFtmsToTelemetry } from "./map";
-import { parseFtmsRowingData, type FtmsRowingData } from "./parser";
+import { parseFtmsRowingData } from "./parser";
 import {
   BluetoothRowingClientBase,
   type RowingClientCallbacks,
@@ -14,10 +14,7 @@ const CHAR_CONTROL_POINT = 0x2ad9;
 
 export type FtmsCallbacks = RowingClientCallbacks;
 
-export class FtmsClient
-  extends BluetoothRowingClientBase<FtmsRowingData>
-  implements UnifiedRowingClient
-{
+export class FtmsClient extends BluetoothRowingClientBase implements UnifiedRowingClient {
   constructor(callbacks: FtmsCallbacks = {}) {
     super(callbacks);
   }

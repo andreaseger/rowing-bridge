@@ -10,10 +10,9 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
+import type { ForceCurveStroke } from "../../features/smartrow/parser";
+
 export type ForceCurveSample = { position: number; force: number };
-export type ForceCurveStroke = {
-  samples: ForceCurveSample[];
-};
 
 interface ForceCurveRechartsProps {
   stroke: ForceCurveStroke | null;
@@ -29,39 +28,8 @@ function arePropsEqual(
 ): boolean {
   // Quick reference equality check first
   if (prevProps === nextProps) return true;
-
-  // Check if stroke objects are the same reference or have same content
-  if (prevProps.stroke !== nextProps.stroke) {
-    if (!prevProps.stroke || !nextProps.stroke) return false;
-    if (prevProps.stroke.samples.length !== nextProps.stroke.samples.length) return false;
-
-    // Check if samples are the same
-    for (let i = 0; i < prevProps.stroke.samples.length; i++) {
-      if (
-        prevProps.stroke.samples[i]!.position !== nextProps.stroke.samples[i]!.position ||
-        prevProps.stroke.samples[i]!.force !== nextProps.stroke.samples[i]!.force
-      ) {
-        return false;
-      }
-    }
-  }
-
-  // Check previous stroke
-  if (prevProps.previousStroke !== nextProps.previousStroke) {
-    if (!prevProps.previousStroke || !nextProps.previousStroke) return false;
-    if (prevProps.previousStroke.samples.length !== nextProps.previousStroke.samples.length)
-      return false;
-
-    for (let i = 0; i < prevProps.previousStroke.samples.length; i++) {
-      if (
-        prevProps.previousStroke.samples[i]!.position !==
-          nextProps.previousStroke.samples[i]!.position ||
-        prevProps.previousStroke.samples[i]!.force !== nextProps.previousStroke.samples[i]!.force
-      ) {
-        return false;
-      }
-    }
-  }
+  if (prevProps.stroke?.timestamp !== nextProps.stroke?.timestamp) return false;
+  if (prevProps.previousStroke?.timestamp !== nextProps.previousStroke?.timestamp) return false;
 
   return true;
 }
