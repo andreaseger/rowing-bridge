@@ -85,7 +85,7 @@ const ForceCurveRechartsComponent = memo(function ForceCurveRecharts({
       previous?: number;
     }> = [];
 
-    // Create a map for all positions
+    // Create a map for all positions with padding up to position 20
     const positionMap = new Map<number, { current?: number; previous?: number }>();
 
     // Add previous stroke data
@@ -108,9 +108,19 @@ const ForceCurveRechartsComponent = memo(function ForceCurveRecharts({
       }
     }
 
-    // Convert map to sorted array
-    const positions = Array.from(positionMap.keys()).sort((a, b) => a - b);
-    for (const position of positions) {
+    // Add padding zeros up to position 20 for both current and previous strokes
+    for (let position = 0; position < maxPosition; position++) {
+      if (!positionMap.has(position)) {
+        positionMap.set(position, { current: 0, previous: 0 });
+      } else {
+        const values = positionMap.get(position)!;
+        if (values.current === undefined) values.current = 0;
+        if (values.previous === undefined) values.previous = 0;
+      }
+    }
+
+    // Convert map to sorted array (now includes all positions 0-20)
+    for (let position = 0; position < maxPosition; position++) {
       const values = positionMap.get(position)!;
       data.push({
         position,
@@ -135,7 +145,9 @@ const ForceCurveRechartsComponent = memo(function ForceCurveRecharts({
     return data;
   }, [stroke, previousStroke]);
 
-  const hasData = chartData.length > 0;
+  const hasData =
+    (stroke?.samples && stroke.samples.length > 0) ||
+    (previousStroke?.samples && previousStroke.samples.length > 0);
 
   return (
     <div
