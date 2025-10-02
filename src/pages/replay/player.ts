@@ -8,7 +8,7 @@ import type { Recording } from "../../frontend/recorder";
 
 export type ReplayPlayerCallbacks = {
   onTelemetry?: (t: any) => void;
-  onForceCurve?: (currentStroke: any, previousStroke?: any) => void;
+  onForceCurve?: (stroke: { samples: { position: number; force: number }[] }) => void;
   onTick?: (positionMs: number) => void;
   onSchedule?: (delayMs: number) => void;
   onPlayStateChange?: (playing: boolean) => void;
@@ -132,11 +132,7 @@ export class ReplayPlayer {
         telemetry.elapsedTime_s = Math.floor(this.positionMs / 1000);
         this.callbacks.onTelemetry?.(telemetry);
         if (this.values.current_force_curve) {
-          const previousStroke =
-            this.values.latest_force_curves.length > 1
-              ? this.values.latest_force_curves[this.values.latest_force_curves.length - 2]
-              : null;
-          this.callbacks.onForceCurve?.(this.values.current_force_curve, previousStroke);
+          this.callbacks.onForceCurve?.(this.values.current_force_curve);
         }
       }
     }

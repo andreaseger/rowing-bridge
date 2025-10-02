@@ -24,9 +24,12 @@ export function ReplayPage() {
     if (!playerRef.current) {
       playerRef.current = new ReplayPlayer({
         onTelemetry: (t) => setTelemetry({ ...t, source: "smartrow" }),
-        onForceCurve: (current, previous) => {
-          setCurrentStroke(current);
-          setPreviousStroke(previous);
+        onForceCurve: (newStroke) => {
+          // Save the current stroke as previous before updating
+          if (currentStroke) {
+            setPreviousStroke(currentStroke);
+          }
+          setCurrentStroke(newStroke);
         },
         onTick: (ms) => setPositionMs(ms),
         onSchedule: (d) => setNextDelayMs(d),
@@ -34,7 +37,7 @@ export function ReplayPage() {
       });
     }
     return playerRef.current;
-  }, []);
+  }, [currentStroke]);
 
   const onDrop = useCallback(
     async (ev: React.DragEvent) => {
