@@ -1,3 +1,4 @@
+import Denque from "denque";
 import React, { useCallback, useRef, useState } from "react";
 
 import { ReplayPlayer } from "./player";
@@ -7,6 +8,7 @@ import type { UnifiedTelemetry } from "@/features/common";
 import type { ForceCurveStroke } from "@/features/smartrow/parser";
 import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
 import ForceCurveRechartsComponent from "@/frontend/components/ForceCurveRecharts";
+import { TelemetryChart } from "@/frontend/components/TelemetryChart";
 import TelemetryPanel from "@/frontend/components/TelemetryPanel";
 
 export function ReplayPage() {
@@ -20,11 +22,20 @@ export function ReplayPage() {
   const [positionMs, setPositionMs] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [nextDelayMs, setNextDelayMs] = useState<number | null>(null);
+  const [telemetryStream, setTelemetryStream] = useState<Denque<UnifiedTelemetry>>(
+    new Denque<UnifiedTelemetry>([], { capacity: 2500 }),
+  );
 
   const ensurePlayer = useCallback(() => {
     if (!playerRef.current) {
       playerRef.current = new ReplayPlayer({
-        onTelemetry: (t) => setTelemetry({ ...t, source: "smartrow" }),
+        onTelemetry: (t) => {
+          setTelemetry(t);
+          setTelemetryStream((prev) => {
+            prev.push(t);
+            return prev;
+          });
+        },
         onForceCurve: (newStroke: ForceCurveStroke) => {
           // Save the current stroke as previous before updating
           setCurrentStroke((prevCurrent: ForceCurveStroke | null) => {
@@ -121,6 +132,9 @@ export function ReplayPage() {
         </div>
         <div className="w-full">
           <TelemetryPanel data={telemetry} />
+        </div>
+        <div className="w-full">
+          <TelemetryChart data={telemetryStream.toArray()} property="power_w" />
         </div>
         <div className="w-full lg:col-span-2">
           <ForceCurveRechartsComponent stroke={currentStroke} previousStroke={previousStroke} />

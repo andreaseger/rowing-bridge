@@ -132,7 +132,7 @@ export class ReplayPlayer {
         const telemetry = mapSmartRowToTelemetry(this.values, Date.now());
         // Derive elapsed time from playback position (ms -> s)
         telemetry.elapsedTime_s = Math.floor(this.positionMs / 1000);
-        this.callbacks.onTelemetry?.(telemetry);
+        this.callbacks.onTelemetry?.({ ...telemetry, source: "smartrow" });
         if (this.values.current_force_curve) {
           this.callbacks.onForceCurve?.(this.values.current_force_curve);
         }

@@ -1,7 +1,6 @@
 // Unified Telemetry type (aligns with /spec/schemas/telemetry.json)
 export type Telemetry = {
   timestamp_ms: number;
-  sampleIndex?: number;
   strokeRate_spm: number;
   strokeCount: number;
   distance_m?: number;

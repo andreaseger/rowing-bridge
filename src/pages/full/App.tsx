@@ -1,3 +1,4 @@
+import Denque from "denque";
 import React from "react";
 import { useRef, useState, useEffect } from "react";
 import "@/index.css";
@@ -9,7 +10,6 @@ import type { UnifiedTelemetry, UnifiedRowingClient } from "@/features/common";
 import { FtmsClient } from "@/features/ftms/ble";
 import { SmartRowClient } from "@/features/smartrow/ble";
 import type { ForceCurveStroke } from "@/features/smartrow/parser";
-import { TelemetryCircularQueue } from "@/features/utils/CircularQueue";
 import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
 import Collapsible from "@/frontend/components/Collapsible";
 import ForceCurveRechartsComponent from "@/frontend/components/ForceCurveRecharts";
@@ -24,7 +24,9 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const clientRef = useRef<UnifiedRowingClient | null>(null);
   const recorderRef = useRef<Recorder | null>(null);
   const antBroadcasterRef = useRef<AntFeBroadcaster | null>(null);
-  const telemetryQueueRef = useRef<TelemetryCircularQueue | null>(null);
+  const telemetryQueueRef = useRef<Denque<UnifiedTelemetry>>(
+    new Denque<UnifiedTelemetry>([], { capacity: 50 }),
+  );
 
   const [status, setStatus] = useState("idle");
   const [values, setValues] = useState<UnifiedTelemetry | null>(null);
@@ -67,13 +69,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     return recorderRef.current;
   };
 
-  const ensureTelemetryQueue = () => {
-    if (!telemetryQueueRef.current) {
-      telemetryQueueRef.current = new TelemetryCircularQueue(50); // Buffer for 50 telemetry samples
-    }
-    return telemetryQueueRef.current;
-  };
-
   const ensureAntBroadcaster = async () => {
     if (!antBroadcasterRef.current) {
       try {
@@ -82,10 +77,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
 
         // Set up telemetry update handler
         const updateTelemetry = () => {
-          const queue = ensureTelemetryQueue();
-          const latest = queue.getLatestTelemetry();
+          const queue = telemetryQueueRef.current;
+          const latest = queue.shift();
           if (latest) {
-            antBroadcasterRef.current?.updateTelemetry(latest.telemetry);
+            antBroadcasterRef.current?.updateTelemetry(latest);
           }
         };
 
@@ -116,8 +111,8 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           setValues(telemetryWithSource);
 
           // Add to telemetry queue for ANT+ broadcasting
-          const queue = ensureTelemetryQueue();
-          queue.addTelemetry(t, mode);
+          const queue = telemetryQueueRef.current;
+          queue.push(telemetryWithSource);
 
           // Send to ANT+ broadcaster if available
           const antBroadcaster = antBroadcasterRef.current;

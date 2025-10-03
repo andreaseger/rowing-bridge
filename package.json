@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "bun-plugin-tailwind": "^0.0.15",
+    "denque": "^2.1.0",
     "react": "^19",
     "react-dom": "^19",
     "recharts": "^3.2.1",
