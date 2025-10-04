@@ -40,14 +40,6 @@ describe("App UI modes and telemetry panel", () => {
     expect(html).toMatch(/data-testid="telemetry-panel"/);
   });
 
-  test("Log is collapsible and collapsed by default", () => {
-    const html = renderHTML("smartrow");
-    // Header should be present, content wrapper should be absent when collapsed by default
-    expect(html).toContain(">Log<");
-    // The log items container class should not be present when collapsed
-    expect(html).not.toContain("max-h-48");
-  });
-
   test("ANT+ Start button disabled when no dongle connected", () => {
     const html = renderHTML("smartrow");
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Start Broadcasting</);

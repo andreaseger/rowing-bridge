@@ -25,7 +25,6 @@ export type TelemetryChartProps = {
   yPaddingRatio?: number;
   className?: string;
   strokeWidth?: number;
-  gridStrokeDasharray?: string;
   smoothingType?: "monotone" | "natural" | "basis";
 };
 
@@ -44,9 +43,8 @@ export function TelemetryChart({
   showGrid = true,
   smooth = true,
   yPaddingRatio = 0.1,
-  className = "min-h-[220px] rounded border border-[var(--panel-border)] bg-[var(--panel-bg)] p-2",
+  className = "min-h-[220px] rounded border border-[var(--bg-highlight)] bg-[var(--bg)] p-2",
   strokeWidth = 2,
-  gridStrokeDasharray = "3 3",
   smoothingType = "basis",
 }: TelemetryChartProps) {
   // Determine if we need to fallback to timestamp_ms for X
@@ -146,8 +144,8 @@ export function TelemetryChart({
 
   const safeYDomain: [number, number] = yDomain ?? [0, 1];
 
-  const axisStroke = "var(--panel-border)";
-  const tickFill = "var(--text-muted)";
+  const axisStroke = "var(--text-secondary)";
+  const tickFill = "var(--text-primary)";
 
   return (
     <div
@@ -156,17 +154,10 @@ export function TelemetryChart({
       role="img"
       aria-label={`Telemetry chart for ${String(property)} vs elapsed time`}
     >
-      <div className="mb-1 text-xs text-[var(--text-muted)]">{`Telemetry chart for ${String(property)} vs elapsed time`}</div>
+      <div className="mb-1 text-xs text-[var(--text-primary)]">{`Telemetry chart for ${String(property)} vs elapsed time`}</div>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={shaped} margin={{ top: 8, right: 12, bottom: 16, left: 12 }}>
-          {showGrid && (
-            <CartesianGrid
-              stroke={axisStroke}
-              strokeDasharray={gridStrokeDasharray}
-              vertical
-              horizontal
-            />
-          )}
+          {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={axisStroke} opacity={0.2} />}
 
           <XAxis
             dataKey="x"
@@ -192,8 +183,8 @@ export function TelemetryChart({
             type={smooth ? smoothingType : "linear"}
             dataKey="y"
             isAnimationActive={false}
-            dot={{ stroke: "var(--accent-2)", strokeWidth: 1 }}
-            stroke={"var(--accent)"}
+            dot={{ stroke: "var(--accent-2)", strokeWidth: 1, r: 1 }}
+            stroke={"var(--accent-1)"}
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeLinejoin="round"

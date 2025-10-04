@@ -20,8 +20,6 @@ export function ReplayPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const [positionMs, setPositionMs] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [nextDelayMs, setNextDelayMs] = useState<number | null>(null);
   const [telemetryStream, setTelemetryStream] = useState<Denque<UnifiedTelemetry>>(
     new Denque<UnifiedTelemetry>([], { capacity: 2500 }),
   );
@@ -46,8 +44,8 @@ export function ReplayPage() {
           });
         },
         onTick: (ms) => setPositionMs(ms),
-        onSchedule: (d) => setNextDelayMs(d),
-        onPlayStateChange: (p) => setPlaying(p),
+        // onSchedule: (d) => setNextDelayMs(d),
+        // onPlayStateChange: (p) => setPlaying(p),
       });
     }
     return playerRef.current;
@@ -86,7 +84,6 @@ export function ReplayPage() {
     setCurrentStroke(null);
     setPreviousStroke(null);
     setPositionMs(0);
-    setNextDelayMs(null);
   };
 
   const dzMessage = getDropzoneMessage({ isLoading, loaded, fileName });
@@ -96,7 +93,7 @@ export function ReplayPage() {
       <h1 className="text-2xl font-bold">Replay</h1>
       <div
         data-testid="replay-dropzone"
-        className="flex h-28 items-center justify-center rounded border-2 border-dashed border-[var(--panel-border)] bg-[var(--panel-bg)] text-center text-sm whitespace-pre-line text-[var(--text-muted)]"
+        className="flex h-28 items-center justify-center rounded border-2 border-dashed border-[var(--bg-highlight)] bg-[var(--bg)] text-center text-sm whitespace-pre-line text-[var(--text-secondary)]"
         onDrop={onDrop}
         onDragOver={onDragOver}
       >
@@ -114,20 +111,15 @@ export function ReplayPage() {
           Stop
         </button>
         <button
-          className="rounded border bg-orange-100 px-3 py-1 text-orange-800"
+          className="rounded border px-3 py-1 text-[var(--accent-2)]/80 hover:bg-[var(--accent-2)]/10"
           onClick={onReset}
         >
           Reset
         </button>
-        <div className="text-sm text-[var(--text-muted)]">
-          t={positionMs}ms
-          {playing && typeof nextDelayMs === "number" && nextDelayMs > 0 ? (
-            <span className="ml-2">starting in {Math.ceil(nextDelayMs / 1000)}s</span>
-          ) : null}
-        </div>
+        <div className="text-sm text-[var(--text-muted)]">t={positionMs}ms</div>
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="flex w-full items-center justify-center">
+      <div id="dashboard" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="flex w-full items-center justify-center lg:row-span-2">
           <CircularDistanceGauge data={telemetry} />
         </div>
         <div className="w-full">

@@ -11,7 +11,7 @@ export function Collapsible({
 }) {
   const [open, setOpen] = useState<boolean>(defaultOpen);
   return (
-    <div className="rounded border border-[var(--border)]">
+    <div className="rounded]">
       <button
         type="button"
         className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"

@@ -2,31 +2,57 @@
 
 @layer base {
   :root {
-    /* Monokai Pro-inspired palette (default dark) */
-    --bg: #2d2a2e; /* background */
-    --panel-bg: #242225; /* panels/cards */
-    --panel-border: #403e41; /* subtle borders */
-    --text-primary: rgba(255, 255, 255, 0.9);
-    --text-muted: rgba(255, 255, 255, 0.6);
-    --accent: #78dce8; /* cyan */
-    --accent-2: #ab9df2; /* purple */
-    --accent-3: #ffd866; /* yellow */
-    --danger: #ff6188; /* pink/red */
+    --bg: #002b36; /* base03 */
+    --bg-highlight: #073642; /* base02 */
+    --text-primary: #839496; /* base0 */
+    --text-secondary: #586e75; /* base01 */
+    --text-emphasized: #93a1a1; /* base1 */
+    --accent-1: #b58900; /* yellow */
+    --accent-2: #cb4b16; /* orange */
+    --accent-3: #2aa198; /* cyan */
+    --accent-4: #859900; /* green */
+    --accent-5: #6c71c4; /* violet */
+    --accent-6: #dc322f; /* red */
+    --accent-7: #d33682; /* magenta */
+    --accent-8: #268bd2; /* blue */
 
     @apply bg-[var(--bg)] font-sans text-[var(--text-primary)];
   }
 
   /* Theming hook: data-theme attr can switch palettes later */
-  [data-theme="monokai-pro"] {
-    --bg: #2d2a2e;
-    --panel-bg: #242225;
-    --panel-border: #403e41;
-    --text-primary: rgba(255, 255, 255, 0.9);
-    --text-muted: rgba(255, 255, 255, 0.6);
-    --accent: #78dce8;
-    --accent-2: #ab9df2;
-    --accent-3: #ffd866;
-    --danger: #ff6188;
+  /* https://ethanschoonover.com/solarized/#usage-development */
+  [data-theme="solarized-dark"] {
+    --bg: #002b36; /* base03 */
+    --bg-highlight: #073642; /* base02 */
+    --text-primary: #839496; /* base0 */
+    --text-secondary: #586e75; /* base01 */
+    --text-emphasized: #93a1a1; /* base1 */
+    /* accents: */
+    --accent-1: #b58900; /* yellow */
+    --accent-2: #cb4b16; /* orange */
+    --accent-3: #2aa198; /* cyan */
+    --accent-4: #859900; /* green */
+    --accent-5: #6c71c4; /* violet */
+    --accent-6: #dc322f; /* red */
+    --accent-7: #d33682; /* magenta */
+    --accent-8: #268bd2; /* blue */
+  }
+
+  [data-theme="solarized-light"] {
+    --bg: #fdf6e3; /* base3 */
+    --bg-highlight: #eee8d5; /* base2 */
+    --text-primary: #657b83; /* base00 */
+    --text-secondary: #93a1a1; /* base1 */
+    --text-emphasized: #586e75; /* base01 */
+    /* accents: */
+    --accent-1: #b58900; /* yellow */
+    --accent-2: #cb4b16; /* orange */
+    --accent-3: #2aa198; /* cyan */
+    --accent-4: #859900; /* green */
+    --accent-5: #6c71c4; /* violet */
+    --accent-6: #dc322f; /* red */
+    --accent-7: #d33682; /* magenta */
+    --accent-8: #268bd2; /* blue */
   }
 
   body {

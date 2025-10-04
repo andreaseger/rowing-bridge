@@ -5,7 +5,7 @@ import { formatElapsedCompact, formatPaceSecondsPer500m } from "../utils/format"
 
 type Props = {
   data: UnifiedTelemetry | null;
-  size?: number; // Optional size prop, defaults to 260
+  padding?: number; // Padding as a ratio (0-1), defaults to 0.1
 };
 
 const DEFAULT_SIZE = 260; // default svg viewport (px)
@@ -16,7 +16,7 @@ function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
 }
 
-export default function CircularDistanceGauge({ data, size = DEFAULT_SIZE }: Props) {
+export default function CircularDistanceGauge({ data, padding = 0.05 }: Props) {
   const d = data ?? {
     timestamp_ms: Date.now(),
     strokeRate_spm: 0,
@@ -27,17 +27,16 @@ export default function CircularDistanceGauge({ data, size = DEFAULT_SIZE }: Pro
     heartRate_bpm: undefined,
   };
 
-  // Calculate proportional dimensions based on size
-  const center = size / 2;
-  const outerRadius = (size / DEFAULT_SIZE) * 120;
-  const innerRadius = (size / DEFAULT_SIZE) * 105;
-  const strokeWidth = (size / DEFAULT_SIZE) * 16;
-  const innerStrokeWidth = (size / DEFAULT_SIZE) * 12;
-  const tickStrokeWidth = (size / DEFAULT_SIZE) * 3;
-  const tickLength = (size / DEFAULT_SIZE) * 8;
-  const fontSize = (size / DEFAULT_SIZE) * 18;
-  const elapsedFontSize = (size / DEFAULT_SIZE) * 38;
-  const distanceFontSize = (size / DEFAULT_SIZE) * 22;
+  // Use fixed dimensions for the viewBox, but scale via CSS
+  const center = DEFAULT_SIZE / 2;
+  const outerRadius = 120;
+  const innerRadius = 105;
+  const innerStrokeWidth = 12;
+  const tickStrokeWidth = 3;
+  const tickLength = 8;
+  const fontSize = 18;
+  const elapsedFontSize = 38;
+  const distanceFontSize = 22;
 
   const distance = Math.max(0, Math.floor(d.distance_m ?? 0));
   const outerActive = distance % 100;
@@ -58,22 +57,21 @@ export default function CircularDistanceGauge({ data, size = DEFAULT_SIZE }: Pro
 
   return (
     <div
-      className="flex items-center justify-center"
+      className="flex items-center justify-center rounded border border-[var(--bg-highlight)] bg-[var(--bg)]"
+      style={{
+        padding: `${padding * 100}%`,
+        width: "100%",
+        height: "100%",
+      }}
       aria-label="Circular Distance Gauge"
       data-testid="circular-gauge"
     >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        {/* Outer track background (subtle) */}
-        <circle
-          cx={center}
-          cy={center}
-          r={outerRadius}
-          fill="none"
-          stroke="var(--panel-border)"
-          strokeOpacity={0.15}
-          strokeWidth={strokeWidth}
-        />
-
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${DEFAULT_SIZE} ${DEFAULT_SIZE}`}
+        style={{ maxWidth: "100%", maxHeight: "100%" }}
+      >
         {/* Outer ticks (100) */}
         <g>
           {ticks.map((i) => {
@@ -88,7 +86,7 @@ export default function CircularDistanceGauge({ data, size = DEFAULT_SIZE }: Pro
                 y1={p1.y}
                 x2={p2.x}
                 y2={p2.y}
-                stroke={active ? "#7dd3fc" : "#1f2937"}
+                stroke={active ? "var(--accent-1)" : "var(--bg-highlight)"}
                 strokeOpacity={active ? 0.95 : 0.35}
                 strokeWidth={tickStrokeWidth}
                 data-testid="outer-tick"
@@ -104,7 +102,7 @@ export default function CircularDistanceGauge({ data, size = DEFAULT_SIZE }: Pro
           cy={center}
           r={innerRadius}
           fill="none"
-          stroke="#64748b"
+          stroke="var(--text-secondary)"
           strokeOpacity={0.2}
           strokeWidth={innerStrokeWidth}
         />
@@ -113,29 +111,29 @@ export default function CircularDistanceGauge({ data, size = DEFAULT_SIZE }: Pro
           cy={center}
           r={innerRadius}
           fill="none"
-          stroke="#94a3b8"
+          stroke="var(--accent-3)"
           strokeOpacity={0.7}
           strokeWidth={innerStrokeWidth}
           strokeDasharray={dash}
-          strokeLinecap="round"
+          strokeLinecap="butt"
           transform={`rotate(90 ${center} ${center})`}
         />
 
         {/* Center metrics */}
         <text
           x={center}
-          y={center - (size / DEFAULT_SIZE) * 30}
+          y={center - 30}
           textAnchor="middle"
-          fill="var(--text-muted)"
+          fill="var(--accent-2)"
           fontSize={fontSize}
         >
           {hrOrPace}
         </text>
         <text
           x={center}
-          y={center + (size / DEFAULT_SIZE) * 10}
+          y={center + 10}
           textAnchor="middle"
-          fill="white"
+          fill="var(--text-primary)"
           fontSize={elapsedFontSize}
           fontWeight={700}
         >
@@ -143,9 +141,9 @@ export default function CircularDistanceGauge({ data, size = DEFAULT_SIZE }: Pro
         </text>
         <text
           x={center}
-          y={center + (size / DEFAULT_SIZE) * 48}
+          y={center + 48}
           textAnchor="middle"
-          fill="white"
+          fill="var(--accent-1)"
           fontSize={distanceFontSize}
           fontWeight={600}
         >

@@ -78,4 +78,10 @@ describe("CircularDistanceGauge", () => {
     const r2 = render(<CircularDistanceGauge data={{ ...base, elapsedTime_s: 3665 }} />);
     expect(r2.getByText("1:01:05")).toBeTruthy();
   });
+
+  test("accepts padding prop for responsive sizing", () => {
+    const { container } = render(<CircularDistanceGauge data={base} padding={0.2} />);
+    const wrapper = container.firstChild as HTMLElement;
+    expect(wrapper.style.padding).toBe("20%");
+  });
 });

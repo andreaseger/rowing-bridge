@@ -6,7 +6,6 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
   ResponsiveContainer,
 } from "recharts";
 
@@ -117,29 +116,28 @@ const ForceCurveRechartsComponent = memo(function ForceCurveRecharts({
     (stroke?.samples && stroke.samples.length > 0) ||
     (previousStroke?.samples && previousStroke.samples.length > 0);
 
+  const axisStroke = "var(--text-secondary)";
+  const tickFill = "var(--text-primary)";
+
   return (
     <div
       data-testid="force-curve-recharts"
-      className="min-h-[220px] rounded border border-[var(--panel-border)] bg-[var(--panel-bg)] p-2"
+      className="min-h-[220px] rounded border border-[var(--bg-highlight)] bg-[var(--bg)] p-2"
     >
-      <div className="mb-1 text-xs text-[var(--text-muted)]">Force Curve</div>
+      <div className="mb-1 text-xs text-[var(--text-primary)]">Force Curve</div>
       {!hasData ? (
-        <div className="flex h-[180px] items-center justify-center text-xs text-[var(--text-muted)]">
+        <div className="flex h-[180px] items-center justify-center text-xs text-[var(--text-secondary)]">
           No strokes yet
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={180}>
           <ComposedChart data={chartData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--text-muted)" opacity={0.2} />
+            <CartesianGrid strokeDasharray="3 3" stroke={axisStroke} opacity={0.2} />
             <XAxis
               dataKey="position"
-              label={{
-                value: "Position",
-                position: "insideBottom",
-                offset: -5,
-                style: { fontSize: 12, fill: "var(--text-muted)" },
-              }}
-              tick={{ fontSize: 12, fill: "var(--text-muted)" }}
+              tick={{ fontSize: 12, fill: tickFill }}
+              axisLine={{ stroke: axisStroke }}
+              tickLine={{ stroke: axisStroke }}
               domain={[0, 20]}
             />
             <YAxis
@@ -147,20 +145,12 @@ const ForceCurveRechartsComponent = memo(function ForceCurveRecharts({
                 value: "Force",
                 angle: -90,
                 position: "insideLeft",
-                style: { fontSize: 12, fill: "var(--text-muted)" },
+                style: { fontSize: 12, fill: tickFill },
               }}
-              tick={{ fontSize: 12, fill: "var(--text-muted)" }}
+              tick={{ fontSize: 12, fill: tickFill }}
+              axisLine={{ stroke: axisStroke }}
+              tickLine={{ stroke: axisStroke }}
               domain={[0, 45]}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "var(--panel-bg)",
-                border: "1px solid var(--panel-border)",
-                borderRadius: "4px",
-                fontSize: "12px",
-              }}
-              labelStyle={{ color: "var(--text-primary)" }}
-              itemStyle={{ color: "var(--text-primary)" }}
             />
 
             {/* Previous stroke as faded area */}
@@ -169,11 +159,12 @@ const ForceCurveRechartsComponent = memo(function ForceCurveRecharts({
                 type="monotone"
                 dataKey="previous"
                 name="Previous"
-                stroke="var(--text-muted)"
+                stroke="var(--accent-8)"
                 strokeWidth={1}
-                fill="var(--text-muted)"
+                fill="var(--accent-8)"
                 fillOpacity={0.2}
                 strokeOpacity={0.4}
+                activeDot={false}
                 isAnimationActive={false}
               />
             )}
@@ -184,11 +175,11 @@ const ForceCurveRechartsComponent = memo(function ForceCurveRecharts({
                 type="monotone"
                 dataKey="current"
                 name="Current"
-                stroke="var(--accent)"
+                stroke="var(--accent-3)"
                 strokeWidth={2}
                 dot={false}
-                activeDot={{ r: 4 }}
-                // activeDot={false}
+                // activeDot={{ r: 4 }}
+                activeDot={false}
                 animationDuration={500}
               />
             )}

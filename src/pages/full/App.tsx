@@ -11,7 +11,6 @@ import { FtmsClient } from "@/features/ftms/ble";
 import { SmartRowClient } from "@/features/smartrow/ble";
 import type { ForceCurveStroke } from "@/features/smartrow/parser";
 import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
-import Collapsible from "@/frontend/components/Collapsible";
 import ForceCurveRechartsComponent from "@/frontend/components/ForceCurveRecharts";
 import TelemetryPanel from "@/frontend/components/TelemetryPanel";
 // Reuse existing clients and types
@@ -32,14 +31,15 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [values, setValues] = useState<UnifiedTelemetry | null>(null);
   const [currentStroke, setCurrentStroke] = useState<ForceCurveStroke | null>(null);
   const [previousStroke, setPreviousStroke] = useState<ForceCurveStroke | null>(null);
-  const [log, setLog] = useState<string[]>([]);
   const [recActive, setRecActive] = useState(false);
   const [mode, setMode] = useState<"smartrow" | "ftms">(initialMode ?? "smartrow");
   const [antStatus, setAntStatus] = useState<string>("disconnected");
   const [antConfig, setAntConfig] = useState<Awaited<ReturnType<typeof getAntConfig>> | null>(null);
-  const [logLevel, setLogLevelState] = useState<"ERROR" | "WARN" | "INFO" | "DEBUG">("ERROR");
+  const [logLevel] = useState<"ERROR" | "WARN" | "INFO" | "DEBUG">("ERROR");
 
-  const appendLog = (line: string) => setLog((prev) => [...prev.slice(-200), line]);
+  const appendLog = (line: string) => {
+    console.log(line);
+  };
 
   // Load ANT+ configuration on component mount
   useEffect(() => {
@@ -57,12 +57,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   useEffect(() => {
     setAntLogLevel(logLevel);
   }, [logLevel]);
-
-  const onLogLevelChange = (newLevel: "ERROR" | "WARN" | "INFO" | "DEBUG") => {
-    setLogLevelState(newLevel);
-    setAntLogLevel(newLevel);
-    appendLog(`Log level changed to ${newLevel}`);
-  };
 
   const ensureRecorder = () => {
     if (!recorderRef.current) recorderRef.current = new Recorder({ label: mode });
@@ -152,6 +146,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         appendLog("ANT+ broadcaster reset");
       }
 
+      telemetryQueueRef.current.clear();
       appendLog(`${mode} reset completed`);
     } catch (e) {
       appendLog("Reset failed: " + ((e as any)?.message ?? String(e)));
@@ -306,7 +301,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         </button>
         <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
         <button
-          className="rounded border bg-orange-100 px-3 py-1 text-orange-800 hover:bg-orange-200"
+          className="rounded border px-3 py-1 text-[var(--accent-2)]/80 hover:bg-[var(--accent-2)]/10"
           onClick={onReset}
           disabled={status !== "connected"}
           title="Reset device and zero all values"
@@ -341,7 +336,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         </button>
       </div>
 
-      <div className="text-sm text-[var(--text-muted)]">
+      <div className="text-sm text-[var(--text-secondary)]">
         Status: {status} • ANT+:
         {antStatus === "broadcasting"
           ? "broadcasting"
@@ -353,56 +348,32 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       </div>
 
       {/* Main dashboard with responsive layout */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-8">
-        {/* Left column: Circular gauge */}
-        <div className="flex min-h-[540px] items-center justify-center">
-          <CircularDistanceGauge data={values} size={520} />
+      <div id="dashboard" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="flex w-full items-center justify-center lg:row-span-2">
+          <CircularDistanceGauge data={values} />
         </div>
-
-        {/* Right column: Telemetry and Force Curve stacked */}
-        <div className="flex min-h-[540px] flex-col gap-4">
+        <div className="w-full">
           <TelemetryPanel data={values} />
+        </div>
+        <div className="w-full">
           {currentStroke && (
             <ForceCurveRechartsComponent stroke={currentStroke} previousStroke={previousStroke} />
           )}
         </div>
       </div>
 
-      <Collapsible title="Log" defaultOpen={false}>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-[var(--text-muted)]">Log Level:</span>
-          <select
-            className="rounded border px-2 py-1 text-sm"
-            value={logLevel}
-            onChange={(e) =>
-              onLogLevelChange(e.target.value as "ERROR" | "WARN" | "INFO" | "DEBUG")
-            }
-          >
-            <option value="ERROR">ERROR</option>
-            <option value="WARN">WARN</option>
-            <option value="INFO">INFO</option>
-            <option value="DEBUG">DEBUG</option>
-          </select>
-        </div>
-        <div className="max-h-48 overflow-auto rounded border border-[var(--panel-border)] bg-[var(--panel-bg)] p-2 text-xs text-[var(--text-primary)]">
-          {log.map((l, i) => (
-            <div key={i}>{l}</div>
-          ))}
-        </div>
-      </Collapsible>
-
       {/* Bottom mode switch */}
-      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--panel-border)] pt-2">
-        <div className="text-sm text-[var(--text-muted)]">Mode</div>
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--bg-highlight)] pt-2">
+        <div className="text-sm text-[var(--text-primary)]">Mode</div>
         <div className="flex items-center gap-2">
           <button
-            className={`rounded border px-3 py-1 ${mode === "smartrow" ? "bg-white text-gray-900" : ""}`}
+            className={`rounded border px-3 py-1 ${mode === "smartrow" ? "bg-[var(--text-emphasized)] text-gray-900" : ""}`}
             onClick={() => setMode("smartrow")}
           >
             SmartRow
           </button>
           <button
-            className={`rounded border px-3 py-1 ${mode === "ftms" ? "bg-white text-gray-900" : ""}`}
+            className={`rounded border px-3 py-1 ${mode === "ftms" ? "bg-[var(--text-emphasized)] text-gray-900" : ""}`}
             onClick={() => setMode("ftms")}
           >
             FTMS
