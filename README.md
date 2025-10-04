@@ -1,6 +1,6 @@
 # Rowing Bridge
 
-Rowing Bridge collects rowing-machine telemetry and rebroadcasts it as ANT+ Fitness Equipment data. A Bun backend hosts the WebSocket API and ANT+ bridge while the bundled frontend handles BLE device connections.
+Bridge BLE rowing machine data to ANT+ Fitness Equipment for Garmin watch compatibility. Supports SmartRow and FTMS rowing machines with live telemetry and ANT+ broadcasting.
 
 ## Quick Start
 
@@ -11,7 +11,14 @@ bun dev          # development with HMR
 bun start        # production-like run
 ```
 
+**Requires Chrome-based browser** for WebBluetooth & WebUSB support.
+
 Open `http://localhost:3000` while the server is running to access the UI.
+
+### Run Modes
+
+- **Full Client** (`/full`): Complete client side solution with WebBluetooth device connection and WebUSB ANT+ dongle support
+- **Split Mode** (`/`): WebBluetooth device connection only, streams to backend via WebSocket where the ANT+ dongle is connected and used for broadcasting
 
 ## Configuration
 
@@ -46,7 +53,14 @@ bun type-check  # TypeScript type checking
 bun pre-commit  # full validation pipeline
 ```
 
-## Further Reading
+### Replay Function
 
-- `docs/` – protocol specifics, data-page mappings, SmartRow notes
-- `TASKS.md` – roadmap, milestones, and in-progress work
+The `/replay` page allows loading and replaying recorded rowing sessions for debugging and development purposes. Drag and drop JSON recording files to visualize telemetry data and force curves.
+
+## Acknowledgments
+
+This project builds upon the foundational SmartRow parsing and ANT+ broadcasting logic from [pirowflo](https://github.com/inonoob/pirowflo).
+
+## Disclaimer
+
+This project was developed with the assistance of AI coding agents to accelerate implementation and ensure comprehensive testing.
