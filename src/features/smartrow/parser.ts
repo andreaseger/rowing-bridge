@@ -23,7 +23,6 @@ export type SmartRowValues = {
   total_strokes: number;
   total_distance_m: number;
   pace_inst: number;
-  speed: number;
   watts: number;
   watts_avg: number;
   total_kcal: number;
@@ -42,7 +41,6 @@ export const INITIAL_VALUES: SmartRowValues = {
   total_strokes: 0,
   total_distance_m: 0,
   pace_inst: 0,
-  speed: 0,
   watts: 0,
   watts_avg: 0,
   total_kcal: 0,
@@ -134,7 +132,6 @@ export function parsePaceMessage(
     total_distance_m:
       readInt(event, FRAME_SPECS.e.distance, current.total_distance_m) || current.total_distance_m,
     pace_inst: halted ? 0 : paceInst,
-    speed: halted ? 0 : paceInst !== 0 ? Math.floor((500 * 100) / paceInst) : 0,
     pace_avg: paceAvg,
   };
 }

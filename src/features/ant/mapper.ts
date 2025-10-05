@@ -16,21 +16,17 @@ export function mapTelemetryToAntModel(telemetry: Telemetry, currentModel: AntFe
 
     // Update telemetry values from incoming data
     elapsed_s: telemetry.elapsedTime_s ?? currentModel.elapsed_s,
-    // Handle distance reset properly - if telemetry has valid distance, use it
-    // If telemetry distance is 0 and we're not in a reset scenario, keep current distance
-    // This allows explicit resets while preserving distance during normal operation
     distance_m:
       typeof telemetry.distance_m === "number" ? telemetry.distance_m : currentModel.distance_m,
-    speed_ms: telemetry.speed_ms ?? currentModel.speed_ms,
-    heartRate_bpm: 0xff, // Always invalid - heart rate stays in webapp only
+
     strokeRate_spm: telemetry.strokeRate_spm,
     power_w: telemetry.power_w ?? currentModel.power_w,
     strokeCount: telemetry.strokeCount,
+    // semantics of Strokelength in ANT+ might be different from the one in the telemetry
     strokeLength_m: telemetry.strokeLength_m ?? currentModel.strokeLength_m,
 
-    // Derive resistance from power if available
-    resistance_pct: deriveResistanceFromPower(telemetry.power_w) ?? currentModel.resistance_pct,
-
+    // Derived data
+    speed_ms: telemetry.speed_ms ?? currentModel.speed_ms,
     // State management based on data activity
     feState: deriveFitnessEquipmentState(telemetry, currentModel),
   };
@@ -60,19 +56,6 @@ function deriveFitnessEquipmentState(
 
   // Default to ready state
   return FE_STATE.READY;
-}
-
-/**
- * Estimates resistance percentage from power output
- * This is a heuristic mapping since power-to-resistance is equipment-specific
- */
-function deriveResistanceFromPower(power_w?: number): number | null {
-  if (!power_w || power_w <= 0) return null;
-
-  // Rough mapping: assume max power ~400W = 100% resistance
-  // This is a placeholder - real implementation would need equipment-specific curves
-  const resistance = Math.min(100, (power_w / 400) * 100);
-  return Math.round(resistance);
 }
 
 /**

@@ -126,7 +126,7 @@ export function ReplayPage() {
           <TelemetryPanel data={telemetry} />
         </div>
         <div className="w-full">
-          <TelemetryChart data={telemetryStream.toArray()} property="power_w" />
+          <TelemetryChart data={telemetryStream.toArray()} initialProperty="power_w" />
         </div>
         <div className="w-full lg:col-span-2">
           <ForceCurveRechartsComponent stroke={currentStroke} previousStroke={previousStroke} />

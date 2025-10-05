@@ -44,6 +44,7 @@ The reset sequence consists of the following bytes sent sequentially with 20ms d
 ```
 
 This sequence:
+
 - Zeros all telemetry values on the device
 - Resets the internal session state
 - Restarts the data transmission cycle
@@ -51,6 +52,7 @@ This sequence:
 ## Frame Types and Structure
 
 All frames follow a consistent structure:
+
 - **Frame Type**: Single character identifier (first byte)
 - **Distance**: 5-digit distance value in meters (bytes 1-5)
 - **Data Fields**: Variable format specific to frame type
@@ -58,17 +60,17 @@ All frames follow a consistent structure:
 
 ### Frame Identifiers
 
-| Frame | Description | Content |
-|-------|-------------|---------|
-| `a` | Energy/Kcal Message | Distance + Energy expenditure |
-| `b` | Work/Stroke Length Message | Distance + Work + Stroke length |
-| `c` | Power Message | Distance + Instant power + Average power |
-| `d` | Stroke Rate/Count Message | Distance + Stroke rate + Total strokes |
-| `e` | Pace Message | Distance + Instant pace + Average pace |
-| `f` | Force Message | Distance + Force value (non-V3 only) |
-| `x` | Force Curve Part 1 | Distance + First 7 force samples |
-| `y` | Force Curve Part 2 | Distance + Next 8 force samples |
-| `z` | Force Curve Part 3 | Distance + Additional samples (typically padding) |
+| Frame | Description                | Content                                           |
+| ----- | -------------------------- | ------------------------------------------------- |
+| `a`   | Energy/Kcal Message        | Distance + Energy expenditure                     |
+| `b`   | Work/Stroke Length Message | Distance + Work + Stroke length                   |
+| `c`   | Power Message              | Distance + Instant power + Average power          |
+| `d`   | Stroke Rate/Count Message  | Distance + Stroke rate + Total strokes            |
+| `e`   | Pace Message               | Distance + Instant pace + Average pace            |
+| `f`   | Force Message              | Distance + Force value (non-V3 only)              |
+| `x`   | Force Curve Part 1         | Distance + First 7 force samples                  |
+| `y`   | Force Curve Part 2         | Distance + Next 8 force samples                   |
+| `z`   | Force Curve Part 3         | Distance + Additional samples (typically padding) |
 
 ## Data Parsing and Value Conversion
 
@@ -79,6 +81,7 @@ All frames contain a 5-character distance field representing cumulative meters r
 ### Frame-Specific Data Formats
 
 #### Frame `a` - Energy/Kcal Message
+
 ```
 Frame: aDDDDDKKKK
 - DDDDD: Distance (5 digits, meters)
@@ -86,6 +89,7 @@ Frame: aDDDDDKKKK
 ```
 
 #### Frame `b` - Work/Stroke Length Message
+
 ```
 Frame: bDDDDDWSSS
 - DDDDD: Distance (5 digits, meters)
@@ -94,6 +98,7 @@ Frame: bDDDDDWSSS
 ```
 
 #### Frame `c` - Power Message
+
 ```
 Frame: cDDDDDPWWAAAA
 - DDDDD: Distance (5 digits, meters)
@@ -102,6 +107,7 @@ Frame: cDDDDDPWWAAAA
 ```
 
 #### Frame `d` - Stroke Rate/Count Message
+
 ```
 Frame: dDDDDDRR_TTTT
 - DDDDD: Distance (5 digits, meters)
@@ -111,6 +117,7 @@ Frame: dDDDDDRR_TTTT
 ```
 
 #### Frame `e` - Pace Message
+
 ```
 Frame: eDDDDDMMSSTTUU
 - DDDDD: Distance (5 digits, meters)
@@ -126,6 +133,7 @@ Pace Calculation:
 ```
 
 #### Frame `f` - Force Message
+
 ```
 Frame: fDDDDDFFFF
 - DDDDD: Distance (5 digits, meters)
@@ -150,6 +158,7 @@ A complete force curve sequence provides up to 21 force samples representing the
 ### Force Value Encoding
 
 Force samples are encoded as ASCII characters representing values 0-43:
+
 - Character `!` (ASCII 33) = Force value 0
 - Character `"` (ASCII 34) = Force value 1
 - ...
@@ -162,18 +171,21 @@ Force samples are encoded as ASCII characters representing values 0-43:
 ### V3 Detection
 
 V3 devices are detected when incoming data contains:
+
 - `"V3.00"` string indicating V3 firmware
 - `"KEYLOCK"` string indicating V3 protocol with keylock authentication
 
 ### V3 Data Decryption
 
 V3 frames encrypt characters 1-5 of each frame:
+
 ```
 Original: DDDDD...
 Encrypted: EEEEE...
 ```
 
 Decryption process:
+
 1. Extract bytes 1-5 from the frame
 2. Apply bit operation: `(byte & 0x0F) | 0x30`
 3. Convert back to ASCII characters
@@ -181,6 +193,7 @@ Decryption process:
 ### V3 Keylock Authentication
 
 When a KEYLOCK message is received:
+
 ```
 KEYLOCKKKKKKKKKKKKKKKKKKKCSS
 - KKKKKKKKKKKKKKKKKKKK: 16-character key
@@ -188,6 +201,7 @@ KEYLOCKKKKKKKKKKKKKKKKKKKCSS
 ```
 
 Response calculation:
+
 1. Verify checksum matches sum of key bytes
 2. Extract key portion (bytes 11-14)
 3. Apply transformation: `floor((value * 17923) / 256)`
@@ -199,6 +213,7 @@ Response calculation:
 ### Session State
 
 The client maintains the following state:
+
 - **Current Values**: Latest parsed telemetry data
 - **Session Start Time**: Timestamp when first data was received
 - **Halted State**: Whether rowing is paused (detected from force frame)
@@ -207,6 +222,7 @@ The client maintains the following state:
 ### Halted Detection
 
 The device enters "halted" state when:
+
 - Force frame (`f`) contains `!` characters in the force field
 - Stroke rate and power values are zeroed during halted periods
 - Pace and speed calculations are suppressed during halted state
@@ -237,36 +253,36 @@ The SmartRow protocol provides comprehensive rowing telemetry data across multip
 
 ### Core Rowing Metrics
 
-| Field | Description | Unit | Frame Source | Notes |
-|-------|-------------|------|--------------|-------|
-| **Distance** | Total distance rowed | meters | All frames | Cumulative value across session |
-| **Stroke Rate** | Current rowing cadence | strokes per minute (spm) | Frame `d` | Encoded as half-spm, multiplied by 2 |
-| **Stroke Count** | Total number of strokes | count | Frame `d` | Cumulative across session |
-| **Power** | Instantaneous power output | watts | Frame `c` | Zero when rowing is halted |
-| **Average Power** | Average power across session | watts | Frame `c` | 0.1W resolution, divide raw value by 10 |
-| **Pace** | Current pace (time per 500m) | seconds/500m | Frame `e` | Zero when rowing is halted |
-| **Average Pace** | Average pace across session | seconds/500m | Frame `e` | - |
-| **Speed** | Current speed | cm/s | Frame `e` | Derived from pace: `floor((500 * 100) / pace)` |
-| **Work** | Total work performed | joules | Frame `b` | 0.1J resolution, divide raw value by 10 |
-| **Energy** | Total energy expenditure | kilocalories | Frame `a` | - |
-| **Stroke Length** | Average length per stroke | cm | Frame `b` | - |
-| **Force** | Force applied during stroke | newtons | Frame `f` | Non-V3 devices only, varies by firmware |
-| **Elapsed Time** | Session duration | seconds | Calculated | Time since session start |
+| Field             | Description                  | Unit                     | Frame Source | Notes                                          |
+| ----------------- | ---------------------------- | ------------------------ | ------------ | ---------------------------------------------- |
+| **Distance**      | Total distance rowed         | meters                   | All frames   | Cumulative value across session                |
+| **Stroke Rate**   | Current rowing cadence       | strokes per minute (spm) | Frame `d`    | Encoded as half-spm, multiplied by 2           |
+| **Stroke Count**  | Total number of strokes      | count                    | Frame `d`    | Cumulative across session                      |
+| **Power**         | Instantaneous power output   | watts                    | Frame `c`    | Zero when rowing is halted                     |
+| **Average Power** | Average power across session | watts                    | Frame `c`    | 0.1W resolution, divide raw value by 10        |
+| **Pace**          | Current pace (time per 500m) | seconds/500m             | Frame `e`    | Zero when rowing is halted                     |
+| **Average Pace**  | Average pace across session  | seconds/500m             | Frame `e`    | -                                              |
+| **Speed**         | Current speed                | cm/s                     | Frame `e`    | Derived from pace: `floor((500 * 100) / pace)` |
+| **Work**          | Total work performed         | joules                   | Frame `b`    | 0.1J resolution, divide raw value by 10        |
+| **Energy**        | Total energy expenditure     | kilocalories             | Frame `a`    | -                                              |
+| **Stroke Length** | Average length per stroke    | cm                       | Frame `b`    | -                                              |
+| **Force**         | Force applied during stroke  | newtons                  | Frame `f`    | Non-V3 devices only, varies by firmware        |
+| **Elapsed Time**  | Session duration             | seconds                  | Calculated   | Time since session start                       |
 
 ### Force Curve Data
 
-| Field | Description | Unit | Frame Source | Notes |
-|-------|-------------|------|--------------|-------|
-| **Force Samples** | Individual force measurements | relative units | Frames `x`, `y`, `z` | Up to 21 samples per stroke, ASCII encoded (0-43 range), requires device-specific calibration |
-| **Sample Position** | Position within stroke | index (0-20) | Frames `x`, `y`, `z` | 0 = catch, 20 = finish |
+| Field               | Description                   | Unit           | Frame Source         | Notes                                                                                         |
+| ------------------- | ----------------------------- | -------------- | -------------------- | --------------------------------------------------------------------------------------------- |
+| **Force Samples**   | Individual force measurements | relative units | Frames `x`, `y`, `z` | Up to 21 samples per stroke, ASCII encoded (0-43 range), requires device-specific calibration |
+| **Sample Position** | Position within stroke        | index (0-20)   | Frames `x`, `y`, `z` | 0 = catch, 20 = finish                                                                        |
 
 ### Session State
 
-| Field | Description | Type | Notes |
-|-------|-------------|------|-------|
-| **Halted State** | Whether rowing is paused | boolean | Detected from force frame data |
+| Field                  | Description                  | Type      | Notes                             |
+| ---------------------- | ---------------------------- | --------- | --------------------------------- |
+| **Halted State**       | Whether rowing is paused     | boolean   | Detected from force frame data    |
 | **Session Start Time** | When data transmission began | timestamp | Used for elapsed time calculation |
-| **Protocol Version** | V3 or earlier detection | version | Affects frame processing |
+| **Protocol Version**   | V3 or earlier detection      | version   | Affects frame processing          |
 
 ### Data Availability Notes
 

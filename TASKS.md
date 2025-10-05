@@ -5,6 +5,7 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
 ## ✅ Fully Implemented
 
 **Core Architecture:**
+
 - WebSocket server with ANT+ USB dongle integration
 - SmartRow and FTMS BLE device connectors (Web Bluetooth)
 - Unified telemetry model with JSON Schema validation
@@ -13,6 +14,7 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
 - Comprehensive test suite (134 tests, 540 assertions)
 
 **Backend Service:**
+
 - Bun.serve WebSocket endpoint (`/ws`) - ✅ Complete
 - ANT+ bridge module with USB adapter abstraction - ✅ Complete
 - Control state mirroring and telemetry broadcasting - ✅ Complete
@@ -20,6 +22,7 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
 - OpenAPI/AsyncAPI specifications - ✅ Complete
 
 **Web App:**
+
 - Live metrics UI (pace, stroke rate, power, distance, HR) - ✅ Complete
 - Device mode switching (SmartRow/FTMS) - ✅ Complete
 - Activity controls (start/stop/reset/recording) - ✅ Complete
@@ -27,6 +30,7 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
 - Responsive design with Tailwind CSS - ✅ Complete
 
 **Data Pipeline:**
+
 - Unified telemetry mapping from both device types - ✅ Complete
 - SmartRow force curve parsing (x/y/z frames) - ✅ Complete
 - Real-time ANT+ broadcasting (4Hz) - ✅ Complete
@@ -35,6 +39,7 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
 ## 🔄 Minor Enhancements
 
 **Future Tasks:**
+
 - [ ] Device selector UI (currently mode-based)
 - [ ] Validate incoming telemetry against JSON Schema (server-side)
 - [ ] Refine SmartRow pace_avg calculation and tests
@@ -51,6 +56,7 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
 ## 🎯 Ready for Production Use
 
 The implementation delivers a complete MVP:
+
 1. Connect to SmartRow or FTMS rowing machine via Web Bluetooth
 2. View live workout metrics in responsive dashboard
 3. Broadcast data via ANT+ USB dongle for Garmin watch recording

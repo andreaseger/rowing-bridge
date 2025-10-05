@@ -29,7 +29,6 @@ test("parse e frame computes pace and speed", () => {
   const raw = "e00002115110"; // distance=2m, pace=1:15=75s, avg=1:10
   const out = parseSmartRowEvent(raw, INITIAL_VALUES);
   expect(out.pace_inst).toBe(75);
-  expect(out.speed).toBe(Math.floor((500 * 100) / 75));
   expect(out.pace_avg).toBe(70);
 });
 
@@ -95,16 +94,14 @@ test("parseStrokeRateStrokeCountMessage updates sr and strokes; sr zero when hal
   expect(halted.total_strokes).toBe(1);
 });
 
-test("parsePaceMessage computes pace, speed and avg; zeros when halted for inst/speed", () => {
+test("parsePaceMessage computes pace, and avg; zeros when halted for inst/speed", () => {
   const raw = "e00002115110"; // dist=2, pace=1:15=75s, avg=1:10
   const active = apply(INITIAL_VALUES, parsePaceMessage(raw, INITIAL_VALUES, false));
   expect(active.pace_inst).toBe(75);
-  expect(active.speed).toBe(Math.floor((500 * 100) / 75));
   expect(active.pace_avg).toBe(70);
 
   const halted = apply(INITIAL_VALUES, parsePaceMessage(raw, INITIAL_VALUES, true));
   expect(halted.pace_inst).toBe(0);
-  expect(halted.speed).toBe(0);
   expect(halted.pace_avg).toBe(70);
 });
 
@@ -253,7 +250,7 @@ test("parseSmartRowEvent limits force curve history to 10 strokes", () => {
     values = parseSmartRowEvent(`z${distanceStr}!!!!!!!AB`, values, { nowMs: time + 200 });
   }
 
-  // Should only keep last 10
+  // Should only keep last 3
   expect(values.latest_force_curves.length).toBe(10);
   expect(values.latest_force_curves[0]?.distance).toBe(266); // 250 + 2*8 (first 2 dropped)
   expect(values.latest_force_curves[9]?.distance).toBe(338); // 250 + 11*8

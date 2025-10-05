@@ -38,9 +38,9 @@ test("mapTelemetryToAntModel updates all telemetry fields", () => {
     strokeCount: 100,
     distance_m: 500,
     elapsedTime_s: 120,
-    speed_ms: 2.5,
+    pace_s_500m: 100,
     power_w: 180,
-    heartRate_bpm: 150,
+    speed_ms: 5,
     strokeLength_m: 1.5,
   };
 
@@ -49,8 +49,7 @@ test("mapTelemetryToAntModel updates all telemetry fields", () => {
 
   expect(updatedModel.elapsed_s).toBe(120);
   expect(updatedModel.distance_m).toBe(500);
-  expect(updatedModel.speed_ms).toBe(2.5);
-  expect(updatedModel.heartRate_bpm).toBe(0xff); // Always invalid - heart rate is webapp-only
+  expect(updatedModel.speed_ms).toBe(5);
   expect(updatedModel.strokeRate_spm).toBe(24);
   expect(updatedModel.power_w).toBe(180);
   expect(updatedModel.strokeCount).toBe(100);
@@ -177,40 +176,4 @@ test("AntUtils.encodeResistance function", () => {
   expect(AntUtils.encodeResistance(100)).toBe(200); // 100% * 2
   expect(AntUtils.encodeResistance(150)).toBe(200); // Clamped to max
   expect(AntUtils.encodeResistance(-10)).toBe(0); // Clamped to min
-});
-
-test("Resistance derivation from power", () => {
-  const currentModel = createTestFeModel();
-
-  // Test with moderate power
-  const moderatePower: Telemetry = {
-    timestamp_ms: Date.now(),
-    strokeRate_spm: 20,
-    strokeCount: 10,
-    power_w: 200, // Should be ~50% resistance (200/400)
-  };
-
-  const result = mapTelemetryToAntModel(moderatePower, currentModel);
-  expect(result.resistance_pct).toBe(50);
-
-  // Test with high power (should be clamped)
-  const highPower: Telemetry = {
-    timestamp_ms: Date.now(),
-    strokeRate_spm: 20,
-    strokeCount: 10,
-    power_w: 500, // Should be clamped to 100%
-  };
-
-  const result2 = mapTelemetryToAntModel(highPower, currentModel);
-  expect(result2.resistance_pct).toBe(100);
-
-  // Test with no power (should preserve current)
-  const noPower: Telemetry = {
-    timestamp_ms: Date.now(),
-    strokeRate_spm: 20,
-    strokeCount: 10,
-  };
-
-  const result3 = mapTelemetryToAntModel(noPower, currentModel);
-  expect(result3.resistance_pct).toBe(currentModel.resistance_pct);
 });

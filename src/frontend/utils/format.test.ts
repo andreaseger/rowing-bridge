@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { formatElapsedCompact, formatPaceSecondsPer500m } from "./format";
+import { formatElapsedCompact, formatPaceSecondsPer500m, formatSpeed } from "./format";
 
 describe("formatPaceSecondsPer500m", () => {
   test("returns dash for invalid", () => {
@@ -22,5 +22,15 @@ describe("formatElapsedCompact", () => {
   test("hh:mm:ss at or above hour", () => {
     expect(formatElapsedCompact(3600)).toBe("1:00:00");
     expect(formatElapsedCompact(3665)).toBe("1:01:05");
+  });
+});
+
+describe("formatSpeed", () => {
+  test("returns dash for invalid", () => {
+    expect(formatSpeed(undefined)).toBe("-");
+    expect(formatSpeed(0)).toBe("-");
+  });
+  test("formats speed as km/h", () => {
+    expect(formatSpeed(5)).toBe("18.0 km/h");
   });
 });

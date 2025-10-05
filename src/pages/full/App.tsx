@@ -69,21 +69,21 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         const usbAdapter = await createUsbAdapter({ implementation: "webusb" });
         antBroadcasterRef.current = new AntFeBroadcaster(usbAdapter);
 
-        // Set up telemetry update handler
-        const updateTelemetry = () => {
-          const queue = telemetryQueueRef.current;
-          const latest = queue.shift();
-          if (latest) {
-            antBroadcasterRef.current?.updateTelemetry(latest);
-          }
-        };
+        // // Set up telemetry update handler
+        // const updateTelemetry = () => {
+        //   const queue = telemetryQueueRef.current;
+        //   const latest = queue.shift();
+        //   if (latest) {
+        //     antBroadcasterRef.current?.updateTelemetry(latest);
+        //   }
+        // };
 
-        // Update ANT+ broadcaster every 250ms (4Hz broadcast rate)
-        const antInterval = setInterval(updateTelemetry, 250);
+        // // Update ANT+ broadcaster every 250ms (4Hz broadcast rate)
+        // const antInterval = setInterval(updateTelemetry, 250);
 
         // Clean up interval on unmount
-        const cleanup = () => clearInterval(antInterval);
-        window.addEventListener("beforeunload", cleanup);
+        // const cleanup = () => clearInterval(antInterval);
+        // window.addEventListener("beforeunload", cleanup);
       } catch (error) {
         appendLog(
           `ANT+ initialization failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -108,7 +108,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           const queue = telemetryQueueRef.current;
           queue.push(telemetryWithSource);
 
-          // Send to ANT+ broadcaster if available
+          // Send to ANT+ broadcaster if available, data merged into ANT+ FE model
           const antBroadcaster = antBroadcasterRef.current;
           if (antBroadcaster) {
             antBroadcaster.updateTelemetry(t);

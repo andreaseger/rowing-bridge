@@ -19,11 +19,10 @@ export type IndexRange = readonly [start: number, end: number];
 // Units:
 // - stroke_rate: spm (SmartRow encodes half-spm; parser multiplies by 2)
 // - pace_*: seconds / 500m (mm:ss fields combined by parser)
-// - speed: cm/s (derived from pace by parser)
 // - watts_avg: 0.1 W resolution (parser divides by 10)
 // - work: 0.1 J resolution (parser divides by 10)
 // - stroke_length: cm
-// - force: unit depends on firmware; non-V3 only
+// - force: N; non-V3 only
 export const FRAME_SPECS = {
   a: {
     distance: [1, 6] as IndexRange,

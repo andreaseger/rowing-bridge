@@ -21,3 +21,8 @@ export function formatElapsedCompact(totalSeconds?: number): string {
   }
   return `${minutes}:${seconds}`;
 }
+
+export function formatSpeed(speed?: number): string {
+  if (!speed || speed <= 0 || !Number.isFinite(speed)) return "-";
+  return `${(speed * 3.6).toFixed(1)} km/h`;
+}

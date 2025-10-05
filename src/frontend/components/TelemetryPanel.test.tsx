@@ -19,7 +19,7 @@ describe("TelemetryPanel defaults and fields", () => {
     expect(html).toContain(">0<"); // for strokes
     // Elapsed is now formatted as mm:ss
     expect(html).toContain(">0:00<");
-    expect(html).toContain(">0 bpm<");
+    expect(html).toContain(">0 kcal<");
     // Default pace when missing or zero should be "-" per formatter
     expect(html).toContain(">-</");
   });
@@ -45,7 +45,7 @@ describe("TelemetryPanel defaults and fields", () => {
     expect(html).toContain(">132<");
     // 65 seconds formats to 1:05
     expect(html).toContain(">1:05<");
-    expect(html).toContain(">155 bpm<");
+    expect(html).toContain(">0 kcal<");
   });
 });
 
@@ -64,8 +64,6 @@ describe("TelemetryPanel layout", () => {
           work_j: 300,
           strokeLength_m: 1.23,
           speed_ms: 3.5,
-          calories_kcal: 10,
-          heartRate_bpm: 150,
           elapsedTime_s: 65,
         }}
       />,
@@ -74,7 +72,7 @@ describe("TelemetryPanel layout", () => {
     // First row labels
     expect(html).toContain(">Elapsed<");
     expect(html).toContain(">Distance<");
-    expect(html).toContain(">Pace<");
+    expect(html).toContain(">Calories<");
     // Second row labels
     expect(html).toContain(">Power<");
     expect(html).toContain(">Avg Power<");
@@ -84,8 +82,8 @@ describe("TelemetryPanel layout", () => {
     expect(html).toContain(">Stroke Rate<");
     expect(html).toContain(">Stroke Length<");
     // Fourth row labels
+    expect(html).toContain(">Pace<");
+    expect(html).toContain(">Avg Pace<");
     expect(html).toContain(">Speed<");
-    expect(html).toContain(">Calories<");
-    expect(html).toContain(">HR<");
   });
 });

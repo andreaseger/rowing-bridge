@@ -119,14 +119,14 @@ describe("SmartRowClient reset functionality", () => {
       strokeRate_spm: 0,
       strokeCount: 0,
       distance_m: 0,
-      pace_s_500m: undefined, // 0 pace doesn't make sense for reset
-      speed_ms: undefined, // 0 speed doesn't make sense for reset
-      power_w: undefined, // 0 watts doesn't make sense for reset
-      avgPower_w: undefined, // 0 watts doesn't make sense for reset
-      energy_total_kcal: undefined, // 0 kcal doesn't make sense for reset
-      avgPace_s_500m: undefined, // 0 pace doesn't make sense for reset
+      pace_s_500m: 0,
+      power_w: 0,
+      avgPower_w: 0,
+      energy_total_kcal: 0,
+      speed_ms: 0,
+      avgPace_s_500m: 0,
       work_j: 0, // work is reset to 0
-      strokeLength_m: undefined, // 0 stroke length becomes undefined
+      strokeLength_m: 0,
       force: 0, // force is reset to 0
       elapsedTime_s: 0, // elapsed time is reset to 0
       timestamp_ms: expect.any(Number),
@@ -136,9 +136,8 @@ describe("SmartRowClient reset functionality", () => {
     expect(telemetryReceived.strokeRate_spm).toBe(0);
     expect(telemetryReceived.strokeCount).toBe(0);
     expect(telemetryReceived.distance_m).toBe(0);
-    // Zero values become undefined in telemetry mapping
-    expect(telemetryReceived.power_w).toBeUndefined();
-    expect(telemetryReceived.pace_s_500m).toBeUndefined();
+    expect(telemetryReceived.power_w).toBe(0);
+    expect(telemetryReceived.pace_s_500m).toBe(0);
   });
 
   test("SmartRowClient reset throws error when not connected", async () => {
