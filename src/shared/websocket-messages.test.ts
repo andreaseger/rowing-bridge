@@ -11,13 +11,13 @@ import type {
 test("shared ws types module exists and exports message shapes", () => {
   const cmd: AntControlCommand = {
     channel: "control.command",
-    payload: { type: "ant_start", timestamp_ms: Date.now() },
+    payload: { type: "ant_start", timestampMs: Date.now() },
   };
   const evt: AntStatusEvent = {
     channel: "server.event",
     payload: {
       type: "ant_status",
-      timestamp_ms: Date.now(),
+      timestampMs: Date.now(),
       ant_status: {
         status: "disconnected",
         deviceInfo: null,

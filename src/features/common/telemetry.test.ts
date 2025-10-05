@@ -5,10 +5,10 @@ import type { Telemetry, UnifiedTelemetry } from "./telemetry";
 
 test("shared telemetry types module exists and exports expected types", () => {
   const sample: Telemetry = {
-    timestamp_ms: Date.now(),
-    strokeRate_spm: 20,
+    timestampMs: Date.now(),
+    strokeRateSpm: 20,
     strokeCount: 10,
   };
   const unified: UnifiedTelemetry = { ...sample, source: "smartrow" };
-  expect(unified.strokeRate_spm).toBe(20);
+  expect(unified.strokeRateSpm).toBe(20);
 });

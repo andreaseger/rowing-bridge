@@ -127,7 +127,7 @@ test("AntWebSocketManager sends initial status to new clients", () => {
   expect(message.channel).toBe("server.event");
   expect(message.payload.type).toBe("ant_status");
   expect(message.payload.ant_status.status).toBe("disconnected");
-  expect(message.payload.timestamp_ms).toBeDefined();
+  expect(message.payload.timestampMs).toBeDefined();
 
   manager.cleanup();
 });
@@ -147,7 +147,7 @@ test("AntWebSocketManager handles ANT+ start command", async () => {
     channel: "control.command" as const,
     payload: {
       type: "ant_start" as const,
-      timestamp_ms: Date.now(),
+      timestampMs: Date.now(),
     },
   };
 
@@ -185,7 +185,7 @@ test("AntWebSocketManager handles ANT+ stop command", async () => {
     channel: "control.command" as const,
     payload: {
       type: "ant_stop" as const,
-      timestamp_ms: Date.now(),
+      timestampMs: Date.now(),
     },
   };
 
@@ -219,7 +219,7 @@ test("AntWebSocketManager handles errors gracefully", async () => {
     channel: "control.command" as const,
     payload: {
       type: "ant_start" as const,
-      timestamp_ms: Date.now(),
+      timestampMs: Date.now(),
     },
   };
 
@@ -250,7 +250,7 @@ test("AntWebSocketManager ignores unknown commands", async () => {
     channel: "control.command" as const,
     payload: {
       type: "unknown_command" as any,
-      timestamp_ms: Date.now(),
+      timestampMs: Date.now(),
     },
   };
 

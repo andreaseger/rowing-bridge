@@ -86,10 +86,10 @@ components:
           type:
             type: string
             enum: [ant_start, ant_stop]
-          timestamp_ms:
+          timestampMs:
             type: integer
             minimum: 0
-        required: [type, timestamp_ms]
+        required: [type, timestampMs]
     ServerEvent:
       name: ServerEvent
       contentType: application/json
@@ -101,7 +101,7 @@ components:
             enum: [status, error, ant_status]
           message:
             type: string
-          timestamp_ms:
+          timestampMs:
             type: integer
             minimum: 0
           ant_status:
@@ -130,7 +130,7 @@ components:
                 type: string
                 nullable: true
             required: [status]
-        required: [type, timestamp_ms]
+        required: [type, timestampMs]
   schemas:
     Telemetry:
       $ref: "./schemas/telemetry.json"

@@ -18,13 +18,13 @@ function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
 
 export default function CircularDistanceGauge({ data, padding = 0.05 }: Props) {
   const d = data ?? {
-    timestamp_ms: Date.now(),
-    strokeRate_spm: 0,
+    timestampMs: Date.now(),
+    strokeRateSpm: 0,
     strokeCount: 0,
-    distance_m: 0,
-    elapsedTime_s: 0,
-    pace_s_500m: undefined,
-    heartRate_bpm: undefined,
+    distanceMeters: 0,
+    elapsedTimeSeconds: 0,
+    paceSecondsPer500m: undefined,
+    heartRateBpm: undefined,
   };
 
   // Use fixed dimensions for the viewBox, but scale via CSS
@@ -38,16 +38,16 @@ export default function CircularDistanceGauge({ data, padding = 0.05 }: Props) {
   const elapsedFontSize = 38;
   const distanceFontSize = 22;
 
-  const distance = Math.max(0, Math.floor(d.distance_m ?? 0));
+  const distance = Math.max(0, Math.floor(d.distanceMeters ?? 0));
   const outerActive = distance % 100;
   const innerProgress = Math.min(1, (distance % 1000) / 1000);
 
   const hrOrPace =
-    typeof d.heartRate_bpm === "number" && d.heartRate_bpm > 0
-      ? `${d.heartRate_bpm} bpm`
-      : formatPaceSecondsPer500m(d.pace_s_500m);
+    typeof d.heartRateBpm === "number" && d.heartRateBpm > 0
+      ? `${d.heartRateBpm} bpm`
+      : formatPaceSecondsPer500m(d.paceSecondsPer500m);
 
-  const elapsed = formatElapsedCompact(d.elapsedTime_s);
+  const elapsed = formatElapsedCompact(d.elapsedTimeSeconds);
 
   const ticks = Array.from({ length: OUTER_TICKS }, (_, i) => i);
 

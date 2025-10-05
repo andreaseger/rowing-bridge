@@ -33,15 +33,15 @@ function createTestFeModel(): AntFeModel {
 
 test("mapTelemetryToAntModel updates all telemetry fields", () => {
   const telemetry: Telemetry = {
-    timestamp_ms: 1640995200000,
-    strokeRate_spm: 24,
+    timestampMs: 1640995200000,
+    strokeRateSpm: 24,
     strokeCount: 100,
-    distance_m: 500,
-    elapsedTime_s: 120,
-    pace_s_500m: 100,
-    power_w: 180,
-    speed_ms: 5,
-    strokeLength_m: 1.5,
+    distanceMeters: 500,
+    elapsedTimeSeconds: 120,
+    paceSecondsPer500m: 100,
+    powerWatts: 180,
+    speedMetersPerSecond: 5,
+    strokeLengthMeters: 1.5,
   };
 
   const currentModel = createTestFeModel();
@@ -59,8 +59,8 @@ test("mapTelemetryToAntModel updates all telemetry fields", () => {
 
 test("mapTelemetryToAntModel handles missing optional fields", () => {
   const telemetry: Telemetry = {
-    timestamp_ms: 1640995200000,
-    strokeRate_spm: 0,
+    timestampMs: 1640995200000,
+    strokeRateSpm: 0,
     strokeCount: 50,
   };
 
@@ -90,8 +90,8 @@ test("FE state derivation from telemetry", () => {
 
   // Test IN_USE with stroke rate
   const activeStroking: Telemetry = {
-    timestamp_ms: Date.now(),
-    strokeRate_spm: 20,
+    timestampMs: Date.now(),
+    strokeRateSpm: 20,
     strokeCount: 10,
   };
   let result = mapTelemetryToAntModel(activeStroking, currentModel);
@@ -99,10 +99,10 @@ test("FE state derivation from telemetry", () => {
 
   // Test IN_USE with power
   const activePower: Telemetry = {
-    timestamp_ms: Date.now(),
-    strokeRate_spm: 0,
+    timestampMs: Date.now(),
+    strokeRateSpm: 0,
     strokeCount: 10,
-    power_w: 150,
+    powerWatts: 150,
   };
   result = mapTelemetryToAntModel(activePower, currentModel);
   expect(result.feState).toBe(FE_STATE.IN_USE);
@@ -110,8 +110,8 @@ test("FE state derivation from telemetry", () => {
   // Test IN_USE with increasing stroke count
   currentModel.strokeCount = 5;
   const increasingStrokes: Telemetry = {
-    timestamp_ms: Date.now(),
-    strokeRate_spm: 0,
+    timestampMs: Date.now(),
+    strokeRateSpm: 0,
     strokeCount: 10,
   };
   result = mapTelemetryToAntModel(increasingStrokes, currentModel);
@@ -119,10 +119,10 @@ test("FE state derivation from telemetry", () => {
 
   // Test READY state with no activity
   const noActivity: Telemetry = {
-    timestamp_ms: Date.now(),
-    strokeRate_spm: 0,
+    timestampMs: Date.now(),
+    strokeRateSpm: 0,
     strokeCount: 10,
-    power_w: 5, // Low power
+    powerWatts: 5, // Low power
   };
   currentModel.strokeCount = 10; // Same count
   result = mapTelemetryToAntModel(noActivity, currentModel);

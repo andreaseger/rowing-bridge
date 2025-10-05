@@ -21,12 +21,12 @@ describe("Unified telemetry JSON Schema", () => {
     const validate = ajv.compile(schema);
 
     const validSample = {
-      timestamp_ms: Date.now(),
-      strokeRate_spm: 28,
+      timestampMs: Date.now(),
+      strokeRateSpm: 28,
       strokeCount: 123,
       // optional fields included for realism
-      pace_s_500m: 120,
-      power_w: 200,
+      paceSecondsPer500m: 120,
+      powerWatts: 200,
     };
 
     const isValid = validate(validSample);
@@ -43,8 +43,8 @@ describe("Unified telemetry JSON Schema", () => {
     const validate = ajv.compile(schema);
 
     const invalidSample = {
-      // missing timestamp_ms and strokeCount
-      strokeRate_spm: 20,
+      // missing timestampMs and strokeCount
+      strokeRateSpm: 20,
     } as any;
 
     const isValid = validate(invalidSample);

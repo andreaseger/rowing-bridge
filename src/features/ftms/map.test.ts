@@ -21,16 +21,16 @@ test("mapFtmsToTelemetry maps basic FTMS fields to unified telemetry", () => {
     resistanceLevel: 10,
   } as any;
   const out = mapFtmsToTelemetry(sample, now);
-  expect(out.timestamp_ms).toBe(now);
-  expect(out.strokeRate_spm).toBe(28);
+  expect(out.timestampMs).toBe(now);
+  expect(out.strokeRateSpm).toBe(28);
   expect(out.strokeCount).toBe(123);
-  expect(out.distance_m).toBe(456);
-  expect(out.pace_s_500m).toBe(120);
-  expect(out.avgPace_s_500m).toBe(130);
-  expect(out.power_w).toBe(200);
-  expect(out.avgPower_w).toBe(180);
-  expect(out.energy_total_kcal).toBe(50);
-  expect(out.energy_per_hour_kcal).toBe(600);
-  expect(out.energy_per_min_kcal).toBe(10);
-  expect(out.elapsedTime_s).toBe(90);
+  expect(out.distanceMeters).toBe(456);
+  expect(out.paceSecondsPer500m).toBe(120);
+  expect(out.avgPaceSecondsPer500m).toBe(130);
+  expect(out.powerWatts).toBe(200);
+  expect(out.avgPowerWatts).toBe(180);
+  expect(out.energyTotalKcal).toBe(50);
+  expect(out.energyPerHourKcal).toBe(600);
+  expect(out.energyPerMinuteKcal).toBe(10);
+  expect(out.elapsedTimeSeconds).toBe(90);
 });

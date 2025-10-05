@@ -11,10 +11,13 @@ type NumericKeys<T> = {
 }[keyof T];
 
 // Property we allow plotting (exclude X-related fields)
-export type NumericTelemetryKey = Exclude<NumericKeys<Telemetry>, "timestamp_ms" | "elapsedTime_s">;
+export type NumericTelemetryKey = Exclude<
+  NumericKeys<Telemetry>,
+  "timestampMs" | "elapsedTimeSeconds"
+>;
 
 type Point = {
-  x: number; // seconds since start (from elapsedTime_s or fallback)
+  x: number; // seconds since start (from elapsedTimeSeconds or fallback)
   y: number | null; // chosen property or null if missing
 };
 
@@ -25,16 +28,16 @@ type PropertyConfig = {
 };
 
 const telemetryPropertyConfigs: PropertyConfig[] = [
-  { key: "strokeRate_spm", label: "Stroke Rate (spm)" },
-  { key: "pace_s_500m", label: "Pace (s/500m)" },
-  { key: "avgPace_s_500m", label: "Avg Pace (s/500m)" },
-  { key: "power_w", label: "Power (W)" },
-  { key: "avgPower_w", label: "Avg Power (W)" },
-  { key: "work_j", label: "Work (J)" },
-  { key: "force", label: "Force (N)", baselineDomain: [0, 400] },
-  { key: "energy_per_hour_kcal", label: "Energy (kcal/h)" },
-  { key: "energy_per_min_kcal", label: "Energy (kcal/min)" },
-  { key: "strokeLength_m", label: "Stroke Length (m)", baselineDomain: [0, 2] },
+  { key: "strokeRateSpm", label: "Stroke Rate (spm)" },
+  { key: "paceSecondsPer500m", label: "Pace (s/500m)" },
+  { key: "avgPaceSecondsPer500m", label: "Avg Pace (s/500m)" },
+  { key: "powerWatts", label: "Power (W)" },
+  { key: "avgPowerWatts", label: "Avg Power (W)" },
+  { key: "workJoules", label: "Work (J)" },
+  { key: "forceNewtons", label: "Force (N)", baselineDomain: [0, 400] },
+  { key: "energyPerHourKcal", label: "Energy (kcal/h)" },
+  { key: "energyPerMinuteKcal", label: "Energy (kcal/min)" },
+  { key: "strokeLengthMeters", label: "Stroke Length (m)", baselineDomain: [0, 2] },
 ];
 
 // const allNumericTelemetryKeys: NumericTelemetryKey[] = telemetryPropertyConfigs.map((c) => c.key);
@@ -63,7 +66,7 @@ export function TelemetryChart({
   className = "min-h-[220px] rounded border border-[var(--bg-highlight)] bg-[var(--bg)] p-2",
   strokeWidth = 2,
   smoothingType = "basis",
-  initialProperty = "power_w",
+  initialProperty = "powerWatts",
 }: TelemetryChartProps) {
   // const availableConfigs = useMemo(() => {
   //   if (!data || data.length === 0) {
@@ -84,7 +87,7 @@ export function TelemetryChart({
 
   const [selectedProperty, setSelectedProperty] = useState<NumericTelemetryKey>(() => {
     const keys = telemetryPropertyConfigs.map((config) => config.key);
-    return (keys[0] ?? "power_w") as NumericTelemetryKey;
+    return (keys[0] ?? "powerWatts") as NumericTelemetryKey;
   });
 
   const baselineDomain = useMemo<[number, number] | null>(() => {
@@ -127,15 +130,15 @@ export function TelemetryChart({
     const next = event.target.value as NumericTelemetryKey;
     setSelectedProperty(next);
   }, []);
-  // Determine if we need to fallback to timestamp_ms for X
+  // Determine if we need to fallback to timestampMs for X
   const fallbackBaseTimestamp = useMemo(() => {
-    const hasElapsed = data.some((d) => typeof d.elapsedTime_s === "number");
+    const hasElapsed = data.some((d) => typeof d.elapsedTimeSeconds === "number");
     if (hasElapsed) return null;
     // fallback base: first timestamp in the array (sorted asc per your note)
-    return data.length > 0 ? data[0]!.timestamp_ms : null;
+    return data.length > 0 ? data[0]!.timestampMs : null;
   }, [data]);
 
-  // Shape data for Recharts: x from elapsedTime_s (preferred) or fallback from timestamp_ms
+  // Shape data for Recharts: x from elapsedTimeSeconds (preferred) or fallback from timestampMs
   const shaped: Point[] = useMemo(() => {
     if (!data || data.length === 0) return [];
     // Deduplicate by x and y so each point is unique in the shaped array.
@@ -143,10 +146,10 @@ export function TelemetryChart({
     const out: Point[] = [];
     for (const d of data) {
       let xSec: number | null = null;
-      if (typeof d.elapsedTime_s === "number") {
-        xSec = d.elapsedTime_s;
+      if (typeof d.elapsedTimeSeconds === "number") {
+        xSec = d.elapsedTimeSeconds;
       } else if (fallbackBaseTimestamp != null) {
-        xSec = (d.timestamp_ms - fallbackBaseTimestamp) / 1000;
+        xSec = (d.timestampMs - fallbackBaseTimestamp) / 1000;
       }
       const propValue = d[selectedProperty!] as number | undefined;
       const yVal = propValue == null || Number.isNaN(propValue) ? null : propValue;

@@ -21,7 +21,7 @@ test("FtmsClient onNotify maps telemetry (unit without real BT)", () => {
   const dv = new DataView(new Uint8Array(bytes).buffer);
   c.onNotify({ target: { value: dv } });
   expect(telem.length).toBe(1);
-  expect(telem[0].strokeRate_spm).toBe(30);
+  expect(telem[0].strokeRateSpm).toBe(30);
   expect(telem[0].strokeCount).toBe(5);
   // logs include raw hex and telemetry lines
   expect(logs.some((l) => l.startsWith("RX: "))).toBeTrue();

@@ -15,18 +15,20 @@ export function mapTelemetryToAntModel(telemetry: Telemetry, currentModel: AntFe
     ...currentModel,
 
     // Update telemetry values from incoming data
-    elapsed_s: telemetry.elapsedTime_s ?? currentModel.elapsed_s,
+    elapsed_s: telemetry.elapsedTimeSeconds ?? currentModel.elapsed_s,
     distance_m:
-      typeof telemetry.distance_m === "number" ? telemetry.distance_m : currentModel.distance_m,
+      typeof telemetry.distanceMeters === "number"
+        ? telemetry.distanceMeters
+        : currentModel.distance_m,
 
-    strokeRate_spm: telemetry.strokeRate_spm,
-    power_w: telemetry.power_w ?? currentModel.power_w,
+    strokeRate_spm: telemetry.strokeRateSpm,
+    power_w: telemetry.powerWatts ?? currentModel.power_w,
     strokeCount: telemetry.strokeCount,
     // semantics of Strokelength in ANT+ might be different from the one in the telemetry
-    strokeLength_m: telemetry.strokeLength_m ?? currentModel.strokeLength_m,
+    strokeLength_m: telemetry.strokeLengthMeters ?? currentModel.strokeLength_m,
 
     // Derived data
-    speed_ms: telemetry.speed_ms ?? currentModel.speed_ms,
+    speed_ms: telemetry.speedMetersPerSecond ?? currentModel.speed_ms,
     // State management based on data activity
     feState: deriveFitnessEquipmentState(telemetry, currentModel),
   };
@@ -40,12 +42,12 @@ function deriveFitnessEquipmentState(
   currentModel: AntFeModel,
 ): (typeof FE_STATE)[keyof typeof FE_STATE] {
   // If we have recent stroke rate data, consider the equipment in use
-  if (telemetry.strokeRate_spm > 0) {
+  if (telemetry.strokeRateSpm > 0) {
     return FE_STATE.IN_USE;
   }
 
   // If power is being generated, equipment is in use
-  if (telemetry.power_w && telemetry.power_w > 10) {
+  if (telemetry.powerWatts && telemetry.powerWatts > 10) {
     return FE_STATE.IN_USE;
   }
 

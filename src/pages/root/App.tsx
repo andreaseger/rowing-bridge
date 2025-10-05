@@ -142,7 +142,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     if (!wsClient) return;
     const command: OutboundMessage = {
       channel: "control.command",
-      payload: { type: "ant_start", timestamp_ms: Date.now() },
+      payload: { type: "ant_start", timestampMs: Date.now() },
     };
     wsClient.send(command);
     appendLog("🐜 ANT+ start command sent");
@@ -152,7 +152,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     if (!wsClient) return;
     const command: OutboundMessage = {
       channel: "control.command",
-      payload: { type: "ant_stop", timestamp_ms: Date.now() },
+      payload: { type: "ant_stop", timestampMs: Date.now() },
     };
     wsClient.send(command);
     appendLog("🐜 ANT+ stop command sent");

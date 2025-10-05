@@ -16,7 +16,7 @@ export interface AntControlCommand {
   channel: "control.command";
   payload: {
     type: "ant_start" | "ant_stop";
-    timestamp_ms: number;
+    timestampMs: number;
   };
 }
 
@@ -24,7 +24,7 @@ export interface AntStatusEvent {
   channel: "server.event";
   payload: {
     type: "ant_status";
-    timestamp_ms: number;
+    timestampMs: number;
     ant_status: AntStatus;
   };
 }

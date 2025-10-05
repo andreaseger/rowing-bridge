@@ -18,16 +18,16 @@ test("mapSmartRowToTelemetry maps basic fields", () => {
   } as any;
   const t = 1700000000000;
   const out = mapSmartRowToTelemetry(v, t);
-  expect(out.timestamp_ms).toBe(t);
-  expect(out.strokeRate_spm).toBe(28);
+  expect(out.timestampMs).toBe(t);
+  expect(out.strokeRateSpm).toBe(28);
   expect(out.strokeCount).toBe(123);
-  expect(out.distance_m).toBe(456);
-  expect(out.pace_s_500m).toBe(120);
-  expect(out.power_w).toBe(200);
-  expect(out.avgPower_w).toBe(180);
-  expect(out.energy_total_kcal).toBe(50);
-  expect(out.avgPace_s_500m).toBe(130);
-  expect(out.strokeLength_m).toBeCloseTo(1.2);
+  expect(out.distanceMeters).toBe(456);
+  expect(out.paceSecondsPer500m).toBe(120);
+  expect(out.powerWatts).toBe(200);
+  expect(out.avgPowerWatts).toBe(180);
+  expect(out.energyTotalKcal).toBe(50);
+  expect(out.avgPaceSecondsPer500m).toBe(130);
+  expect(out.strokeLengthMeters).toBeCloseTo(1.2);
 });
 
 test("maps work (0.1J) to work_j in telemetry", () => {
@@ -48,5 +48,5 @@ test("maps work (0.1J) to work_j in telemetry", () => {
     } as any,
     0,
   );
-  expect(telemetry.work_j).toBe(23.4);
+  expect(telemetry.workJoules).toBe(23.4);
 });

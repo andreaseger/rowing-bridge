@@ -8,20 +8,20 @@ const formatElapsed = formatElapsedCompact;
 
 export function TelemetryPanel({ data }: { data: UnifiedTelemetry | null }) {
   const d = data ?? {
-    timestamp_ms: Date.now(),
-    strokeRate_spm: 0,
+    timestampMs: Date.now(),
+    strokeRateSpm: 0,
     strokeCount: 0,
-    power_w: 0,
-    avgPower_w: 0,
-    pace_s_500m: undefined,
-    avgPace_s_500m: undefined,
-    distance_m: 0,
-    elapsedTime_s: 0,
-    heartRate_bpm: 0,
-    work_j: 0,
-    strokeLength_m: 0,
-    speed_ms: 0,
-    energy_total_kcal: 0,
+    powerWatts: 0,
+    avgPowerWatts: 0,
+    paceSecondsPer500m: undefined,
+    avgPaceSecondsPer500m: undefined,
+    distanceMeters: 0,
+    elapsedTimeSeconds: 0,
+    heartRateBpm: 0,
+    workJoules: 0,
+    strokeLengthMeters: 0,
+    speedMetersPerSecond: 0,
+    energyTotalKcal: 0,
   };
   return (
     <div
@@ -32,28 +32,28 @@ export function TelemetryPanel({ data }: { data: UnifiedTelemetry | null }) {
         {/* Row 1 */}
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Elapsed</div>
-          <div className="text-base font-semibold">{formatElapsed(d.elapsedTime_s)}</div>
+          <div className="text-base font-semibold">{formatElapsed(d.elapsedTimeSeconds)}</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Distance</div>
-          <div className="text-base font-semibold">{d.distance_m ?? 0} m</div>
+          <div className="text-base font-semibold">{d.distanceMeters ?? 0} m</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Calories</div>
-          <div className="text-base font-semibold">{d.energy_total_kcal ?? 0} kcal</div>
+          <div className="text-base font-semibold">{d.energyTotalKcal ?? 0} kcal</div>
         </div>
         {/* Row 2 */}
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Power</div>
-          <div className="text-base font-semibold">{d.power_w ?? 0} W</div>
+          <div className="text-base font-semibold">{d.powerWatts ?? 0} W</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Avg Power</div>
-          <div className="text-base font-semibold">{d.avgPower_w ?? 0} W</div>
+          <div className="text-base font-semibold">{d.avgPowerWatts ?? 0} W</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Work</div>
-          <div className="text-base font-semibold">{d.work_j ?? 0} J</div>
+          <div className="text-base font-semibold">{d.workJoules ?? 0} J</div>
         </div>
         {/* Row 3 */}
         <div>
@@ -62,24 +62,24 @@ export function TelemetryPanel({ data }: { data: UnifiedTelemetry | null }) {
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Stroke Rate</div>
-          <div className="text-base font-semibold">{d.strokeRate_spm ?? 0} spm</div>
+          <div className="text-base font-semibold">{d.strokeRateSpm ?? 0} spm</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Stroke Length</div>
-          <div className="text-base font-semibold">{d.strokeLength_m ?? 0} m</div>
+          <div className="text-base font-semibold">{d.strokeLengthMeters ?? 0} m</div>
         </div>
         {/* Row 4 */}
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Pace</div>
-          <div className="text-base font-semibold">{formatPace(d.pace_s_500m)}</div>
+          <div className="text-base font-semibold">{formatPace(d.paceSecondsPer500m)}</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Avg Pace</div>
-          <div className="text-base font-semibold">{formatPace(d.avgPace_s_500m)}</div>
+          <div className="text-base font-semibold">{formatPace(d.avgPaceSecondsPer500m)}</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Speed</div>
-          <div className="text-base font-semibold">{formatSpeed(d.speed_ms)}</div>
+          <div className="text-base font-semibold">{formatSpeed(d.speedMetersPerSecond)}</div>
         </div>
       </div>
     </div>

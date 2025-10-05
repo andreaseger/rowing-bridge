@@ -28,13 +28,13 @@ describe("TelemetryPanel defaults and fields", () => {
     const html = renderToStaticMarkup(
       <TelemetryPanel
         data={{
-          timestamp_ms: Date.now(),
-          strokeRate_spm: 28,
+          timestampMs: Date.now(),
+          strokeRateSpm: 28,
           strokeCount: 132,
-          power_w: 210,
-          distance_m: 1234,
-          elapsedTime_s: 65,
-          heartRate_bpm: 155,
+          powerWatts: 210,
+          distanceMeters: 1234,
+          elapsedTimeSeconds: 65,
+          heartRateBpm: 155,
         }}
       />,
     );
@@ -54,17 +54,17 @@ describe("TelemetryPanel layout", () => {
     const html = renderToStaticMarkup(
       <TelemetryPanel
         data={{
-          timestamp_ms: 0,
-          strokeRate_spm: 28,
+          timestampMs: 0,
+          strokeRateSpm: 28,
           strokeCount: 100,
-          distance_m: 1234,
-          pace_s_500m: 120,
-          power_w: 220,
-          avgPower_w: 200,
-          work_j: 300,
-          strokeLength_m: 1.23,
-          speed_ms: 3.5,
-          elapsedTime_s: 65,
+          distanceMeters: 1234,
+          paceSecondsPer500m: 120,
+          powerWatts: 220,
+          avgPowerWatts: 200,
+          workJoules: 300,
+          strokeLengthMeters: 1.23,
+          speedMetersPerSecond: 3.5,
+          elapsedTimeSeconds: 65,
         }}
       />,
     );

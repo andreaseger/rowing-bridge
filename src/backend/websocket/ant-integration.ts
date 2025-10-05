@@ -216,7 +216,7 @@ export class AntWebSocketManager {
       channel: "server.event",
       payload: {
         type: "ant_status",
-        timestamp_ms: Date.now(),
+        timestampMs: Date.now(),
         ant_status: {
           status: "error",
           errorMessage,
@@ -235,7 +235,7 @@ export class AntWebSocketManager {
       channel: "server.event",
       payload: {
         type: "ant_status",
-        timestamp_ms: Date.now(),
+        timestampMs: Date.now(),
         ant_status: {
           status: state.status,
           deviceInfo: state.deviceInfo,

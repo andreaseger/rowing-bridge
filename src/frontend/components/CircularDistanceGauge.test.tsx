@@ -7,12 +7,12 @@ import CircularDistanceGauge from "./CircularDistanceGauge";
 import type { UnifiedTelemetry } from "../../features/common";
 
 const base: UnifiedTelemetry = {
-  timestamp_ms: Date.now(),
-  strokeRate_spm: 0,
+  timestampMs: Date.now(),
+  strokeRateSpm: 0,
   strokeCount: 0,
-  distance_m: 0,
-  elapsedTime_s: 0,
-  pace_s_500m: 120,
+  distanceMeters: 0,
+  elapsedTimeSeconds: 0,
+  paceSecondsPer500m: 120,
   source: "smartrow",
 };
 
@@ -47,7 +47,7 @@ describe("CircularDistanceGauge", () => {
   });
 
   test("outer ring fills by 100m and resets", () => {
-    const r1 = render(<CircularDistanceGauge data={{ ...base, distance_m: 96 }} />);
+    const r1 = render(<CircularDistanceGauge data={{ ...base, distanceMeters: 96 }} />);
     let active = r1
       .getAllByTestId("outer-tick")
       .filter((el) => el.getAttribute("data-active") === "true");
@@ -55,7 +55,7 @@ describe("CircularDistanceGauge", () => {
 
     // Now 110m -> 10 active
     cleanup();
-    const r2 = render(<CircularDistanceGauge data={{ ...base, distance_m: 110 }} />);
+    const r2 = render(<CircularDistanceGauge data={{ ...base, distanceMeters: 110 }} />);
     active = r2
       .getAllByTestId("outer-tick")
       .filter((el) => el.getAttribute("data-active") === "true");
@@ -63,19 +63,19 @@ describe("CircularDistanceGauge", () => {
   });
 
   test("shows HR when available else pace", () => {
-    const r1 = render(<CircularDistanceGauge data={{ ...base, heartRate_bpm: 96 }} />);
+    const r1 = render(<CircularDistanceGauge data={{ ...base, heartRateBpm: 96 }} />);
     expect(r1.getByText(/96\s*bpm/)).toBeTruthy();
 
     const r2 = render(
-      <CircularDistanceGauge data={{ ...base, heartRate_bpm: undefined, pace_s_500m: 95 }} />,
+      <CircularDistanceGauge data={{ ...base, heartRateBpm: undefined, paceSecondsPer500m: 95 }} />,
     );
     expect(r2.getByText("1:35/500m")).toBeTruthy();
   });
 
   test("elapsed time switches to hh:mm:ss at 60m+", () => {
-    const r1 = render(<CircularDistanceGauge data={{ ...base, elapsedTime_s: 65 }} />);
+    const r1 = render(<CircularDistanceGauge data={{ ...base, elapsedTimeSeconds: 65 }} />);
     expect(r1.getByText("1:05")).toBeTruthy();
-    const r2 = render(<CircularDistanceGauge data={{ ...base, elapsedTime_s: 3665 }} />);
+    const r2 = render(<CircularDistanceGauge data={{ ...base, elapsedTimeSeconds: 3665 }} />);
     expect(r2.getByText("1:01:05")).toBeTruthy();
   });
 
