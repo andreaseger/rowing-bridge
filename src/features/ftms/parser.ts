@@ -1,17 +1,17 @@
 export const FTMS_FLAG = {
-  MoreData: 0,
-  AverageStrokeRatePresent: 1,
-  TotalDistancePresent: 2,
-  InstantaneousPacePresent: 3,
-  AveragePacePresent: 4,
-  InstantaneousPowerPresent: 5,
-  AveragePowerPresent: 6,
-  ResistanceLevelPresent: 7,
-  ExpendedEnergyPresent: 8,
-  HeartRatePresent: 9,
-  MetabolicEquivalentPresent: 10,
-  ElapsedTimePresent: 11,
-  RemainingTimePresent: 12,
+  moreData: 0,
+  averageStrokeRatePresent: 1,
+  totalDistancePresent: 2,
+  instantaneousPacePresent: 3,
+  averagePacePresent: 4,
+  instantaneousPowerPresent: 5,
+  averagePowerPresent: 6,
+  resistanceLevelPresent: 7,
+  expendedEnergyPresent: 8,
+  heartRatePresent: 9,
+  metabolicEquivalentPresent: 10,
+  elapsedTimePresent: 11,
+  remainingTimePresent: 12,
 } as const;
 
 const hasFlag = (flags: number, bit: number): boolean => (flags & (1 << bit)) !== 0;
@@ -27,18 +27,18 @@ export type FtmsRowingData = {
   strokeCount: number;
   avgStrokeRateSpm?: number;
   totalDistanceMeters?: number;
-  instantaneousPace_s_per_500m?: number;
-  averagePace_s_per_500m?: number;
+  instantaneousPaceSecondsPer500m?: number;
+  averagePaceSecondsPer500m?: number;
   instantaneousPowerWatts?: number;
   averagePowerWatts?: number;
   resistanceLevel?: number;
-  totalEnergy_kcal?: number;
-  energyPerHour_kcal?: number;
-  energyPerMinute_kcal?: number;
-  heartRate_bpm?: number;
+  totalEnergyKcal?: number;
+  energyPerHourKcal?: number;
+  energyPerMinuteKcal?: number;
+  heartRateBpm?: number;
   met?: number;
-  elapsedTime_s?: number;
-  remainingTime_s?: number;
+  elapsedTimeSeconds?: number;
+  remainingTimeSeconds?: number;
 };
 
 export function parseFtmsRowingData(dv: DataView): FtmsRowingData {
@@ -48,7 +48,7 @@ export function parseFtmsRowingData(dv: DataView): FtmsRowingData {
 
   const obj: FtmsRowingData = {
     flags,
-    moreData: hasFlag(flags, FTMS_FLAG.MoreData),
+    moreData: hasFlag(flags, FTMS_FLAG.moreData),
     strokeRateSpm: 0,
     strokeCount: 0,
   };
@@ -60,57 +60,57 @@ export function parseFtmsRowingData(dv: DataView): FtmsRowingData {
   obj.strokeRateSpm = strokeRateRaw / 2;
   obj.strokeCount = strokeCount;
 
-  if (hasFlag(flags, FTMS_FLAG.AverageStrokeRatePresent)) {
+  if (hasFlag(flags, FTMS_FLAG.averageStrokeRatePresent)) {
     const avgSRRaw = dv.getUint8(o);
     o += 1;
     obj.avgStrokeRateSpm = avgSRRaw / 2;
   }
-  if (hasFlag(flags, FTMS_FLAG.TotalDistancePresent)) {
+  if (hasFlag(flags, FTMS_FLAG.totalDistancePresent)) {
     obj.totalDistanceMeters = readUInt24LE(dv, o);
     o += 3;
   }
-  if (hasFlag(flags, FTMS_FLAG.InstantaneousPacePresent)) {
-    obj.instantaneousPace_s_per_500m = dv.getUint16(o, true) / 10;
+  if (hasFlag(flags, FTMS_FLAG.instantaneousPacePresent)) {
+    obj.instantaneousPaceSecondsPer500m = dv.getUint16(o, true) / 10;
     o += 2;
   }
-  if (hasFlag(flags, FTMS_FLAG.AveragePacePresent)) {
-    obj.averagePace_s_per_500m = dv.getUint16(o, true) / 10;
+  if (hasFlag(flags, FTMS_FLAG.averagePacePresent)) {
+    obj.averagePaceSecondsPer500m = dv.getUint16(o, true) / 10;
     o += 2;
   }
-  if (hasFlag(flags, FTMS_FLAG.InstantaneousPowerPresent)) {
+  if (hasFlag(flags, FTMS_FLAG.instantaneousPowerPresent)) {
     obj.instantaneousPowerWatts = dv.getInt16(o, true);
     o += 2;
   }
-  if (hasFlag(flags, FTMS_FLAG.AveragePowerPresent)) {
+  if (hasFlag(flags, FTMS_FLAG.averagePowerPresent)) {
     obj.averagePowerWatts = dv.getInt16(o, true);
     o += 2;
   }
-  if (hasFlag(flags, FTMS_FLAG.ResistanceLevelPresent)) {
+  if (hasFlag(flags, FTMS_FLAG.resistanceLevelPresent)) {
     obj.resistanceLevel = dv.getInt16(o, true);
     o += 2;
   }
-  if (hasFlag(flags, FTMS_FLAG.ExpendedEnergyPresent)) {
-    obj.totalEnergy_kcal = dv.getUint16(o, true);
+  if (hasFlag(flags, FTMS_FLAG.expendedEnergyPresent)) {
+    obj.totalEnergyKcal = dv.getUint16(o, true);
     o += 2;
-    obj.energyPerHour_kcal = dv.getUint16(o, true);
+    obj.energyPerHourKcal = dv.getUint16(o, true);
     o += 2;
-    obj.energyPerMinute_kcal = dv.getUint8(o);
+    obj.energyPerMinuteKcal = dv.getUint8(o);
     o += 1;
   }
-  if (hasFlag(flags, FTMS_FLAG.HeartRatePresent)) {
-    obj.heartRate_bpm = dv.getUint8(o);
+  if (hasFlag(flags, FTMS_FLAG.heartRatePresent)) {
+    obj.heartRateBpm = dv.getUint8(o);
     o += 1;
   }
-  if (hasFlag(flags, FTMS_FLAG.MetabolicEquivalentPresent)) {
+  if (hasFlag(flags, FTMS_FLAG.metabolicEquivalentPresent)) {
     obj.met = dv.getUint8(o) / 10;
     o += 1;
   }
-  if (hasFlag(flags, FTMS_FLAG.ElapsedTimePresent)) {
-    obj.elapsedTime_s = dv.getUint16(o, true);
+  if (hasFlag(flags, FTMS_FLAG.elapsedTimePresent)) {
+    obj.elapsedTimeSeconds = dv.getUint16(o, true);
     o += 2;
   }
-  if (hasFlag(flags, FTMS_FLAG.RemainingTimePresent)) {
-    obj.remainingTime_s = dv.getUint16(o, true);
+  if (hasFlag(flags, FTMS_FLAG.remainingTimePresent)) {
+    obj.remainingTimeSeconds = dv.getUint16(o, true);
     o += 2;
   }
 

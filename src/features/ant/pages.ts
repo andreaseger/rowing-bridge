@@ -31,19 +31,19 @@ export function buildPage16(model: AntFeModel): Uint8Array {
   data[1] = FE_TYPES.ROWER & 0x1f;
 
   // Byte 2: Elapsed time in 0.25s ticks (rollover every 64s)
-  const elapsedTicks = Math.floor(model.elapsed_s * 4) & 0xff;
+  const elapsedTicks = Math.floor(model.elapsedTimeSeconds * 4) & 0xff;
   data[2] = elapsedTicks;
 
   // Byte 3: Distance traveled in meters (rollover every 256m)
-  data[3] = Math.floor(model.distance_m) & 0xff;
+  data[3] = Math.floor(model.distanceMeters) & 0xff;
 
   // Bytes 4-5: Speed in 0.001 m/s units, 0xFFFF if invalid
-  const [speedLow, speedHigh] = AntUtils.encodeSpeed(model.speed_ms);
+  const [speedLow, speedHigh] = AntUtils.encodeSpeed(model.speedMetersPerSecond);
   data[4] = speedLow;
   data[5] = speedHigh;
 
   // Byte 6: Heart rate (0-254 bpm), 0xFF invalid
-  data[6] = model.heartRate_bpm & 0xff;
+  data[6] = model.heartRateBpm & 0xff;
 
   // Byte 7: Capabilities (low nibble) + FE State (high nibble)
   // Capabilities bits: 0-1=HR source (0=unknown), 2=Distance enabled, 3=Virtual speed
@@ -72,11 +72,11 @@ export function buildPage22(model: AntFeModel): Uint8Array {
   data[3] = Math.floor(model.strokeCount) & 0xff;
 
   // Byte 4: Cadence (strokes/min), 0xFF invalid
-  const cadence = AntUtils.clamp(Math.floor(model.strokeRate_spm), 0, 254);
+  const cadence = AntUtils.clamp(Math.floor(model.strokeRateSpm), 0, 254);
   data[4] = cadence;
 
   // Bytes 5-6: Instantaneous Power (W), 0xFFFF invalid
-  const power = AntUtils.clamp(Math.floor(model.power_w), 0, 65534);
+  const power = AntUtils.clamp(Math.floor(model.powerWatts), 0, 65534);
   const [powerLow, powerHigh] = AntUtils.u16le(power);
   data[5] = powerLow;
   data[6] = powerHigh;
@@ -104,14 +104,14 @@ export function buildPage17(model: AntFeModel): Uint8Array {
   data[2] = 0xff;
 
   // Byte 3: Cycle length (0.01m units). For rower: Stroke Length
-  data[3] = AntUtils.encodeStrokeLength(model.strokeLength_m);
+  data[3] = AntUtils.encodeStrokeLength(model.strokeLengthMeters);
 
   // Bytes 4-5: Incline % in 0.01%, 0x7FFF invalid (not applicable to rower)
   data[4] = 0xff;
   data[5] = 0x7f;
 
   // Byte 6: Resistance Level: percentage of max in 0.5% units
-  data[6] = AntUtils.encodeResistance(model.resistance_pct);
+  data[6] = AntUtils.encodeResistance(model.resistancePct);
 
   // Byte 7: Capabilities (reserved 0) + FE State nibble
   data[7] = feStateNibble(model) << 4;

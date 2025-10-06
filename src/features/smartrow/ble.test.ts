@@ -7,7 +7,7 @@ function createFakeBle(firstConnectFails: boolean) {
 
   const fakeDataChar = {
     startNotifications: async () => {},
-    addEventListener: (_: string, __: any) => {},
+    addEventListener: (_: string, _unused: any) => {},
   } as any;
 
   const fakeWriteChar = {
@@ -39,7 +39,7 @@ function createFakeBle(firstConnectFails: boolean) {
   const fakeDevice: any = {
     name: "SmartRow-123",
     gatt: fakeGatt,
-    addEventListener: (_: string, __: any) => {},
+    addEventListener: (_: string, _unused: any) => {},
   };
 
   const fakeBluetooth = {

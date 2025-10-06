@@ -58,17 +58,17 @@ export interface AntFeModel {
   serial32: number;
 
   // Telemetry accumulators (per ANT+ spec units)
-  elapsed_s: number; // Full seconds (converted to 0.25s ticks)
-  distance_m: number; // Accumulated meters (Byte3 rolls every 256m)
-  speed_ms: number; // Instantaneous m/s (0.001 m/s encoded)
-  heartRate_bpm: number; // 0xFF = invalid
-  strokeRate_spm: number; // Strokes per minute
-  power_w: number; // Instantaneous power in watts
+  elapsedTimeSeconds: number; // Full seconds (converted to 0.25s ticks)
+  distanceMeters: number; // Accumulated meters (Byte3 rolls every 256m)
+  speedMetersPerSecond: number; // Instantaneous m/s (0.001 m/s encoded)
+  heartRateBpm: number; // 0xFF = invalid
+  strokeRateSpm: number; // Strokes per minute
+  powerWatts: number; // Instantaneous power in watts
   strokeCount: number; // Accumulated strokes
 
   // Settings (Page 17)
-  resistance_pct: number; // Percent of max, encoded in 0.5% steps
-  strokeLength_m: number; // 0.01 m units, or 0xFF invalid
+  resistancePct: number; // Percent of max, encoded in 0.5% steps
+  strokeLengthMeters: number; // 0.01 m units, or 0xFF invalid
 
   // State and lap
   feState: (typeof FE_STATE)[keyof typeof FE_STATE];

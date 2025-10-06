@@ -75,7 +75,7 @@ export default defineConfig(
 
         // Variables: camelCase or UPPER_CASE (for constants)
         {
-          selector: "variable",
+          selector: "variableLike",
           format: ["camelCase", "UPPER_CASE"],
           leadingUnderscore: "allow",
         },

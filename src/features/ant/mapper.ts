@@ -15,20 +15,20 @@ export function mapTelemetryToAntModel(telemetry: Telemetry, currentModel: AntFe
     ...currentModel,
 
     // Update telemetry values from incoming data
-    elapsed_s: telemetry.elapsedTimeSeconds ?? currentModel.elapsed_s,
-    distance_m:
+    elapsedTimeSeconds: telemetry.elapsedTimeSeconds ?? currentModel.elapsedTimeSeconds,
+    distanceMeters:
       typeof telemetry.distanceMeters === "number"
         ? telemetry.distanceMeters
-        : currentModel.distance_m,
+        : currentModel.distanceMeters,
 
-    strokeRate_spm: telemetry.strokeRateSpm,
-    power_w: telemetry.powerWatts ?? currentModel.power_w,
+    strokeRateSpm: telemetry.strokeRateSpm,
+    powerWatts: telemetry.powerWatts ?? currentModel.powerWatts,
     strokeCount: telemetry.strokeCount,
     // semantics of Strokelength in ANT+ might be different from the one in the telemetry
-    strokeLength_m: telemetry.strokeLengthMeters ?? currentModel.strokeLength_m,
+    strokeLengthMeters: telemetry.strokeLengthMeters ?? currentModel.strokeLengthMeters,
 
     // Derived data
-    speed_ms: telemetry.speedMetersPerSecond ?? currentModel.speed_ms,
+    speedMetersPerSecond: telemetry.speedMetersPerSecond ?? currentModel.speedMetersPerSecond,
     // State management based on data activity
     feState: deriveFitnessEquipmentState(telemetry, currentModel),
   };
@@ -63,6 +63,7 @@ function deriveFitnessEquipmentState(
 /**
  * Utility functions for ANT+ encoding
  */
+// eslint-disable-next-line @typescript-eslint/naming-convention
 export const AntUtils = {
   /**
    * Clamps value between min and max
@@ -88,8 +89,8 @@ export const AntUtils = {
   /**
    * Converts meters/second to ANT+ speed encoding (0.001 m/s units)
    */
-  encodeSpeed(speed_ms: number): [number, number] {
-    const encoded = Math.floor(speed_ms * 1000);
+  encodeSpeed(speedMetersPerSecond: number): [number, number] {
+    const encoded = Math.floor(speedMetersPerSecond * 1000);
     if (Number.isFinite(encoded) && encoded >= 0 && encoded <= 65534) {
       return AntUtils.u16le(encoded);
     }
@@ -99,9 +100,13 @@ export const AntUtils = {
   /**
    * Encodes stroke length in 0.01m units
    */
-  encodeStrokeLength(length_m: number): number {
-    if (Number.isFinite(length_m) && length_m > 0 && length_m <= 2.54) {
-      return AntUtils.clamp(Math.round(length_m * 100), 0, 254);
+  encodeStrokeLength(strokeLengthMeters: number): number {
+    if (
+      Number.isFinite(strokeLengthMeters) &&
+      strokeLengthMeters > 0 &&
+      strokeLengthMeters <= 2.54
+    ) {
+      return AntUtils.clamp(Math.round(strokeLengthMeters * 100), 0, 254);
     }
     return 0xff; // Invalid
   },
@@ -109,7 +114,7 @@ export const AntUtils = {
   /**
    * Encodes resistance as percentage in 0.5% units
    */
-  encodeResistance(resistance_pct: number): number {
-    return AntUtils.clamp(Math.round(resistance_pct * 2), 0, 200);
+  encodeResistance(resistancePct: number): number {
+    return AntUtils.clamp(Math.round(resistancePct * 2), 0, 200);
   },
 };

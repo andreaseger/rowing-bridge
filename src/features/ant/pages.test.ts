@@ -22,15 +22,15 @@ function createTestFeModel(): AntFeModel {
     swMain: 3,
     swSupplemental: 1,
     serial32: 0x12345678,
-    elapsed_s: 125.75, // 125.75 seconds = 503 ticks (125.75 * 4)
-    distance_m: 300.5,
-    speed_ms: 2.8,
-    heartRate_bpm: 0xff, // Always invalid - heart rate is webapp-only
-    strokeRate_spm: 24,
-    power_w: 180,
+    elapsedTimeSeconds: 125.75, // 125.75 seconds = 503 ticks (125.75 * 4)
+    distanceMeters: 300.5,
+    speedMetersPerSecond: 2.8,
+    heartRateBpm: 0xff, // Always invalid - heart rate is webapp-only
+    strokeRateSpm: 24,
+    powerWatts: 180,
     strokeCount: 50,
-    resistance_pct: 30,
-    strokeLength_m: 1.25,
+    resistancePct: 30,
+    strokeLengthMeters: 1.25,
     feState: FE_STATE.IN_USE,
     lapToggle: 1,
     tick: 100,
@@ -247,15 +247,15 @@ test("Edge cases and boundary values", () => {
   const model = createTestFeModel();
 
   // Test maximum values
-  model.elapsed_s = 255 * 0.25; // Max for rollover
-  model.distance_m = 255; // Max for rollover
-  model.speed_ms = 65.534; // Max valid speed
-  model.heartRate_bpm = 254; // Max valid HR
-  model.strokeRate_spm = 254; // Max valid cadence
-  model.power_w = 65534; // Max valid power
+  model.elapsedTimeSeconds = 255 * 0.25; // Max for rollover
+  model.distanceMeters = 255; // Max for rollover
+  model.speedMetersPerSecond = 65.534; // Max valid speed
+  model.heartRateBpm = 254; // Max valid HR
+  model.strokeRateSpm = 254; // Max valid cadence
+  model.powerWatts = 65534; // Max valid power
   model.strokeCount = 255; // Max for rollover
-  model.resistance_pct = 100; // Max resistance
-  model.strokeLength_m = 2.54; // Max valid length
+  model.resistancePct = 100; // Max resistance
+  model.strokeLengthMeters = 2.54; // Max valid length
 
   const page16 = buildPage16(model);
   const page17 = buildPage17(model);
@@ -277,9 +277,9 @@ test("Edge cases and boundary values", () => {
   expect(page17[6]).toBe(200); // Resistance
 
   // Test invalid values
-  model.speed_ms = -1; // Invalid
-  model.heartRate_bpm = 0xff; // Invalid
-  model.strokeLength_m = 0; // Invalid
+  model.speedMetersPerSecond = -1; // Invalid
+  model.heartRateBpm = 0xff; // Invalid
+  model.strokeLengthMeters = 0; // Invalid
 
   const invalidPage16 = buildPage16(model);
   const invalidPage17 = buildPage17(model);

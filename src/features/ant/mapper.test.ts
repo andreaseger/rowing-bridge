@@ -15,15 +15,15 @@ function createTestFeModel(): AntFeModel {
     swMain: 1,
     swSupplemental: 0,
     serial32: 123456789,
-    elapsed_s: 0,
-    distance_m: 0,
-    speed_ms: 0,
-    heartRate_bpm: 0xff,
-    strokeRate_spm: 0,
-    power_w: 0,
+    elapsedTimeSeconds: 0,
+    distanceMeters: 0,
+    speedMetersPerSecond: 0,
+    heartRateBpm: 0xff,
+    strokeRateSpm: 0,
+    powerWatts: 0,
     strokeCount: 0,
-    resistance_pct: 20,
-    strokeLength_m: 1.2,
+    resistancePct: 20,
+    strokeLengthMeters: 1.2,
     feState: FE_STATE.READY,
     lapToggle: 0,
     tick: 0,
@@ -47,13 +47,13 @@ test("mapTelemetryToAntModel updates all telemetry fields", () => {
   const currentModel = createTestFeModel();
   const updatedModel = mapTelemetryToAntModel(telemetry, currentModel);
 
-  expect(updatedModel.elapsed_s).toBe(120);
-  expect(updatedModel.distance_m).toBe(500);
-  expect(updatedModel.speed_ms).toBe(5);
-  expect(updatedModel.strokeRate_spm).toBe(24);
-  expect(updatedModel.power_w).toBe(180);
+  expect(updatedModel.elapsedTimeSeconds).toBe(120);
+  expect(updatedModel.distanceMeters).toBe(500);
+  expect(updatedModel.speedMetersPerSecond).toBe(5);
+  expect(updatedModel.strokeRateSpm).toBe(24);
+  expect(updatedModel.powerWatts).toBe(180);
   expect(updatedModel.strokeCount).toBe(100);
-  expect(updatedModel.strokeLength_m).toBe(1.5);
+  expect(updatedModel.strokeLengthMeters).toBe(1.5);
   expect(updatedModel.feState).toBe(FE_STATE.IN_USE); // Active because strokeRate > 0
 });
 
@@ -65,21 +65,21 @@ test("mapTelemetryToAntModel handles missing optional fields", () => {
   };
 
   const currentModel = createTestFeModel();
-  currentModel.distance_m = 250;
-  currentModel.power_w = 100;
+  currentModel.distanceMeters = 250;
+  currentModel.powerWatts = 100;
 
   const updatedModel = mapTelemetryToAntModel(telemetry, currentModel);
 
   // Required fields updated
-  expect(updatedModel.strokeRate_spm).toBe(0);
+  expect(updatedModel.strokeRateSpm).toBe(0);
   expect(updatedModel.strokeCount).toBe(50);
 
   // Optional fields preserved from current model
-  expect(updatedModel.distance_m).toBe(250);
-  expect(updatedModel.power_w).toBe(100);
+  expect(updatedModel.distanceMeters).toBe(250);
+  expect(updatedModel.powerWatts).toBe(100);
 
   // Heart rate defaults to invalid when not provided
-  expect(updatedModel.heartRate_bpm).toBe(0xff);
+  expect(updatedModel.heartRateBpm).toBe(0xff);
 
   // State should be IN_USE since stroke count increased from 0 to 50
   expect(updatedModel.feState).toBe(FE_STATE.IN_USE);

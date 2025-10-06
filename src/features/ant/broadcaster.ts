@@ -208,18 +208,18 @@ export class AntFeBroadcaster {
   reset(): void {
     this.log.debug("Resetting ANT+ broadcaster state", {
       operation: "reset",
-      previousDistance: this.feModel.distance_m,
+      previousDistance: this.feModel.distanceMeters,
     });
 
     // Reset distance and other counters while preserving device configuration
-    this.feModel.distance_m = 0;
+    this.feModel.distanceMeters = 0;
     this.feModel.strokeCount = 0;
-    this.feModel.elapsed_s = 0;
+    this.feModel.elapsedTimeSeconds = 0;
     this.feModel.feState = FE_STATE.READY;
 
     this.log.info("ANT+ broadcaster state reset", {
       operation: "reset",
-      newDistance: this.feModel.distance_m,
+      newDistance: this.feModel.distanceMeters,
     });
   }
 
@@ -248,16 +248,16 @@ export class AntFeBroadcaster {
       swSupplemental: DEFAULT_CONFIG.SW_SUPPLEMENTAL,
       serial32: Math.floor(Math.random() * 0xffffffff) >>> 0,
 
-      elapsed_s: 0,
-      distance_m: 0,
-      speed_ms: 0,
-      heartRate_bpm: 0xff, // Always invalid - heart rate is webapp-only
-      strokeRate_spm: 0,
-      power_w: 0,
+      elapsedTimeSeconds: 0,
+      distanceMeters: 0,
+      speedMetersPerSecond: 0,
+      heartRateBpm: 0xff, // Always invalid - heart rate is webapp-only
+      strokeRateSpm: 0,
+      powerWatts: 0,
       strokeCount: 0,
 
-      resistance_pct: 20,
-      strokeLength_m: 1.2,
+      resistancePct: 20,
+      strokeLengthMeters: 1.2,
 
       feState: FE_STATE.READY,
       lapToggle: 0,

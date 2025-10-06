@@ -16,17 +16,17 @@ function i16le(v: number): number[] {
 test("parseFtmsRowingData decodes core and optional fields", () => {
   // Build a Rowing Machine Data packet
   let flags = 0;
-  flags |= 1 << FTMS_FLAG.TotalDistancePresent;
-  flags |= 1 << FTMS_FLAG.InstantaneousPacePresent;
-  flags |= 1 << FTMS_FLAG.AveragePacePresent;
-  flags |= 1 << FTMS_FLAG.InstantaneousPowerPresent;
-  flags |= 1 << FTMS_FLAG.AveragePowerPresent;
-  flags |= 1 << FTMS_FLAG.ResistanceLevelPresent;
-  flags |= 1 << FTMS_FLAG.ExpendedEnergyPresent;
-  flags |= 1 << FTMS_FLAG.HeartRatePresent;
-  flags |= 1 << FTMS_FLAG.MetabolicEquivalentPresent;
-  flags |= 1 << FTMS_FLAG.ElapsedTimePresent;
-  flags |= 1 << FTMS_FLAG.RemainingTimePresent;
+  flags |= 1 << FTMS_FLAG.totalDistancePresent;
+  flags |= 1 << FTMS_FLAG.instantaneousPacePresent;
+  flags |= 1 << FTMS_FLAG.averagePacePresent;
+  flags |= 1 << FTMS_FLAG.instantaneousPowerPresent;
+  flags |= 1 << FTMS_FLAG.averagePowerPresent;
+  flags |= 1 << FTMS_FLAG.resistanceLevelPresent;
+  flags |= 1 << FTMS_FLAG.expendedEnergyPresent;
+  flags |= 1 << FTMS_FLAG.heartRatePresent;
+  flags |= 1 << FTMS_FLAG.metabolicEquivalentPresent;
+  flags |= 1 << FTMS_FLAG.elapsedTimePresent;
+  flags |= 1 << FTMS_FLAG.remainingTimePresent;
 
   const bytes: number[] = [];
   // flags (uint16le)
@@ -65,16 +65,16 @@ test("parseFtmsRowingData decodes core and optional fields", () => {
   expect(obj.strokeRateSpm).toBeCloseTo(28);
   expect(obj.strokeCount).toBe(123);
   expect(obj.totalDistanceMeters).toBe(1000);
-  expect(obj.instantaneousPace_s_per_500m).toBeCloseTo(120);
-  expect(obj.averagePace_s_per_500m).toBeCloseTo(130);
+  expect(obj.instantaneousPaceSecondsPer500m).toBeCloseTo(120);
+  expect(obj.averagePaceSecondsPer500m).toBeCloseTo(130);
   expect(obj.instantaneousPowerWatts).toBe(200);
   expect(obj.averagePowerWatts).toBe(180);
   expect(obj.resistanceLevel).toBe(10);
-  expect(obj.totalEnergy_kcal).toBe(50);
-  expect(obj.energyPerHour_kcal).toBe(600);
-  expect(obj.energyPerMinute_kcal).toBe(10);
-  expect(obj.heartRate_bpm).toBe(150);
+  expect(obj.totalEnergyKcal).toBe(50);
+  expect(obj.energyPerHourKcal).toBe(600);
+  expect(obj.energyPerMinuteKcal).toBe(10);
+  expect(obj.heartRateBpm).toBe(150);
   expect(obj.met).toBeCloseTo(8.5);
-  expect(obj.elapsedTime_s).toBe(90);
-  expect(obj.remainingTime_s).toBe(300);
+  expect(obj.elapsedTimeSeconds).toBe(90);
+  expect(obj.remainingTimeSeconds).toBe(300);
 });
