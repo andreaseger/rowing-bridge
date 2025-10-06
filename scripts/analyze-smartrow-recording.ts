@@ -67,8 +67,8 @@ interface AnalysisResult {
 // Current known character mapping (matches main parser range)
 function charToForceValue(char: string): number {
   const ascii = char.charCodeAt(0);
-  if (ascii >= 33 && ascii <= 76) {
-    return ascii - 33; // Extended range: ! to L (0-43)
+  if (ascii >= 33 && ascii <= 84) {
+    return ascii - 33; // Extended range: ! to T (0-51)
   }
   return 0; // Default to 0 for invalid characters
 }
@@ -154,19 +154,19 @@ async function analyzeRecording(
   console.log(`   Characters: ${Array.from(allChars).sort().join(" ")}`);
 
   // Check for extended range (beyond current parser capabilities)
-  const KNOWN_MAX = 76; // 'L' - current parser maximum
+  const KNOWN_MAX = 84; // 'T' - current parser maximum
   const extendedRange = maxAscii > KNOWN_MAX;
   const newChars = Array.from(allChars).filter((char) => char.charCodeAt(0) > KNOWN_MAX);
 
   if (extendedRange) {
-    console.log(`   🚨 EXTENDED RANGE DETECTED! New characters beyond 'L' (ASCII 76):`);
+    console.log(`   🚨 EXTENDED RANGE DETECTED! New characters beyond 'T' (ASCII 84):`);
     newChars.forEach((char) => {
       console.log(
         `      '${char}' = ASCII ${char.charCodeAt(0)} = force value ${char.charCodeAt(0) - 33}`,
       );
     });
   } else {
-    console.log(`   ✅ Within known range (ASCII 33-76)`);
+    console.log(`   ✅ Within known range (ASCII 33-84)`);
   }
 
   // Force curve analysis
@@ -236,7 +236,7 @@ async function analyzeRecording(
 
   if (extendedRange) {
     warnings.push(
-      `Extended character range detected (ASCII ${maxAscii}). Parser supports up to ASCII 76, but recording contains higher values.`,
+      `Extended character range detected (ASCII ${maxAscii}). Parser supports up to ASCII 84, but recording contains higher values.`,
     );
     recommendations.push(`Test with even higher intensity to find maximum force range.`);
   }
@@ -545,12 +545,13 @@ Examples:
 
     if (result.characterAnalysis.extendedRange) {
       console.log(`\n🎯 NEXT STEPS:`);
-      console.log(`   1. Parser now supports extended range (ASCII 33-76)`);
+      console.log(`   1. Parser now supports extended range (ASCII 33-84)`);
       console.log(
         `   2. Current recording uses characters up to ASCII ${result.characterAnalysis.range.max}`,
       );
       console.log(`   3. Test with even higher intensity to find maximum possible range`);
       console.log(`   4. Consider if further parser extensions are needed`);
+      console.log(`   5. Update the docs to reflect the new range`);
       process.exit(1); // Exit with error code to indicate action needed
     }
   } catch (error) {

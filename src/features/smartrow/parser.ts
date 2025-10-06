@@ -150,20 +150,20 @@ export function parseForceMessage(
 }
 
 /**
- * Convert ASCII character to force value (0-43)
- * Characters: ! " # $ % & ' ( ) * + , - . / 0 1 2 3 4 5 6 7 8 9 : ; < = > ? @ A B C D E F G H I J K L
- * ASCII:      33-76
- * TODO: Unclear what the max for this is. We are seeing 76 in the data.
+ * Convert ASCII character to force value (0-51)
+ * Characters: ! " # $ % & ' ( ) * + , - . / 0 1 2 3 4 5 6 7 8 9 : ; < = > ? @ A B C D E F G H I J K L M N O P Q R S T
+ * ASCII:      33-84
+ * Force values: 0-51 (where 0 = ASCII 33 '!', 51 = ASCII 84 'T')
  */
 const FORCE_VALUE_SPEC = {
   min: 33,
-  max: 76,
+  max: 84,
   offset: 33,
 };
 function charToForceValue(char: string): number {
   const ascii = char.charCodeAt(0);
   if (ascii >= FORCE_VALUE_SPEC.min && ascii <= FORCE_VALUE_SPEC.max) {
-    return ascii - FORCE_VALUE_SPEC.offset; // Maps ! to 0, " to 1, ..., L to 43
+    return ascii - FORCE_VALUE_SPEC.offset; // Maps ! to 0, " to 1, ..., T to 51
   } else {
     console.warn(`Outside discovered range: ${char} (${ascii})`);
     return 0; // Default to 0 for invalid characters

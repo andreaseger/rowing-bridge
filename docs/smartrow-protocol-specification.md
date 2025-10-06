@@ -151,20 +151,28 @@ Force curve data is transmitted across three consecutive frames (`x`, `y`, `z`) 
 - **Frame `y`**: Positions 7-14 (drive/finish phase)
 - **Frame `z`**: Positions 15+ (extension/padding)
 
-Each force sample is encoded as an ASCII character (0-43 range), but the actual physical meaning and calibration factor for these values is not yet fully understood. The values represent relative force measurements that require device-specific calibration to convert to actual force units.
+Each force sample is encoded as an ASCII character (0-51 range), but the actual physical meaning and calibration factor for these values is not yet fully understood. The values represent relative force measurements that require device-specific calibration to convert to actual force units.
 
 A complete force curve sequence provides up to 21 force samples representing the entire stroke cycle from catch (position 0) to finish (position 20).
 
 ### Force Value Encoding
 
-Force samples are encoded as ASCII characters representing values 0-43:
+Force samples are encoded as ASCII characters representing values 0-51:
 
 - Character `!` (ASCII 33) = Force value 0
 - Character `"` (ASCII 34) = Force value 1
 - ...
 - Character `L` (ASCII 76) = Force value 43
+- Character `M` (ASCII 77) = Force value 44
+- Character `N` (ASCII 78) = Force value 45
+- Character `O` (ASCII 79) = Force value 46
+- Character `P` (ASCII 80) = Force value 47
+- Character `Q` (ASCII 81) = Force value 48
+- Character `R` (ASCII 82) = Force value 49
+- Character `S` (ASCII 83) = Force value 50
+- Character `T` (ASCII 84) = Force value 51
 
-**Note**: The maximum value of 43 is not a protocol limit but represents the highest value observed in real data. The actual physical meaning and calibration of these force values (to convert from relative units 0-43 to actual force measurements) is not yet fully understood and requires device-specific calibration.
+**Note**: The maximum value of 51 is not a protocol limit but represents the highest value observed in real data. The actual physical meaning and calibration of these force values (to convert from relative units 0-51 to actual force measurements) is not yet fully understood and requires device-specific calibration.
 
 ## V3 Protocol Specifics
 
@@ -273,7 +281,7 @@ The SmartRow protocol provides comprehensive rowing telemetry data across multip
 
 | Field               | Description                   | Unit           | Frame Source         | Notes                                                                                         |
 | ------------------- | ----------------------------- | -------------- | -------------------- | --------------------------------------------------------------------------------------------- |
-| **Force Samples**   | Individual force measurements | relative units | Frames `x`, `y`, `z` | Up to 21 samples per stroke, ASCII encoded (0-43 range), requires device-specific calibration |
+| **Force Samples**   | Individual force measurements | relative units | Frames `x`, `y`, `z` | Up to 21 samples per stroke, ASCII encoded (0-51 range), requires device-specific calibration |
 | **Sample Position** | Position within stroke        | index (0-20)   | Frames `x`, `y`, `z` | 0 = catch, 20 = finish                                                                        |
 
 ### Session State

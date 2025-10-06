@@ -127,7 +127,7 @@ test("parseForceCurveSequence decodes x/y/z frames correctly", () => {
   expect(stroke.timestamp).toBe(1000);
   expect(stroke.samples.length).toBe(15); // 7 from x + 8 from y
 
-  // Check force values (ASCII 33-52 maps to 0-19)
+  // Check force values (ASCII 33-84 maps to 0-51)
   // * = ASCII 42 = 42-33 = 9
   // . = ASCII 46 = 46-33 = 13
   // 0 = ASCII 48 = 48-33 = 15
@@ -142,12 +142,12 @@ test("parseForceCurveSequence decodes x/y/z frames correctly", () => {
 });
 
 test("force curve character encoding maps ASCII correctly", () => {
-  // Test the ASCII 33-76 to 0-43 mapping
+  // Test the ASCII 33-84 to 0-51 mapping
   const testFrames = [
     ["x00100!!!!!!!!AB", "y00100!!!!!!!!AB", "z00100!!!!!!!!AB"], // All zeros
     ["x00100!\"#$%&'AB", "y00100()*+,-./AB", "z00100!!!!!!!!AB"], // Sequential chars
     ["x00100!56789:AB", "y00100;<=>?@ABAB", "z00100!!!!!!!!AB"], // Extended range chars up to @
-    ["x00100!EFGHIJAB", "y00100KLMNOPABAB", "z00100!!!!!!!!AB"], // Highest range chars E-L
+    ["x00100!EFGHIJAB", "y00100KLMNOPABAB", "z00100!!!!!!!!AB"], // Extended range chars E-P
   ];
 
   const stroke1 = parseForceCurveSequence(...(testFrames[0] as [string, string, string]));
@@ -168,7 +168,7 @@ test("force curve character encoding maps ASCII correctly", () => {
     expect(sample.force).toBe(extendedForces[i]!);
   });
 
-  // Test highest range E-L (ASCII 69-76) and verify unsupported chars return 0
+  // Test highest range E-T (ASCII 69-84) - now all supported up to T
   const stroke4 = parseForceCurveSequence(...(testFrames[3] as [string, string, string]));
 
   // X frame: EFGHIJ (positions 0-5)
@@ -179,13 +179,13 @@ test("force curve character encoding maps ASCII correctly", () => {
   expect(stroke4.samples[4]?.force).toBe(40); // I (73-33)
   expect(stroke4.samples[5]?.force).toBe(41); // J (74-33)
 
-  // Y frame: KLMNOPAB (positions 6-13) - K,L supported, M-P unsupported, A,B supported
+  // Y frame: KLMNOPAB (positions 6-13) - all now supported
   expect(stroke4.samples[6]?.force).toBe(42); // K (75-33)
   expect(stroke4.samples[7]?.force).toBe(43); // L (76-33)
-  expect(stroke4.samples[8]?.force).toBe(0); // M (unsupported)
-  expect(stroke4.samples[9]?.force).toBe(0); // N (unsupported)
-  expect(stroke4.samples[10]?.force).toBe(0); // O (unsupported)
-  expect(stroke4.samples[11]?.force).toBe(0); // P (unsupported)
+  expect(stroke4.samples[8]?.force).toBe(44); // M (77-33)
+  expect(stroke4.samples[9]?.force).toBe(45); // N (78-33)
+  expect(stroke4.samples[10]?.force).toBe(46); // O (79-33)
+  expect(stroke4.samples[11]?.force).toBe(47); // P (80-33)
   expect(stroke4.samples[12]?.force).toBe(32); // A (65-33)
   expect(stroke4.samples[13]?.force).toBe(33); // B (66-33)
 });
