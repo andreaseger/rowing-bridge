@@ -11,8 +11,9 @@ import { FtmsClient } from "@/features/ftms/ble";
 import { SmartRowClient } from "@/features/smartrow/ble";
 import type { ForceCurveStroke } from "@/features/smartrow/parser";
 import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
-import ForceCurveChart from "@/frontend/components/ForceCurveChart";
+import ForceCurveChart from "@/frontend/components/ForceCurveChart.tsx";
 import TelemetryPanel from "@/frontend/components/TelemetryPanel";
+import ThemeToggle from "@/frontend/components/ThemeToggle";
 // Reuse existing clients and types
 import { getAntConfig, setAntLogLevel } from "@/frontend/config";
 import { Recorder } from "@/frontend/recorder";
@@ -261,127 +262,130 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   }, []);
 
   return (
-    <div className="mx-auto grid w-full max-w-screen-lg gap-4 p-4 sm:p-6">
-      <h1 className="text-2xl font-bold">Rowing Bridge - Full Client</h1>
+    <>
+      <ThemeToggle />
+      <div className="mx-auto grid w-full max-w-screen-lg gap-4 p-4 sm:p-6">
+        <h1 className="text-2xl font-bold">Rowing Bridge - Full Client</h1>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          className="rounded border px-3 py-1 disabled:opacity-50"
-          onClick={onStart}
-          disabled={
-            status === "requesting-device" ||
-            status === "connecting" ||
-            status === "reconnecting" ||
-            status === "connected"
-          }
-        >
-          Start
-        </button>
-        <button
-          className="rounded border px-3 py-1 disabled:opacity-50"
-          onClick={onStop}
-          disabled={mode === "smartrow" ? status !== "connected" : false}
-        >
-          Stop
-        </button>
-        <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
-        <button
-          className="rounded border px-3 py-1 disabled:opacity-50"
-          onClick={onAntStart}
-          disabled={status !== "connected" || !antConfig || antStatus === "broadcasting"}
-          title="Connect ANT+ dongle and start broadcasting"
-        >
-          Start ANT+ Broadcast
-        </button>
-        <button
-          className="rounded border px-3 py-1 disabled:opacity-50"
-          onClick={onAntStop}
-          disabled={antStatus !== "broadcasting"}
-        >
-          Stop ANT+ Broadcast
-        </button>
-        <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
-        <button
-          className="rounded border px-3 py-1 text-[var(--accent-2)]/80 hover:bg-[var(--accent-2)]/10"
-          onClick={onReset}
-          disabled={status !== "connected"}
-          title="Reset device and zero all values"
-        >
-          Reset
-        </button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          className="rounded border px-3 py-1"
-          onClick={onRecStart}
-          disabled={recActive}
-          title="Start recording raw frames"
-        >
-          Start Rec
-        </button>
-        <button
-          className="rounded border px-3 py-1"
-          onClick={onRecStop}
-          disabled={!recActive}
-          title="Stop recording"
-        >
-          Stop Rec
-        </button>
-        <button
-          className="rounded border px-3 py-1"
-          onClick={onRecDownload}
-          title="Download last recording as JSON"
-        >
-          Download Rec
-        </button>
-      </div>
-
-      <div className="text-sm text-[var(--text-secondary)]">
-        Status: {status} • ANT+:
-        {antStatus === "broadcasting"
-          ? "broadcasting"
-          : antStatus === "connected"
-            ? "connected"
-            : "disconnected"}{" "}
-        • Log:{logLevel} • Config:{antConfig ? "loaded" : "loading..."} • rec:
-        {recActive ? "on" : "off"}
-      </div>
-
-      {/* Main dashboard with responsive layout */}
-      <div id="dashboard" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="flex w-full items-center justify-center lg:row-span-2">
-          <CircularDistanceGauge data={values} />
-        </div>
-        <div className="w-full">
-          <TelemetryPanel data={values} />
-        </div>
-        <div className="w-full">
-          {currentStroke && (
-            <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />
-          )}
-        </div>
-      </div>
-
-      {/* Bottom mode switch */}
-      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--bg-highlight)] pt-2">
-        <div className="text-sm text-[var(--text-primary)]">Mode</div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            className={`rounded border px-3 py-1 ${mode === "smartrow" ? "bg-[var(--text-emphasized)] text-gray-900" : ""}`}
-            onClick={() => setMode("smartrow")}
+            className="rounded border px-3 py-1 disabled:opacity-50"
+            onClick={onStart}
+            disabled={
+              status === "requesting-device" ||
+              status === "connecting" ||
+              status === "reconnecting" ||
+              status === "connected"
+            }
           >
-            SmartRow
+            Start
           </button>
           <button
-            className={`rounded border px-3 py-1 ${mode === "ftms" ? "bg-[var(--text-emphasized)] text-gray-900" : ""}`}
-            onClick={() => setMode("ftms")}
+            className="rounded border px-3 py-1 disabled:opacity-50"
+            onClick={onStop}
+            disabled={mode === "smartrow" ? status !== "connected" : false}
           >
-            FTMS
+            Stop
+          </button>
+          <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
+          <button
+            className="rounded border px-3 py-1 disabled:opacity-50"
+            onClick={onAntStart}
+            disabled={status !== "connected" || !antConfig || antStatus === "broadcasting"}
+            title="Connect ANT+ dongle and start broadcasting"
+          >
+            Start ANT+ Broadcast
+          </button>
+          <button
+            className="rounded border px-3 py-1 disabled:opacity-50"
+            onClick={onAntStop}
+            disabled={antStatus !== "broadcasting"}
+          >
+            Stop ANT+ Broadcast
+          </button>
+          <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
+          <button
+            className="rounded border px-3 py-1 text-[var(--accent-2)]/80 hover:bg-[var(--accent-2)]/10"
+            onClick={onReset}
+            disabled={status !== "connected"}
+            title="Reset device and zero all values"
+          >
+            Reset
           </button>
         </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            className="rounded border px-3 py-1"
+            onClick={onRecStart}
+            disabled={recActive}
+            title="Start recording raw frames"
+          >
+            Start Rec
+          </button>
+          <button
+            className="rounded border px-3 py-1"
+            onClick={onRecStop}
+            disabled={!recActive}
+            title="Stop recording"
+          >
+            Stop Rec
+          </button>
+          <button
+            className="rounded border px-3 py-1"
+            onClick={onRecDownload}
+            title="Download last recording as JSON"
+          >
+            Download Rec
+          </button>
+        </div>
+
+        <div className="text-sm text-[var(--text-secondary)]">
+          Status: {status} • ANT+:
+          {antStatus === "broadcasting"
+            ? "broadcasting"
+            : antStatus === "connected"
+              ? "connected"
+              : "disconnected"}{" "}
+          • Log:{logLevel} • Config:{antConfig ? "loaded" : "loading..."} • rec:
+          {recActive ? "on" : "off"}
+        </div>
+
+        {/* Main dashboard with responsive layout */}
+        <div id="dashboard" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="flex w-full items-center justify-center lg:row-span-2">
+            <CircularDistanceGauge data={values} />
+          </div>
+          <div className="w-full">
+            <TelemetryPanel data={values} />
+          </div>
+          <div className="w-full">
+            {currentStroke && (
+              <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />
+            )}
+          </div>
+        </div>
+
+        {/* Bottom mode switch */}
+        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--bg-highlight)] pt-2">
+          <div className="text-sm text-[var(--text-primary)]">Mode</div>
+          <div className="flex items-center gap-2">
+            <button
+              className={`rounded border px-3 py-1 ${mode === "smartrow" ? "bg-[var(--text-emphasized)] text-gray-900" : ""}`}
+              onClick={() => setMode("smartrow")}
+            >
+              SmartRow
+            </button>
+            <button
+              className={`rounded border px-3 py-1 ${mode === "ftms" ? "bg-[var(--text-emphasized)] text-gray-900" : ""}`}
+              onClick={() => setMode("ftms")}
+            >
+              FTMS
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

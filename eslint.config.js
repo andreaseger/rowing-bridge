@@ -71,7 +71,7 @@ export default defineConfig(
       ],
 
       "@typescript-eslint/naming-convention": [
-        "warn",
+        "error",
 
         // Variables: camelCase or UPPER_CASE (for constants)
         {

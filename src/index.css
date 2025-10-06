@@ -101,3 +101,14 @@ body::before {
     animation: none !important;
   }
 }
+
+/* Theme toggle icon styling */
+.theme-toggle-icon {
+  /* Icons inherit color from parent, but we can add custom styling here */
+  transition: color 0.2s ease-in-out;
+}
+
+/* Optional: Add hover effects for the icons */
+.theme-toggle-icon:hover {
+  /* Icons can have subtle hover effects if needed */
+}

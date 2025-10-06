@@ -40,7 +40,16 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
 
 **Future Tasks:**
 
-- [ ] Device selector UI (currently mode-based)
+- [ ] add null/undefined/false or similar for lapDistance to disable the lapping feature
+- [ ] Config UI for lap distance & lap distance is used in inner ring of CircularDistanceGauge
+- [ ] simplify controls
+  - move recording as toggle, start stop automatically
+  - 1 start button, which (1) connects smartrow, when connected (2) starts ANT+ broadcasting, when connected/running, (3) send reset to have clean start
+  - 1 stop button that stops everything (download recording next to recording toggle, if it was enabled and we have a recording)
+- [ ] add dark/light mode toggle (using data-theme)
+  - using the solarized themes I already have defined
+  - validate accent order for light mode (currently same as in dark mode, ideally it stays the same)
+- [ ] wait with initial package for pace until we have a non zero value
 - [ ] Validate incoming telemetry against JSON Schema (server-side)
 - [ ] Refine SmartRow pace_avg calculation and tests
 - [ ] Documentation cleanup and consolidation
