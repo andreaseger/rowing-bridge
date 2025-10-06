@@ -15,6 +15,7 @@ export interface AntConfig {
   hwRevision: number;
   swMain: number;
   swSupplemental: number;
+  lapDistanceMeters: number;
 }
 
 /**

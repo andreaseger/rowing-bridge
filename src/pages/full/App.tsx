@@ -201,6 +201,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           swMain: antConfig.swMain,
           swSupplemental: antConfig.swSupplemental,
           networkKey: antConfig.networkKey,
+          lapDistanceMeters: antConfig.lapDistanceMeters,
         });
         // The broadcaster will set status to "broadcasting" internally
         appendLog("🐜 ANT+ broadcasting started");

@@ -69,6 +69,7 @@ const server = serve({
             swMain: config.swMain,
             swSupplemental: config.swSupplemental,
             networkKey: hexKey,
+            lapDistanceMeters: config.lapDistanceMeters,
           });
         } catch (error) {
           console.error("Failed to load ANT+ configuration:", error);

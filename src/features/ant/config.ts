@@ -87,6 +87,16 @@ export function loadAntConfig(): AntConfig {
       return Number.isNaN(parsed) ? defaultValue : parsed;
     };
 
+    // Helper to validate lap distance
+    const validateLapDistance = (value: number): number => {
+      if (!Number.isInteger(value) || value < 1 || value > 10000) {
+        throw new Error(
+          `Invalid lap distance: ${value}. Must be integer between 1 and 10000 meters`,
+        );
+      }
+      return value;
+    };
+
     // Parse and validate all configuration values
     const config: AntConfig = {
       networkKey: parsedNetworkKey,
@@ -113,6 +123,12 @@ export function loadAntConfig(): AntConfig {
         parseIntWithFallback(process.env.ANT_SW_SUPPLEMENTAL, DEFAULT_CONFIG.SW_SUPPLEMENTAL),
         "software supplemental version",
       ),
+      lapDistanceMeters: validateLapDistance(
+        parseIntWithFallback(
+          process.env.ANT_LAP_DISTANCE_METERS,
+          DEFAULT_CONFIG.LAP_DISTANCE_METERS,
+        ),
+      ),
     };
 
     log.info("ANT+ configuration loaded successfully", {
@@ -120,6 +136,7 @@ export function loadAntConfig(): AntConfig {
       deviceNumber: config.deviceNumber,
       manufacturerId: config.manufacturerId,
       productId: config.productId,
+      lapDistanceMeters: config.lapDistanceMeters,
     });
 
     return config;
@@ -151,6 +168,7 @@ export function getConfigSummary(config: AntConfig): Record<string, unknown> {
     hwRevision: config.hwRevision,
     swMain: config.swMain,
     swSupplemental: config.swSupplemental,
+    lapDistanceMeters: config.lapDistanceMeters,
     networkKeyLength: config.networkKey.length,
   };
 }

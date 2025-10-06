@@ -29,6 +29,7 @@ export class AntFeBroadcaster {
   private feModel: AntFeModel;
   private broadcastTimer: Timer | null = null;
   private injectionQueue: (() => Uint8Array)[] = [];
+  private previousLapToggle: number = 0;
   private log = logger.createComponentLogger("AntFeBroadcaster");
 
   constructor(usbAdapter: IUsbDevice) {
@@ -200,6 +201,9 @@ export class AntFeBroadcaster {
     if (this.state.status !== "broadcasting") return;
 
     this.feModel = mapTelemetryToAntModel(telemetry, this.feModel);
+
+    // Calculate and update lap toggle based on distance
+    this.updateLapToggle();
   }
 
   /**
@@ -216,11 +220,41 @@ export class AntFeBroadcaster {
     this.feModel.strokeCount = 0;
     this.feModel.elapsedTimeSeconds = 0;
     this.feModel.feState = FE_STATE.READY;
+    this.feModel.lapToggle = 0;
+    this.previousLapToggle = 0;
 
     this.log.info("ANT+ broadcaster state reset", {
       operation: "reset",
       newDistance: this.feModel.distanceMeters,
     });
+  }
+
+  /**
+   * Updates the lap toggle bit based on distance traveled and configured lap distance
+   */
+  private updateLapToggle(): void {
+    if (!this.state.config) return;
+
+    const { distanceMeters } = this.feModel;
+    const { lapDistanceMeters } = this.state.config;
+
+    // Calculate lap toggle using the formula: Math.floor(distanceMeters / lapDistance) % 2
+    // This will be 0 for even number of laps, 1 for odd number of laps
+    const newLapToggle = Math.floor(distanceMeters / lapDistanceMeters) % 2;
+
+    // Only update if the toggle state has actually changed to avoid false positives
+    if (newLapToggle !== this.previousLapToggle) {
+      this.feModel.lapToggle = newLapToggle;
+      this.previousLapToggle = newLapToggle;
+
+      this.log.debug("Lap toggle updated", {
+        operation: "updateLapToggle",
+        distanceMeters,
+        lapDistanceMeters,
+        newLapToggle,
+        previousLapToggle: this.previousLapToggle,
+      });
+    }
   }
 
   setErrorState(message: string): void {
