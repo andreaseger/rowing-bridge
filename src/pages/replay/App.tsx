@@ -7,7 +7,7 @@ import { getDropzoneMessage } from "./ui_utils";
 import type { UnifiedTelemetry } from "@/features/common";
 import type { ForceCurveStroke } from "@/features/smartrow/parser";
 import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
-import ForceCurveRechartsComponent from "@/frontend/components/ForceCurveRecharts";
+import ForceCurveChart from "@/frontend/components/ForceCurveChart";
 import { TelemetryChart } from "@/frontend/components/TelemetryChart";
 import TelemetryPanel from "@/frontend/components/TelemetryPanel";
 
@@ -129,7 +129,7 @@ export function ReplayPage() {
           <TelemetryChart data={telemetryStream.toArray()} initialProperty="powerWatts" />
         </div>
         <div className="w-full lg:col-span-2">
-          <ForceCurveRechartsComponent stroke={currentStroke} previousStroke={previousStroke} />
+          <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />
         </div>
       </div>
     </div>

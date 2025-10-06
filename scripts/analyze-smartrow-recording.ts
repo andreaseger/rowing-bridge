@@ -490,7 +490,7 @@ async function main() {
       verbose: { type: "boolean", short: "v", default: false },
       compare: { type: "string", short: "c" },
       output: { type: "string", short: "o" },
-      "extended-range": { type: "boolean", default: true },
+      "extended-range": { type: "boolean", default: true }, // eslint-disable-line @typescript-eslint/naming-convention
       help: { type: "boolean", short: "h", default: false },
     },
     allowPositionals: true,

@@ -13,18 +13,15 @@ import type { ForceCurveStroke } from "@/features/smartrow/parser";
 
 export type ForceCurveSample = { position: number; force: number };
 
-interface ForceCurveRechartsProps {
+interface ForceCurveChartProps {
   stroke: ForceCurveStroke | null;
   previousStroke?: ForceCurveStroke | null;
 }
 
 /**
- * Optimized comparison function for ForceCurveRecharts props
+ * Optimized comparison function for ForceCurveChart props
  */
-function arePropsEqual(
-  prevProps: ForceCurveRechartsProps,
-  nextProps: ForceCurveRechartsProps,
-): boolean {
+function arePropsEqual(prevProps: ForceCurveChartProps, nextProps: ForceCurveChartProps): boolean {
   // Quick reference equality check first
   if (prevProps === nextProps) return true;
   if (prevProps.stroke?.timestamp !== nextProps.stroke?.timestamp) return false;
@@ -38,10 +35,11 @@ function arePropsEqual(
  * Displays current stroke as a line and previous stroke as a faded area
  * Optimized to only re-render when force curve data actually changes
  */
-const ForceCurveRechartsComponent = memo(function ForceCurveRecharts({
+// eslint-disable-next-line @typescript-eslint/naming-convention
+export const ForceCurveChart = memo(function ForceCurveChart({
   stroke,
   previousStroke,
-}: ForceCurveRechartsProps) {
+}: ForceCurveChartProps) {
   // Transform data for Recharts format
   // Merge current and previous stroke data by position
   const chartData = useMemo(() => {
@@ -190,8 +188,4 @@ const ForceCurveRechartsComponent = memo(function ForceCurveRecharts({
   );
 }, arePropsEqual);
 
-// Export the memoized component as the main export
-export { ForceCurveRechartsComponent as ForceCurveRecharts };
-
-// Keep the default export for backwards compatibility
-export default ForceCurveRechartsComponent;
+export default ForceCurveChart;

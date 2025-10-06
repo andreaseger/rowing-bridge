@@ -32,6 +32,7 @@ const antWebSocketManager = new AntWebSocketManager(antBroadcaster, {
 
 const server = serve({
   routes: {
+    /* eslint-disable @typescript-eslint/naming-convention */
     "/ws": {
       async GET(req) {
         const success = server.upgrade(req);
@@ -79,6 +80,7 @@ const server = serve({
     "/replay": replay,
     "/full": full,
     "/*": root,
+    /* eslint-enable @typescript-eslint/naming-convention */
   },
 
   websocket: {

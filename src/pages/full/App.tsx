@@ -11,7 +11,7 @@ import { FtmsClient } from "@/features/ftms/ble";
 import { SmartRowClient } from "@/features/smartrow/ble";
 import type { ForceCurveStroke } from "@/features/smartrow/parser";
 import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
-import ForceCurveRechartsComponent from "@/frontend/components/ForceCurveRecharts";
+import ForceCurveChart from "@/frontend/components/ForceCurveChart";
 import TelemetryPanel from "@/frontend/components/TelemetryPanel";
 // Reuse existing clients and types
 import { getAntConfig, setAntLogLevel } from "@/frontend/config";
@@ -357,7 +357,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         </div>
         <div className="w-full">
           {currentStroke && (
-            <ForceCurveRechartsComponent stroke={currentStroke} previousStroke={previousStroke} />
+            <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />
           )}
         </div>
       </div>

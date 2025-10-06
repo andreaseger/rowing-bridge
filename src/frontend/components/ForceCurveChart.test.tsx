@@ -2,17 +2,17 @@ import { describe, test, expect } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { ForceCurveRecharts } from "./ForceCurveRecharts";
+import { ForceCurveChart } from "./ForceCurveChart";
 
-describe("ForceCurveRecharts", () => {
+describe("ForceCurveChart", () => {
   test("renders empty state when no stroke data is provided", () => {
-    const html = renderToStaticMarkup(<ForceCurveRecharts stroke={null} />);
+    const html = renderToStaticMarkup(<ForceCurveChart stroke={null} />);
     expect(html).toContain("No strokes yet");
   });
 
   test("renders chart container with stroke data", () => {
     const html = renderToStaticMarkup(
-      <ForceCurveRecharts
+      <ForceCurveChart
         stroke={{
           distance: 100,
           isComplete: true,
@@ -31,7 +31,7 @@ describe("ForceCurveRecharts", () => {
 
   test("renders both current and previous stroke when provided", () => {
     const html = renderToStaticMarkup(
-      <ForceCurveRecharts
+      <ForceCurveChart
         stroke={{
           distance: 100,
           isComplete: true,
@@ -59,7 +59,7 @@ describe("ForceCurveRecharts", () => {
 
   test("renders with data-testid for integration testing", () => {
     const html = renderToStaticMarkup(
-      <ForceCurveRecharts
+      <ForceCurveChart
         stroke={{
           distance: 100,
           isComplete: true,
