@@ -238,6 +238,17 @@ export class AntFeBroadcaster {
     const { distanceMeters } = this.feModel;
     const { lapDistanceMeters } = this.state.config;
 
+    // If lap distance is disabled (false), don't update the lap toggle
+    if (lapDistanceMeters === false) {
+      this.log.debug("Lap toggle disabled, keeping initial value", {
+        operation: "updateLapToggle",
+        distanceMeters,
+        lapDistanceMeters: "disabled",
+        currentLapToggle: this.feModel.lapToggle,
+      });
+      return;
+    }
+
     // Calculate lap toggle using the formula: Math.floor(distanceMeters / lapDistance) % 2
     // This will be 0 for even number of laps, 1 for odd number of laps
     const newLapToggle = Math.floor(distanceMeters / lapDistanceMeters) % 2;

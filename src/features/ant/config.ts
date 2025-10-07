@@ -88,13 +88,20 @@ export function loadAntConfig(): AntConfig {
     };
 
     // Helper to validate lap distance
-    const validateLapDistance = (value: number): number => {
-      if (!Number.isInteger(value) || value < 1 || value > 10000) {
+    const validateLapDistance = (value: string | undefined): number | false => {
+      if (value === "false") {
+        return false; // Disabled lap toggling
+      }
+
+      if (!value) return DEFAULT_CONFIG.LAP_DISTANCE_METERS;
+
+      const parsed = parseInt(value, 10);
+      if (Number.isNaN(parsed) || !Number.isInteger(parsed) || parsed < 1 || parsed > 10000) {
         throw new Error(
-          `Invalid lap distance: ${value}. Must be integer between 1 and 10000 meters`,
+          `Invalid lap distance: ${value}. Must be integer between 1 and 10000 meters, or 'false' to disable`,
         );
       }
-      return value;
+      return parsed;
     };
 
     // Parse and validate all configuration values
@@ -123,12 +130,7 @@ export function loadAntConfig(): AntConfig {
         parseIntWithFallback(process.env.ANT_SW_SUPPLEMENTAL, DEFAULT_CONFIG.SW_SUPPLEMENTAL),
         "software supplemental version",
       ),
-      lapDistanceMeters: validateLapDistance(
-        parseIntWithFallback(
-          process.env.ANT_LAP_DISTANCE_METERS,
-          DEFAULT_CONFIG.LAP_DISTANCE_METERS,
-        ),
-      ),
+      lapDistanceMeters: validateLapDistance(process.env.ANT_LAP_DISTANCE_METERS),
     };
 
     log.info("ANT+ configuration loaded successfully", {

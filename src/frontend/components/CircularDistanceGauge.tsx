@@ -6,6 +6,7 @@ import { formatElapsedCompact, formatPaceSecondsPer500m } from "../utils/format"
 type Props = {
   data: UnifiedTelemetry | null;
   padding?: number; // Padding as a ratio (0-1), defaults to 0.1
+  innerTicks?: number; // Number of inner ticks (100-10000), defaults to 1000. Values outside this range will be clamped.
 };
 
 const DEFAULT_SIZE = 260; // default svg viewport (px)
@@ -16,7 +17,10 @@ function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
 }
 
-export default function CircularDistanceGauge({ data, padding = 0.05 }: Props) {
+export default function CircularDistanceGauge({ data, padding = 0.05, innerTicks = 1000 }: Props) {
+  // Validate innerTicks range
+  const validatedInnerTicks = Math.max(100, Math.min(10000, innerTicks));
+
   const d = data ?? {
     timestampMs: Date.now(),
     strokeRateSpm: 0,
@@ -40,7 +44,7 @@ export default function CircularDistanceGauge({ data, padding = 0.05 }: Props) {
 
   const distance = Math.max(0, Math.floor(d.distanceMeters ?? 0));
   const outerActive = distance % 100;
-  const innerProgress = Math.min(1, (distance % 1000) / 1000);
+  const innerProgress = Math.min(1, (distance % validatedInnerTicks) / validatedInnerTicks);
 
   const hrOrPace =
     typeof d.heartRateBpm === "number" && d.heartRateBpm > 0

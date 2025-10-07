@@ -1,4 +1,3 @@
-import Denque from "denque";
 import React from "react";
 import { useRef, useState, useEffect } from "react";
 import "@/index.css";
@@ -25,9 +24,9 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const clientRef = useRef<UnifiedRowingClient | null>(null);
   const recorderRef = useRef<Recorder | null>(null);
   const antBroadcasterRef = useRef<AntFeBroadcaster | null>(null);
-  const telemetryQueueRef = useRef<Denque<UnifiedTelemetry>>(
-    new Denque<UnifiedTelemetry>([], { capacity: 50 }),
-  );
+  // const telemetryQueueRef = useRef<Denque<UnifiedTelemetry>>(
+  //   new Denque<UnifiedTelemetry>([], { capacity: 50 }),
+  // );
 
   const [status, setStatus] = useState("idle");
   const [values, setValues] = useState<UnifiedTelemetry | null>(null);
@@ -70,22 +69,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       try {
         const usbAdapter = await createUsbAdapter({ implementation: "webusb" });
         antBroadcasterRef.current = new AntFeBroadcaster(usbAdapter);
-
-        // // Set up telemetry update handler
-        // const updateTelemetry = () => {
-        //   const queue = telemetryQueueRef.current;
-        //   const latest = queue.shift();
-        //   if (latest) {
-        //     antBroadcasterRef.current?.updateTelemetry(latest);
-        //   }
-        // };
-
-        // // Update ANT+ broadcaster every 250ms (4Hz broadcast rate)
-        // const antInterval = setInterval(updateTelemetry, 250);
-
-        // Clean up interval on unmount
-        // const cleanup = () => clearInterval(antInterval);
-        // window.addEventListener("beforeunload", cleanup);
       } catch (error) {
         appendLog(
           `ANT+ initialization failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -105,10 +88,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
 
           // Update UI state immediately
           setValues(telemetryWithSource);
-
-          // Add to telemetry queue for ANT+ broadcasting
-          const queue = telemetryQueueRef.current;
-          queue.push(telemetryWithSource);
 
           // Send to ANT+ broadcaster if available, data merged into ANT+ FE model
           const antBroadcaster = antBroadcasterRef.current;
@@ -148,7 +127,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         appendLog("ANT+ broadcaster reset");
       }
 
-      telemetryQueueRef.current.clear();
       appendLog(`${mode} reset completed`);
     } catch (e) {
       appendLog("Reset failed: " + ((e as any)?.message ?? String(e)));
@@ -355,7 +333,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         {/* Main dashboard with responsive layout */}
         <div id="dashboard" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="flex w-full items-center justify-center lg:row-span-2">
-            <CircularDistanceGauge data={values} />
+            <CircularDistanceGauge
+              data={values}
+              innerTicks={antConfig?.lapDistanceMeters ? antConfig.lapDistanceMeters : 500}
+            />
           </div>
           <div className="w-full">
             <TelemetryPanel data={values} />
