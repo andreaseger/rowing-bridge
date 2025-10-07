@@ -9,6 +9,7 @@ import { SmartRowClient } from "@/features/smartrow/ble";
 import type { ForceCurveStroke } from "@/features/smartrow/parser";
 import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
 import ForceCurveChart from "@/frontend/components/ForceCurveChart";
+import ModeSwitch from "@/frontend/components/ModeSwitch";
 import TelemetryPanel from "@/frontend/components/TelemetryPanel";
 import ThemeToggle from "@/frontend/components/ThemeToggle";
 import { getWebSocketUrl, getConfig } from "@/frontend/config";
@@ -281,24 +282,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           </div>
         </div>
 
-        {/* Bottom mode switch */}
-        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--bg-highlight)] pt-2">
-          <div className="text-sm text-[var(--text-secondary)]">Mode</div>
-          <div className="flex items-center gap-2">
-            <button
-              className={`rounded border px-3 py-1 ${mode === "smartrow" ? "bg-[var(--text-emphasized)] text-gray-900" : ""}`}
-              onClick={() => setMode("smartrow")}
-            >
-              SmartRow
-            </button>
-            <button
-              className={`rounded border px-3 py-1 ${mode === "ftms" ? "bg-[var(--text-emphasized)] text-gray-900" : ""}`}
-              onClick={() => setMode("ftms")}
-            >
-              FTMS
-            </button>
-          </div>
-        </div>
+        <ModeSwitch mode={mode} onModeChange={setMode} />
       </div>
     </>
   );
