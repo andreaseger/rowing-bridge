@@ -56,11 +56,23 @@ const server = serve({
 
 console.log(`🚀 Server running at ${server.url}`);
 
+// Graceful shutdown handler
+const gracefulShutdown = async (signal: string) => {
+  console.log(`\n🔻 Caught ${signal}, shutting down...`);
+
+  try {
+    // Stop the server
+    await server.stop();
+    console.log("✅ Server stopped successfully");
+  } catch (error) {
+    console.error("❌ Error stopping server:", error);
+  }
+
+  // Exit the process
+  process.exit(0);
+};
+
 if (typeof process !== "undefined" && process.on) {
-  process.on("SIGINT", () => {
-    console.log("\n🔻 Caught SIGINT, shutting down...");
-  });
-  process.on("SIGTERM", () => {
-    console.log("\n🔻 Caught SIGTERM, shutting down...");
-  });
+  process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+  process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
 }
