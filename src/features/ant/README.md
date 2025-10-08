@@ -14,8 +14,9 @@ The ANT+ module provides a complete implementation of the ANT+ Fitness Equipment
 ## Architecture
 
 ```
-src/backend/ant/
+src/features/ant/
 ├── broadcaster.ts       # Main ANT+ broadcaster with telemetry integration
+├── usb-factory.ts      # USB device factory for adapter selection
 ├── usb.ts              # USB device abstraction (supports Node.js & WebUSB)
 ├── usb-abstraction.ts  # Common USB interfaces and types
 ├── usb-common.ts       # Shared USB functionality and base classes
@@ -61,7 +62,8 @@ src/backend/ant/
 ### Basic ANT+ Broadcaster
 
 ```typescript
-import { AntFeBroadcaster, loadAntConfig } from "./backend/ant";
+import { AntFeBroadcaster } from "@/features/ant/broadcaster";
+import { loadAntConfig } from "@/features/ant/config";
 
 // Load configuration from environment
 const config = loadAntConfig();
@@ -80,13 +82,13 @@ await broadcaster.stop();
 ### USB Device Selection
 
 ```typescript
-import { AntUsbDevice } from "./backend/ant";
+import { createUsbAdapter } from "@/features/ant/usb-factory";
 
 // Use Node.js USB (default)
-const usbDevice = new AntUsbDevice();
+const usbDevice = await createUsbAdapter();
 
 // Use WebUSB in browser
-const usbDevice = new AntUsbDevice({ implementation: "webusb" });
+const usbDevice = await createUsbAdapter({ implementation: "webusb" });
 
 await usbDevice.connect();
 await usbDevice.sendMessage(ANT.BROADCAST_DATA, payload);
@@ -97,7 +99,7 @@ await usbDevice.sendMessage(ANT.BROADCAST_DATA, payload);
 Run the comprehensive test suite:
 
 ```bash
-bun test src/backend/ant/
+bun test src/features/ant/
 ```
 
 Tests cover:
@@ -106,7 +108,7 @@ Tests cover:
 - ANT+ message processing and validation
 - Configuration loading and validation
 - Data page building and scheduling
-- WebSocket integration
+- Real-time telemetry integration
 
 ## Dependencies
 

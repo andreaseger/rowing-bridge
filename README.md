@@ -17,10 +17,12 @@ bun start        # production-like run
 
 Open `http://localhost:3000` while the server is running to access the UI.
 
-### Run Modes
+### Features
 
-- **Full Client** (`/full`): Complete client side solution with WebBluetooth device connection and WebUSB ANT+ dongle support
-- **Split Mode** (`/`): WebBluetooth device connection only, streams to backend via WebSocket where the ANT+ dongle is connected and used for broadcasting
+- **Client-side Solution**: Complete WebBluetooth device connection and WebUSB ANT+ dongle support in a single-page application
+- **Live Telemetry**: Real-time workout metrics with responsive dashboard
+- **ANT+ Broadcasting**: Direct USB dongle communication for Garmin watch compatibility
+- **Session Recording**: Built-in recording and replay functionality for analysis
 
 ## Configuration
 

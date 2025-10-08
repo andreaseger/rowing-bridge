@@ -20,17 +20,6 @@ export function getWebSocketUrl(path: string = "/ws"): string {
 }
 
 /**
- * Frontend configuration constants
- * These can be modified at build time if needed for different deployments
- */
-export function getConfig() {
-  return {
-    wsPath: "/ws",
-    // Add other config options here as needed
-  };
-}
-
-/**
  * ANT+ configuration state (now includes network key)
  */
 let antConfig: {
