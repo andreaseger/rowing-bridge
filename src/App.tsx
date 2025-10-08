@@ -1,8 +1,10 @@
 import React from "react";
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import "@/index.css";
 
 // Reuse existing components
+import { useWakeLock } from "./frontend/hooks/useWakeLock";
+
 import { AntFeBroadcaster } from "@/features/ant/broadcaster";
 import { createUsbAdapter } from "@/features/ant/usb-factory";
 import type { UnifiedTelemetry, UnifiedRowingClient } from "@/features/common";
@@ -37,9 +39,23 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [antStatus, setAntStatus] = useState<string>("disconnected");
   const [antConfig, setAntConfig] = useState<Awaited<ReturnType<typeof getAntConfig>> | null>(null);
   const [logLevel] = useState<"ERROR" | "WARN" | "INFO" | "DEBUG">("ERROR");
+  const wakeLock = useWakeLock();
 
-  const appendLog = (line: string) => {
-    console.log(line);
+  // Unified control state
+  const [controlState, setControlState] = useState<
+    "idle" | "connecting" | "starting_ant" | "running"
+  >("idle");
+
+  const appendLog = useCallback(
+    (line: string) => {
+      if (logLevel === "DEBUG") {
+        console.log(line);
+      }
+    },
+    [logLevel],
+  );
+  const appendErrorLog = (line: string) => {
+    console.error(line);
   };
 
   // Load ANT+ configuration on component mount
@@ -52,7 +68,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       .catch((error) => {
         appendLog(`Failed to load ANT+ configuration: ${error.message}`);
       });
-  }, []);
+  }, [appendLog]);
 
   // Set initial log level
   useEffect(() => {
@@ -70,7 +86,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         const usbAdapter = await createUsbAdapter({ implementation: "webusb" });
         antBroadcasterRef.current = new AntFeBroadcaster(usbAdapter);
       } catch (error) {
-        appendLog(
+        appendErrorLog(
           `ANT+ initialization failed: ${error instanceof Error ? error.message : String(error)}`,
         );
         throw error;
@@ -108,7 +124,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           appendLog(t);
           ensureRecorder().record(t);
         },
-        onError: (e: unknown) => appendLog("ERR: " + ((e as any)?.message ?? String(e))),
+        onError: (e: unknown) => appendErrorLog("ERR: " + ((e as any)?.message ?? String(e))),
       };
 
       clientRef.current =
@@ -129,79 +145,82 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
 
       appendLog(`${mode} reset completed`);
     } catch (e) {
-      appendLog("Reset failed: " + ((e as any)?.message ?? String(e)));
+      appendErrorLog("Reset failed: " + ((e as any)?.message ?? String(e)));
     }
   };
 
-  // Unified Start/Stop actions
-  const onStart = async () => {
+  // Unified control actions
+  const onUnifiedStart = async () => {
     const isBtBusy =
       status === "requesting-device" || status === "connecting" || status === "reconnecting";
-    const isBtConnected = status === "connected";
 
-    if (isBtBusy || isBtConnected) return;
+    if (isBtBusy || controlState !== "idle") return;
 
     try {
+      // Step 1: Prepare ANT+ broadcaster first (triggers WebUSB device selection immediately)
+      setControlState("connecting");
+      appendLog(`Selecting ANT+ device and connecting to ${mode}...`);
+
+      if (!antConfig) {
+        throw new Error("ANT+ configuration not loaded");
+      }
+
+      // Create ANT+ broadcaster (this triggers WebUSB device selection as direct response to button click)
+      const antBroadcaster = await ensureAntBroadcaster();
+
+      // Step 2: Connect to rower (Bluetooth device selection - happens after WebUSB selection)
       const client = ensureClient();
       await client.connect();
       await client.start();
 
-      // Initialize ANT+ broadcaster after successful connection
-      await ensureAntBroadcaster();
+      // Step 3: Start ANT+ broadcasting (WebUSB device should already be selected)
+      await antBroadcaster.start({
+        deviceNumber: antConfig.deviceNumber,
+        manufacturerId: antConfig.manufacturerId,
+        productId: antConfig.productId,
+        hwRevision: antConfig.hwRevision,
+        swMain: antConfig.swMain,
+        swSupplemental: antConfig.swSupplemental,
+        networkKey: antConfig.networkKey,
+        lapDistanceMeters: antConfig.lapDistanceMeters,
+      });
+
+      setControlState("running");
+      appendLog(`✅ Connected to ${mode} and ANT+ broadcasting`);
+
+      // Request wake lock
+      if (wakeLock.isSupported) {
+        await wakeLock.requestWakeLock();
+      }
     } catch (e) {
-      appendLog("start failed: " + ((e as any)?.message ?? String(e)));
+      setControlState("idle");
+      appendErrorLog("Unified start failed: " + ((e as any)?.message ?? String(e)));
     }
   };
 
-  const onStop = async () => {
+  const onUnifiedStop = async () => {
+    if (controlState !== "running") return;
+
     try {
+      // Release wake lock
+      if (wakeLock.isActive) {
+        await wakeLock.releaseWakeLock();
+      }
+
+      appendLog("Stopping all connections...");
+      // Stop ANT+ broadcasting first
+      if (antBroadcasterRef.current) {
+        await antBroadcasterRef.current.stop();
+      }
+
+      // Stop/disconnect rower
       const client = ensureClient();
       await client.stop();
 
-      // Stop ANT+ broadcasting
-      if (antBroadcasterRef.current) {
-        await antBroadcasterRef.current.stop();
-        setAntStatus("disconnected");
-        appendLog("ANT+ broadcasting stopped");
-      }
+      setControlState("idle");
+      appendLog("✅ All connections stopped");
     } catch (e) {
-      appendLog("stop failed: " + ((e as any)?.message ?? String(e)));
-    }
-  };
-
-  const onAntStart = async () => {
-    try {
-      const antBroadcaster = await ensureAntBroadcaster();
-      if (antBroadcaster && antConfig) {
-        await antBroadcaster.start({
-          deviceNumber: antConfig.deviceNumber,
-          manufacturerId: antConfig.manufacturerId,
-          productId: antConfig.productId,
-          hwRevision: antConfig.hwRevision,
-          swMain: antConfig.swMain,
-          swSupplemental: antConfig.swSupplemental,
-          networkKey: antConfig.networkKey,
-          lapDistanceMeters: antConfig.lapDistanceMeters,
-        });
-        // The broadcaster will set status to "broadcasting" internally
-        appendLog("🐜 ANT+ broadcasting started");
-      } else if (!antConfig) {
-        appendLog("ANT+ start failed: Configuration not loaded");
-      }
-    } catch (e) {
-      appendLog("ANT+ start failed: " + ((e as any)?.message ?? String(e)));
-    }
-  };
-
-  const onAntStop = async () => {
-    try {
-      if (antBroadcasterRef.current) {
-        await antBroadcasterRef.current.stop();
-        setAntStatus("disconnected");
-        appendLog("🐜 ANT+ broadcasting stopped");
-      }
-    } catch (e) {
-      appendLog("ANT+ stop failed: " + ((e as any)?.message ?? String(e)));
+      appendErrorLog("Unified stop failed: " + ((e as any)?.message ?? String(e)));
     }
   };
 
@@ -249,44 +268,19 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         <div className="flex flex-wrap items-center gap-2">
           <button
             className="rounded border px-3 py-1 disabled:opacity-50"
-            onClick={onStart}
-            disabled={
-              status === "requesting-device" ||
-              status === "connecting" ||
-              status === "reconnecting" ||
-              status === "connected"
-            }
+            onClick={controlState === "idle" ? onUnifiedStart : onUnifiedStop}
+            disabled={controlState === "connecting" || controlState === "starting_ant"}
           >
-            Start
-          </button>
-          <button
-            className="rounded border px-3 py-1 disabled:opacity-50"
-            onClick={onStop}
-            disabled={mode === "smartrow" ? status !== "connected" : false}
-          >
-            Stop
-          </button>
-          <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
-          <button
-            className="rounded border px-3 py-1 disabled:opacity-50"
-            onClick={onAntStart}
-            disabled={status !== "connected" || !antConfig || antStatus === "broadcasting"}
-            title="Connect ANT+ dongle and start broadcasting"
-          >
-            Start ANT+ Broadcast
-          </button>
-          <button
-            className="rounded border px-3 py-1 disabled:opacity-50"
-            onClick={onAntStop}
-            disabled={antStatus !== "broadcasting"}
-          >
-            Stop ANT+ Broadcast
+            {controlState === "idle" && "Start"}
+            {controlState === "connecting" && "connecting rower..."}
+            {controlState === "starting_ant" && "starting ANT+..."}
+            {controlState === "running" && "Stop"}
           </button>
           <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
           <button
             className="rounded border px-3 py-1 text-[var(--accent-2)]/80 hover:bg-[var(--accent-2)]/10"
             onClick={onReset}
-            disabled={status !== "connected"}
+            disabled={controlState !== "running"}
             title="Reset device and zero all values"
           >
             Reset
@@ -320,14 +314,13 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         </div>
 
         <div className="text-sm text-[var(--text-secondary)]">
-          Status: {status} • ANT+:
-          {antStatus === "broadcasting"
-            ? "broadcasting"
-            : antStatus === "connected"
-              ? "connected"
-              : "disconnected"}{" "}
-          • Log:{logLevel} • Config:{antConfig ? "loaded" : "loading..."} • rec:
-          {recActive ? "on" : "off"}
+          Control:
+          {controlState === "idle" && "idle"}
+          {controlState === "connecting" && "connecting rower"}
+          {controlState === "starting_ant" && "starting ANT+"}
+          {controlState === "running" && "running"} • RowerStatus: {status}• ANT+: {antStatus}•
+          LogLevel: {logLevel}• Config: {antConfig ? "loaded" : "loading..."}• recording:{" "}
+          {recActive ? "on" : "off"}• wake lock: {wakeLock.isActive ? "on" : "off"}
         </div>
 
         {/* Main dashboard with responsive layout */}
