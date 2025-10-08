@@ -43,7 +43,7 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
 - [x] remove split version to focus on full client side app going forward
 - [x] use lapDistanceMeters also in CircularDistanceGauge innerTicks, so the inner ring aligned with the laps.
 - [x] add null/undefined/false or similar for lapDistance to disable the lapping feature
-- [ ] Config UI for lap distance & lap distance is used in inner ring of CircularDistanceGauge
+- [x] Config UI for lap distance & lap distance is used in inner ring of CircularDistanceGauge
 - [x] simplify controls
   - unified start/stop button with sequential SmartRow/ANT+ connection flow
   - single button shows state: "Start" → "connecting rower..." → "starting ANT+..." → "Stop"
@@ -66,6 +66,29 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
 - **Performance**: Efficient client-side sample processing and USB communication
 - **Error Handling**: Graceful degradation, connection lifecycle management
 - **Testing**: 27 test files covering unit, integration, and UI scenarios
+
+## 📁 Config Dialog Implementation
+
+**Completed Tasks:**
+
+- ✅ Config UI for lap distance & lap distance is used in inner ring of CircularDistanceGauge
+
+**Relevant Files:**
+
+- `src/frontend/components/ConfigDialog.tsx` - Reusable modal dialog component with inline close SVG icon
+- `src/frontend/components/SettingsButton.tsx` - Settings button component with inline settings SVG icon
+- `src/pages/full/App.tsx` - Integration of settings button and config dialog with ANT lapDistanceMeters display
+- `src/frontend/components/__tests__/ConfigDialog.test.tsx` - Unit tests for ConfigDialog component
+- `src/frontend/components/__tests__/SettingsButton.test.tsx` - Unit tests for SettingsButton component
+- `src/pages/full/__tests__/App.full.config.integration.test.tsx` - Integration test for config dialog functionality
+
+**Features:**
+
+- Responsive modal dialog centered on screen with backdrop
+- Inline SVG icons (no external image loading)
+- Read-only display of ANT lapDistanceMeters configuration
+- Proper accessibility with ARIA attributes and focus management
+- Tailwind CSS styling consistent with existing design system
 
 ## 🎯 Ready for Production Use
 

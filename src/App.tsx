@@ -12,8 +12,10 @@ import { FtmsClient } from "@/features/ftms/ble";
 import { SmartRowClient } from "@/features/smartrow/ble";
 import type { ForceCurveStroke } from "@/features/smartrow/parser";
 import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
+import ConfigDialog from "@/frontend/components/ConfigDialog";
 import ForceCurveChart from "@/frontend/components/ForceCurveChart.tsx";
 import ModeSwitch from "@/frontend/components/ModeSwitch";
+import SettingsButton from "@/frontend/components/SettingsButton";
 import TelemetryPanel from "@/frontend/components/TelemetryPanel";
 import ThemeToggle from "@/frontend/components/ThemeToggle";
 // Reuse existing clients and types
@@ -39,6 +41,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [antStatus, _setAntStatus] = useState<string>("disconnected");
   const [antConfig, setAntConfig] = useState<Awaited<ReturnType<typeof getAntConfig>> | null>(null);
   const [logLevel] = useState<"ERROR" | "WARN" | "INFO" | "DEBUG">("ERROR");
+  const [isConfigOpen, setIsConfigOpen] = useState(false);
   const wakeLock = useWakeLock();
 
   // Unified control state
@@ -259,6 +262,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   return (
     <>
       <ThemeToggle />
+      <SettingsButton onClick={() => setIsConfigOpen(true)} className="fixed top-3 right-12 z-50" />
       <div className="mx-auto grid w-full max-w-screen-lg gap-4 p-4 sm:p-6">
         <h1 className="text-2xl font-bold">Rowing Bridge - Full Client</h1>
 
@@ -340,6 +344,22 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
 
         <ModeSwitch mode={mode} onModeChange={setMode} />
       </div>
+      <ConfigDialog
+        isOpen={isConfigOpen}
+        onClose={() => setIsConfigOpen(false)}
+        title="Configuration"
+      >
+        <div className="text-sm">
+          <div className="mb-2 font-medium">ANT lap distance</div>
+          <div>
+            {antConfig
+              ? antConfig.lapDistanceMeters === false
+                ? "disabled"
+                : `${antConfig.lapDistanceMeters} m`
+              : "loading…"}
+          </div>
+        </div>
+      </ConfigDialog>
     </>
   );
 }
