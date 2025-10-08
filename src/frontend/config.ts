@@ -30,7 +30,7 @@ let antConfig: {
   swMain: number;
   swSupplemental: number;
   networkKey: Uint8Array;
-  lapDistanceMeters: number;
+  lapDistanceMeters: number | false;
 } | null = null;
 
 /**
@@ -67,7 +67,7 @@ export async function getAntConfig(): Promise<{
   swMain: number;
   swSupplemental: number;
   networkKey: Uint8Array;
-  lapDistanceMeters: number;
+  lapDistanceMeters: number | false;
 }> {
   if (!antConfig) {
     await loadAntConfig();
