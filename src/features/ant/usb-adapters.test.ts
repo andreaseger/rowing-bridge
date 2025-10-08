@@ -138,8 +138,12 @@ describe("WebUsbAdapter", () => {
   });
 
   test("connect throws when WebUSB not supported", async () => {
-    // Mock navigator.usb as undefined
-    (global as any).navigator = {};
+    // Mock navigator without usb property using Object.defineProperty for happy-dom compatibility
+    Object.defineProperty(globalThis, "navigator", {
+      value: {},
+      configurable: true,
+      writable: false,
+    });
 
     try {
       await adapter.connect();
@@ -151,12 +155,16 @@ describe("WebUsbAdapter", () => {
   });
 
   test("connect throws when no device selected", async () => {
-    // Mock navigator.usb with requestDevice that returns null
-    (global as any).navigator = {
-      usb: {
-        requestDevice: async () => null,
+    // Mock navigator.usb with requestDevice that returns null using Object.defineProperty for happy-dom compatibility
+    Object.defineProperty(globalThis, "navigator", {
+      value: {
+        usb: {
+          requestDevice: async () => null,
+        },
       },
-    };
+      configurable: true,
+      writable: false,
+    });
 
     try {
       await adapter.connect();

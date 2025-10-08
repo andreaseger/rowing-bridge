@@ -47,7 +47,12 @@ function createFakeBle(firstConnectFails: boolean) {
     getDevices: async () => [fakeDevice],
   } as any;
 
-  (globalThis as any).navigator = { bluetooth: fakeBluetooth } as any;
+  // Use Object.defineProperty to set readonly navigator in happy-dom
+  Object.defineProperty(globalThis, "navigator", {
+    value: { bluetooth: fakeBluetooth },
+    configurable: true,
+    writable: false,
+  });
 
   return { getConnectCalls: () => connectCalls };
 }

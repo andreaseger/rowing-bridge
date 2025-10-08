@@ -1,6 +1,7 @@
+/// <reference lib="dom" />
+
 import { render, cleanup } from "@testing-library/react";
-import { describe, expect, test, beforeAll, afterEach, afterAll } from "bun:test";
-import { JSDOM } from "jsdom";
+import { describe, expect, test, afterEach } from "bun:test";
 import React from "react";
 
 import CircularDistanceGauge from "./CircularDistanceGauge";
@@ -17,25 +18,7 @@ const base: UnifiedTelemetry = {
 };
 
 describe("CircularDistanceGauge", () => {
-  const originalWindow = (globalThis as any).window;
-  const originalDocument = (globalThis as any).document;
-  const originalCustomEvent = (globalThis as any).CustomEvent;
-
-  beforeAll(() => {
-    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-    const dom = new JSDOM("<!doctype html><html><body></body></html>");
-    (globalThis as any).window = dom.window as any;
-    (globalThis as any).document = dom.window.document as any;
-    (globalThis as any).CustomEvent = dom.window.CustomEvent as any;
-  });
-
   afterEach(() => cleanup());
-
-  afterAll(() => {
-    (globalThis as any).window = originalWindow;
-    (globalThis as any).document = originalDocument;
-    (globalThis as any).CustomEvent = originalCustomEvent;
-  });
   test("renders with zero progress", () => {
     const { getAllByTestId, getByText } = render(<CircularDistanceGauge data={{ ...base }} />);
     const ticks = getAllByTestId("outer-tick");
