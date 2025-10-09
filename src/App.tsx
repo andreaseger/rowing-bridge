@@ -272,10 +272,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             onClick={controlState === "idle" ? onUnifiedStart : onUnifiedStop}
             disabled={controlState === "connecting" || controlState === "starting_ant"}
           >
-            {controlState === "idle" && "Start"}
-            {controlState === "connecting" && "connecting rower..."}
+            {controlState === "idle" && `Start ${mode}`}
+            {controlState === "connecting" && `connecting ${mode}...`}
             {controlState === "starting_ant" && "starting ANT+..."}
-            {controlState === "running" && "Stop"}
+            {controlState === "running" && `Stop ${mode}`}
           </button>
           <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
           <button
@@ -341,8 +341,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             )}
           </div>
         </div>
-
-        <ModeSwitch mode={mode} onModeChange={setMode} />
       </div>
       <ConfigDialog
         isOpen={isConfigOpen}
@@ -359,6 +357,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
               : "loading…"}
           </div>
         </div>
+        <ModeSwitch mode={mode} onModeChange={setMode} />
       </ConfigDialog>
     </>
   );
