@@ -67,7 +67,12 @@ export default defineConfig(
       "unused-imports/no-unused-imports": "error",
       "unused-imports/no-unused-vars": [
         "warn",
-        { args: "after-used", argsIgnorePattern: "^_", ignoreRestSiblings: true },
+        {
+          args: "after-used",
+          argsIgnorePattern: "^_",
+          ignoreRestSiblings: true,
+          varsIgnorePattern: "^_",
+        },
       ],
 
       "@typescript-eslint/naming-convention": [

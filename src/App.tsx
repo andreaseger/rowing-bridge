@@ -36,7 +36,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [previousStroke, setPreviousStroke] = useState<ForceCurveStroke | null>(null);
   const [recActive, setRecActive] = useState(false);
   const [mode, setMode] = useState<"smartrow" | "ftms">(initialMode ?? "smartrow");
-  const [antStatus, setAntStatus] = useState<string>("disconnected");
+  const [antStatus, _setAntStatus] = useState<string>("disconnected");
   const [antConfig, setAntConfig] = useState<Awaited<ReturnType<typeof getAntConfig>> | null>(null);
   const [logLevel] = useState<"ERROR" | "WARN" | "INFO" | "DEBUG">("ERROR");
   const wakeLock = useWakeLock();
@@ -58,17 +58,14 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     console.error(line);
   };
 
-  // Load ANT+ configuration on component mount
-  useEffect(() => {
-    getAntConfig()
-      .then((config) => {
-        setAntConfig(config);
-        appendLog("ANT+ configuration loaded successfully");
-      })
-      .catch((error) => {
-        appendLog(`Failed to load ANT+ configuration: ${error.message}`);
-      });
-  }, [appendLog]);
+  getAntConfig()
+    .then((config) => {
+      setAntConfig(config);
+      appendLog("ANT+ configuration loaded successfully");
+    })
+    .catch((error) => {
+      appendLog(`Failed to load ANT+ configuration: ${error.message}`);
+    });
 
   // Set initial log level
   useEffect(() => {
