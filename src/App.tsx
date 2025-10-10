@@ -40,6 +40,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [mode, setMode] = useState<"smartrow" | "ftms">(initialMode ?? "smartrow");
   const [antStatus, _setAntStatus] = useState<string>("disconnected");
   const [antConfig, setAntConfig] = useState<Awaited<ReturnType<typeof getAntConfig>> | null>(null);
+  const [lapDistanceMeters, setLapDistanceMeters] = useState<number>(500);
   const [logLevel] = useState<"ERROR" | "WARN" | "INFO" | "DEBUG">("ERROR");
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const wakeLock = useWakeLock();
@@ -182,7 +183,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         swMain: antConfig.swMain,
         swSupplemental: antConfig.swSupplemental,
         networkKey: antConfig.networkKey,
-        lapDistanceMeters: antConfig.lapDistanceMeters,
       });
 
       setControlState("running");
@@ -327,10 +327,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         {/* Main dashboard with responsive layout */}
         <div id="dashboard" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="flex w-full items-center justify-center lg:row-span-2">
-            <CircularDistanceGauge
-              data={values}
-              innerTicks={antConfig?.lapDistanceMeters ? antConfig.lapDistanceMeters : 500}
-            />
+            <CircularDistanceGauge data={values} innerTicks={lapDistanceMeters} />
           </div>
           <div className="w-full">
             <TelemetryPanel data={values} />
@@ -347,14 +344,21 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         onClose={() => setIsConfigOpen(false)}
         title="Configuration"
       >
-        <div className="text-sm">
-          <div className="mb-2 font-medium">ANT lap distance</div>
-          <div>
-            {antConfig
-              ? antConfig.lapDistanceMeters === false
-                ? "disabled"
-                : `${antConfig.lapDistanceMeters} m`
-              : "loading…"}
+        <div className="flex flex-row items-center gap-2 text-sm">
+          <div className="mb-2 basis-1/3 font-medium">Lap distance</div>
+          <div className="basis-2/2 items-center">
+            <select
+              value={lapDistanceMeters}
+              onChange={(e) => setLapDistanceMeters(Number(e.target.value))}
+              className="rounded border bg-[var(--bg)] px-2 py-1 text-sm"
+            >
+              <option value={500}>500m</option>
+              <option value={1000}>1000m</option>
+              <option value={1500}>1500m</option>
+              <option value={2000}>2000m</option>
+              <option value={5000}>5000m</option>
+              <option value={10000}>10000m</option>
+            </select>
           </div>
         </div>
         <ModeSwitch mode={mode} onModeChange={setMode} />

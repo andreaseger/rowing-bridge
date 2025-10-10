@@ -14,7 +14,6 @@ beforeEach(() => {
   delete process.env.ANT_HW_REVISION;
   delete process.env.ANT_SW_MAIN;
   delete process.env.ANT_SW_SUPPLEMENTAL;
-  delete process.env.ANT_LAP_DISTANCE_METERS;
 });
 
 afterEach(() => {
@@ -40,7 +39,6 @@ test("loadAntConfig with minimal valid configuration", () => {
   expect(config.hwRevision).toBe(1); // Default
   expect(config.swMain).toBe(1); // Default
   expect(config.swSupplemental).toBe(0); // Default
-  expect(config.lapDistanceMeters).toBe(500); // Default
 });
 
 test("loadAntConfig with complete configuration", () => {
@@ -51,7 +49,6 @@ test("loadAntConfig with complete configuration", () => {
   process.env.ANT_HW_REVISION = "2";
   process.env.ANT_SW_MAIN = "3";
   process.env.ANT_SW_SUPPLEMENTAL = "1";
-  process.env.ANT_LAP_DISTANCE_METERS = "750";
 
   const config = loadAntConfig();
 
@@ -64,7 +61,6 @@ test("loadAntConfig with complete configuration", () => {
   expect(config.hwRevision).toBe(2);
   expect(config.swMain).toBe(3);
   expect(config.swSupplemental).toBe(1);
-  expect(config.lapDistanceMeters).toBe(750); // Custom value
 });
 
 test("loadAntConfig validates network key format when provided", () => {
@@ -205,7 +201,6 @@ test("getConfigSummary excludes sensitive data", () => {
     hwRevision: 1,
     swMain: 1,
     swSupplemental: 0,
-    lapDistanceMeters: 500,
     networkKeyLength: 8,
   });
 

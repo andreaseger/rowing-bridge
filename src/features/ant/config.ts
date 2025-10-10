@@ -87,23 +87,6 @@ export function loadAntConfig(): AntConfig {
       return Number.isNaN(parsed) ? defaultValue : parsed;
     };
 
-    // Helper to validate lap distance
-    const validateLapDistance = (value: string | undefined): number | false => {
-      if (value === "false") {
-        return false; // Disabled lap toggling
-      }
-
-      if (!value) return DEFAULT_CONFIG.LAP_DISTANCE_METERS;
-
-      const parsed = parseInt(value, 10);
-      if (Number.isNaN(parsed) || !Number.isInteger(parsed) || parsed < 1 || parsed > 10000) {
-        throw new Error(
-          `Invalid lap distance: ${value}. Must be integer between 1 and 10000 meters, or 'false' to disable`,
-        );
-      }
-      return parsed;
-    };
-
     // Parse and validate all configuration values
     const config: AntConfig = {
       networkKey: parsedNetworkKey,
@@ -130,7 +113,6 @@ export function loadAntConfig(): AntConfig {
         parseIntWithFallback(process.env.ANT_SW_SUPPLEMENTAL, DEFAULT_CONFIG.SW_SUPPLEMENTAL),
         "software supplemental version",
       ),
-      lapDistanceMeters: validateLapDistance(process.env.ANT_LAP_DISTANCE_METERS),
     };
 
     log.info("ANT+ configuration loaded successfully", {
@@ -138,7 +120,6 @@ export function loadAntConfig(): AntConfig {
       deviceNumber: config.deviceNumber,
       manufacturerId: config.manufacturerId,
       productId: config.productId,
-      lapDistanceMeters: config.lapDistanceMeters,
     });
 
     return config;
@@ -170,7 +151,6 @@ export function getConfigSummary(config: AntConfig): Record<string, unknown> {
     hwRevision: config.hwRevision,
     swMain: config.swMain,
     swSupplemental: config.swSupplemental,
-    lapDistanceMeters: config.lapDistanceMeters,
     networkKeyLength: config.networkKey.length,
   };
 }
