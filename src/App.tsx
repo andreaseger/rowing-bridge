@@ -21,6 +21,8 @@ import ThemeToggle from "@/frontend/components/ThemeToggle";
 // Reuse existing clients and types
 import { getAntConfig, setAntLogLevel } from "@/frontend/config";
 import { Recorder } from "@/frontend/recorder";
+import Denque from "denque";
+import { TelemetryChart } from "./frontend/components/TelemetryChart";
 
 // ANT+ broadcaster for local broadcasting
 
@@ -28,15 +30,11 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const clientRef = useRef<UnifiedRowingClient | null>(null);
   const recorderRef = useRef<Recorder | null>(null);
   const antBroadcasterRef = useRef<AntFeBroadcaster | null>(null);
-  // const telemetryQueueRef = useRef<Denque<UnifiedTelemetry>>(
-  //   new Denque<UnifiedTelemetry>([], { capacity: 50 }),
-  // );
 
   const [status, setStatus] = useState("idle");
   const [values, setValues] = useState<UnifiedTelemetry | null>(null);
   const [currentStroke, setCurrentStroke] = useState<ForceCurveStroke | null>(null);
   const [previousStroke, setPreviousStroke] = useState<ForceCurveStroke | null>(null);
-  const [recActive, setRecActive] = useState(false);
   const [recordingEnabled, setRecordingEnabled] = useState(false);
   const [mode, setMode] = useState<"smartrow" | "ftms">(initialMode ?? "smartrow");
   const [antStatus, _setAntStatus] = useState<string>("disconnected");
@@ -44,6 +42,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [lapDistanceMeters, setLapDistanceMeters] = useState<number>(500);
   const [logLevel] = useState<"ERROR" | "WARN" | "INFO" | "DEBUG">("ERROR");
   const [isConfigOpen, setIsConfigOpen] = useState(false);
+  const [telemetryStream, setTelemetryStream] = useState<Denque<UnifiedTelemetry>>(
+    new Denque<UnifiedTelemetry>([], { capacity: 2500 }),
+  );
+
   const wakeLock = useWakeLock();
 
   // Unified control state
@@ -112,6 +114,11 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           if (antBroadcaster) {
             antBroadcaster.updateTelemetry(t);
           }
+
+          setTelemetryStream((prev) => {
+            prev.push(t);
+            return prev;
+          });
         },
         onForceCurve: (forceCurve: ForceCurveStroke) => {
           // Save the current stroke as previous before updating
@@ -192,7 +199,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       // Start recording if enabled
       if (recordingEnabled) {
         ensureRecorder().start();
-        setRecActive(true);
         appendLog("Recording started automatically");
       }
 
@@ -211,9 +217,8 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
 
     try {
       // Stop recording if active
-      if (recActive) {
+      if (ensureRecorder().active) {
         ensureRecorder().stop();
-        setRecActive(false);
         appendLog("Recording stopped");
       }
 
@@ -267,7 +272,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       <ThemeToggle />
       <SettingsButton onClick={() => setIsConfigOpen(true)} className="fixed top-3 right-12 z-50" />
       <div className="mx-auto grid w-full max-w-screen-lg gap-4 p-4 sm:p-6">
-        <h1 className="text-2xl font-bold">Rowing Bridge - Full Client</h1>
+        <h1 className="text-2xl font-bold">Rowing Bridge</h1>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -291,18 +296,8 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           </button>
         </div>
 
-        <div className="text-sm text-[var(--text-secondary)]">
-          Control:
-          {controlState === "idle" && "idle"}
-          {controlState === "connecting" && "connecting rower"}
-          {controlState === "starting_ant" && "starting ANT+"}
-          {controlState === "running" && "running"} • RowerStatus: {status} • ANT+: {antStatus} •
-          LogLevel: {logLevel} • Config: {antConfig ? "loaded" : "loading..."} • wake lock:{" "}
-          {wakeLock.isActive ? "on" : "off"}
-        </div>
-
         {/* Main dashboard with responsive layout */}
-        <div id="dashboard" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div id="dashboard" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <div className="flex w-full items-center justify-center lg:row-span-2">
             <CircularDistanceGauge data={values} innerTicks={lapDistanceMeters} />
           </div>
@@ -310,10 +305,23 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             <TelemetryPanel data={values} />
           </div>
           <div className="w-full">
+            <TelemetryChart data={telemetryStream.toArray()} initialProperty="powerWatts" />
+          </div>
+          <div className="w-full lg:col-span-2">
             {currentStroke && (
               <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />
             )}
           </div>
+        </div>
+
+        <div className="text-sm text-[var(--text-secondary)] text-center">
+          Control:
+          {controlState === "idle" && "idle"}
+          {controlState === "connecting" && "connecting rower"}
+          {controlState === "starting_ant" && "starting ANT+"}
+          {controlState === "running" && "running"} • RowerStatus: {status} • ANT+: {antStatus} •{" "}
+          LogLevel: {logLevel} • Config: {antConfig ? "loaded" : "loading..."} • wake lock:{" "}
+          {wakeLock.isActive ? "on" : "off"}
         </div>
       </div>
       <ConfigDialog
@@ -334,7 +342,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
               <option value={1500}>1500m</option>
               <option value={2000}>2000m</option>
               <option value={5000}>5000m</option>
-              <option value={10000}>10000m</option>
             </select>
           </div>
         </div>
@@ -354,7 +361,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             <button
               className="rounded border bg-[var(--accent-1)] px-2 py-1 text-xs text-white hover:bg-[var(--accent-1)]/80 disabled:opacity-50"
               onClick={onRecDownload}
-              disabled={!recActive}
+              disabled={!ensureRecorder().active || !ensureRecorder().hasItems()}
               title="Download last recording as JSON"
             >
               Download

@@ -251,8 +251,7 @@ export function TelemetryChart({
     >
       <div className="mb-1 flex items-center justify-between text-xs text-[var(--text-primary)]">
         <span>
-          Telemetry chart for <span className="capitalize">{String(selectedProperty)}</span> vs
-          elapsed time
+          Telemetry chart
         </span>
         <label className="flex items-center gap-1 text-[var(--text-secondary)]">
           <span>Select property:</span>

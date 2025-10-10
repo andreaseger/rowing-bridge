@@ -39,6 +39,10 @@ export class Recorder {
     return this._active;
   }
 
+  hasItems(): boolean {
+    return this.items.length > 0;
+  }
+
   record(line: string): void {
     if (!this._active) return;
     if (!line.startsWith("RX:")) return;
