@@ -53,7 +53,7 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
   - validate accent order for light mode (currently same as in dark mode, ideally it stays the same)
 - [x] keep awake (align with start/stop to activate/deactivate - no manual step needed)
 - [x] move mode switch into config panel
-- [ ] rework ant lap handling - seems like garmin watches don't pick this up anyway so might as well remove it from the ant bits and only use it in the UI
+- [x] rework ant lap handling - seems like garmin watches don't pick this up anyway so might as well remove it from the ant bits and only use it in the UI
   - remove ant lap handling again including loading it from config via api etc.
   - useState for lap distance to use in gauge
   - make it changable with validation in config panel

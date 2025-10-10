@@ -37,6 +37,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [currentStroke, setCurrentStroke] = useState<ForceCurveStroke | null>(null);
   const [previousStroke, setPreviousStroke] = useState<ForceCurveStroke | null>(null);
   const [recActive, setRecActive] = useState(false);
+  const [recordingEnabled, setRecordingEnabled] = useState(false);
   const [mode, setMode] = useState<"smartrow" | "ftms">(initialMode ?? "smartrow");
   const [antStatus, _setAntStatus] = useState<string>("disconnected");
   const [antConfig, setAntConfig] = useState<Awaited<ReturnType<typeof getAntConfig>> | null>(null);
@@ -188,6 +189,13 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       setControlState("running");
       appendLog(`✅ Connected to ${mode} and ANT+ broadcasting`);
 
+      // Start recording if enabled
+      if (recordingEnabled) {
+        ensureRecorder().start();
+        setRecActive(true);
+        appendLog("Recording started automatically");
+      }
+
       // Request wake lock
       if (wakeLock.isSupported) {
         await wakeLock.requestWakeLock();
@@ -202,6 +210,13 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     if (controlState !== "running") return;
 
     try {
+      // Stop recording if active
+      if (recActive) {
+        ensureRecorder().stop();
+        setRecActive(false);
+        appendLog("Recording stopped");
+      }
+
       // Release wake lock
       if (wakeLock.isActive) {
         await wakeLock.releaseWakeLock();
@@ -222,18 +237,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     } catch (e) {
       appendErrorLog("Unified stop failed: " + ((e as any)?.message ?? String(e)));
     }
-  };
-
-  const onRecStart = () => {
-    ensureRecorder().start();
-    setRecActive(true);
-    appendLog("rec: started");
-  };
-
-  const onRecStop = () => {
-    ensureRecorder().stop();
-    setRecActive(false);
-    appendLog("rec: stopped");
   };
 
   const onRecDownload = () => {
@@ -288,40 +291,14 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            className="rounded border px-3 py-1"
-            onClick={onRecStart}
-            disabled={recActive}
-            title="Start recording raw frames"
-          >
-            Start Rec
-          </button>
-          <button
-            className="rounded border px-3 py-1"
-            onClick={onRecStop}
-            disabled={!recActive}
-            title="Stop recording"
-          >
-            Stop Rec
-          </button>
-          <button
-            className="rounded border px-3 py-1"
-            onClick={onRecDownload}
-            title="Download last recording as JSON"
-          >
-            Download Rec
-          </button>
-        </div>
-
         <div className="text-sm text-[var(--text-secondary)]">
           Control:
           {controlState === "idle" && "idle"}
           {controlState === "connecting" && "connecting rower"}
           {controlState === "starting_ant" && "starting ANT+"}
-          {controlState === "running" && "running"} • RowerStatus: {status}• ANT+: {antStatus}•
-          LogLevel: {logLevel}• Config: {antConfig ? "loaded" : "loading..."}• recording:{" "}
-          {recActive ? "on" : "off"}• wake lock: {wakeLock.isActive ? "on" : "off"}
+          {controlState === "running" && "running"} • RowerStatus: {status} • ANT+: {antStatus} •
+          LogLevel: {logLevel} • Config: {antConfig ? "loaded" : "loading..."} • wake lock:{" "}
+          {wakeLock.isActive ? "on" : "off"}
         </div>
 
         {/* Main dashboard with responsive layout */}
@@ -361,6 +338,30 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             </select>
           </div>
         </div>
+
+        <div className="flex flex-row items-center gap-2 text-sm">
+          <div className="mb-2 basis-1/3 font-medium">Recording</div>
+          <div className="flex basis-2/2 items-center gap-2">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={recordingEnabled}
+                onChange={(e) => setRecordingEnabled(e.target.checked)}
+                className="rounded"
+              />
+              <span className="text-xs">Auto-record when connected</span>
+            </label>
+            <button
+              className="rounded border bg-[var(--accent-1)] px-2 py-1 text-xs text-white hover:bg-[var(--accent-1)]/80 disabled:opacity-50"
+              onClick={onRecDownload}
+              disabled={!recActive}
+              title="Download last recording as JSON"
+            >
+              Download
+            </button>
+          </div>
+        </div>
+
         <ModeSwitch mode={mode} onModeChange={setMode} />
       </ConfigDialog>
     </>
