@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 interface ConfigDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -18,11 +20,38 @@ const closeIcon = ({ className }: { className?: string }) => (
 );
 
 export default function ConfigDialog({ isOpen, onClose, title, children }: ConfigDialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dialogRef.current && !dialogRef.current.contains(event.target as Node)) {
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 grid place-items-center bg-black/50">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal
         className="relative w-[90vw] max-w-md rounded-lg border bg-[var(--bg)] p-4"
