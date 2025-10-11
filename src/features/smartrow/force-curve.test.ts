@@ -22,8 +22,8 @@ describe("force curve", () => {
 
   test("parseForceCurveSequence decodes x/y/z frames correctly", () => {
     // Real force curve sequence from recording data
-    const xFrame = "x00253!*.02233E5"; // ! followed by *.02233
-    const yFrame = "y002533320.*$!D8"; // 3320.*$!
+    const xFrame = "x00253!*.02233E5"; // !*.02233
+    const yFrame = "y002534320.*$!D8"; // 4320.*$!
     const zFrame = "z00253!!!!!!!!7C"; // padding
 
     const stroke = parseForceCurveSequence(xFrame, yFrame, zFrame, 1000);
@@ -41,6 +41,9 @@ describe("force curve", () => {
     expect(stroke.samples[1]?.force).toBe(9); // *
     expect(stroke.samples[2]?.force).toBe(13); // .
     expect(stroke.samples[3]?.force).toBe(15); // 0
+    // boundtry between x and y
+    expect(stroke.samples[7]?.force).toBe(18); // 3
+    expect(stroke.samples[8]?.force).toBe(19); // 3
 
     // Check positions
     expect(stroke.samples[0]?.position).toBe(0);

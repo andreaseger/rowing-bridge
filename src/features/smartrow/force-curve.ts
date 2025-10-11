@@ -1,6 +1,6 @@
 import { FRAMES, FORCE_VALUE_SPEC, type IndexRange, FRAME_SPECS } from "./frames";
 
-interface ForceCurveSample {
+export interface ForceCurveSample {
   force: number;
   position: number;
 }
@@ -23,8 +23,12 @@ export function charToForceValue(char: string): number {
   }
 }
 
-function parseXyzFrame(frame: string, range: IndexRange, samples: ForceCurveSample[]): void {
-  const offset = samples.length;
+function parseXyzFrame(
+  frame: string,
+  range: IndexRange,
+  samples: ForceCurveSample[],
+  offset: number,
+): void {
   const data = frame.slice(range[0], range[1]);
   for (let i = 0; i < data.length; i++) {
     const char = data[i];
@@ -51,9 +55,9 @@ export function parseForceCurveSequence(
   // Extract distance from any frame (they should match)
   const distance = parseInt(xFrame.slice(FRAME_SPECS.xyz.distance[0], FRAME_SPECS.xyz.distance[1]));
 
-  parseXyzFrame(xFrame, FRAME_SPECS.xyz.force_data, samples);
-  parseXyzFrame(yFrame, FRAME_SPECS.xyz.force_data, samples);
-  parseXyzFrame(zFrame, FRAME_SPECS.xyz.force_data, samples);
+  parseXyzFrame(xFrame, FRAME_SPECS.xyz.force_data, samples, 0);
+  parseXyzFrame(yFrame, FRAME_SPECS.xyz.force_data, samples, 8);
+  parseXyzFrame(zFrame, FRAME_SPECS.xyz.force_data, samples, 16);
 
   const isComplete = !!(xFrame && yFrame && zFrame);
 

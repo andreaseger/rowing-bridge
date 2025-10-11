@@ -253,6 +253,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       if (recordingEnabled) {
         ensureRecorder().start();
         appendLog("Recording started automatically");
+        console.log("Recording started automatically");
       }
 
       // Request wake lock
@@ -328,35 +329,51 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       <div className="mx-auto grid w-full max-w-screen-lg gap-4 p-4 sm:p-6">
         <h1 className="text-2xl font-bold">Rowing Bridge</h1>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            className="rounded border px-3 py-1"
-            onClick={onAntSetup}
-            disabled={!!antBroadcasterRef.current || controlState !== "idle"}
-            title="Setup ANT USB dongle (select device)"
-          >
-            {antBroadcasterRef.current ? "ANT USB Ready" : "Setup ANT USB"}
-          </button>
-          <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
-          <button
-            className="rounded border px-3 py-1 disabled:opacity-50"
-            onClick={controlState === "idle" ? onUnifiedStart : onUnifiedStop}
-            disabled={controlState === "connecting" || controlState === "starting_ant"}
-          >
-            {controlState === "idle" && `Start ${mode}`}
-            {controlState === "connecting" && `connecting ${mode}...`}
-            {controlState === "starting_ant" && "starting ANT+..."}
-            {controlState === "running" && `Stop ${mode}`}
-          </button>
-          <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
-          <button
-            className="rounded border px-3 py-1 text-[var(--accent-2)]/80 hover:bg-[var(--accent-2)]/10"
-            onClick={onReset}
-            disabled={controlState !== "running"}
-            title="Reset device and zero all values"
-          >
-            Reset
-          </button>
+        <div className="flex flex-row items-center gap-2">
+          <div className="flex-1/4 items-center gap-2">
+            <button
+              className="rounded border px-3 py-1 hover:bg-[var(--accent-1)]/30"
+              onClick={onAntSetup}
+              disabled={!!antBroadcasterRef.current || controlState !== "idle"}
+              title="Setup ANT USB dongle (select device)"
+            >
+              {antBroadcasterRef.current ? "ANT USB Ready" : "Setup ANT USB"}
+            </button>
+            <span className="mx-2 inline-block h-6 w-px bg-[var(--text-secondary)] align-middle" />
+            <button
+              className="rounded border px-3 py-1 hover:bg-[var(--accent-1)]/30 disabled:opacity-50"
+              onClick={controlState === "idle" ? onUnifiedStart : onUnifiedStop}
+              disabled={controlState === "connecting" || controlState === "starting_ant"}
+            >
+              {controlState === "idle" && `Start ${mode}`}
+              {controlState === "connecting" && `connecting ${mode}...`}
+              {controlState === "starting_ant" && "starting ANT+..."}
+              {controlState === "running" && `Stop ${mode}`}
+            </button>
+            <span className="mx-2 inline-block h-6 w-px bg-[var(--text-secondary)] align-middle" />
+            <button
+              className="rounded border px-3 py-1 text-[var(--accent-2)]/80 hover:bg-[var(--accent-2)]/30"
+              onClick={onReset}
+              disabled={controlState !== "running"}
+              title="Reset device and zero all values"
+            >
+              Reset
+            </button>
+          </div>
+          <div className="flex-auto">
+            <div className="flex flex-row items-center text-sm text-[var(--text-secondary)]">
+              <span className="flex-auto">
+                Control: {controlState === "idle" && "idle"}
+                {controlState === "connecting" && "connecting rower"}
+                {controlState === "starting_ant" && "starting ANT+"}
+                {controlState === "running" && "running"}
+              </span>
+              <span className="flex-auto">RowerStatus: {status}</span>
+              <span className="flex-auto">ANT+: {antStatus}</span>
+              <span className="flex-auto">wakeLock: {wakeLock.isActive ? "on" : "off"}</span>
+              <span className="flex-auto">Recording: {recordingEnabled ? "on" : "off"}</span>
+            </div>
+          </div>
         </div>
 
         {/* Main dashboard with responsive layout */}
@@ -375,19 +392,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
               <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />
             )}
           </div>
-        </div>
-
-        <div className="flex flex-row items-center text-sm text-[var(--text-secondary)]">
-          <span className="flex-1">
-            Control: {controlState === "idle" && "idle"}
-            {controlState === "connecting" && "connecting rower"}
-            {controlState === "starting_ant" && "starting ANT+"}
-            {controlState === "running" && "running"}
-          </span>
-          <span className="flex-1">RowerStatus: {status}</span>
-          <span className="flex-1">ANT+: {antStatus}</span>
-          <span className="flex-1">wakeLock: {wakeLock.isActive ? "on" : "off"}</span>
-          <span className="flex-1">Recording: {recordingEnabled ? "on" : "off"}</span>
         </div>
       </div>
 
@@ -428,7 +432,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             <button
               className="rounded border bg-[var(--accent-1)] px-2 py-1 text-xs text-white hover:bg-[var(--accent-1)]/80 disabled:opacity-50"
               onClick={onRecDownload}
-              disabled={!ensureRecorder().active || !ensureRecorder().hasItems()}
+              // disabled={!ensureRecorder().active || !ensureRecorder().hasItems()}
               title="Download last recording as JSON"
             >
               Download

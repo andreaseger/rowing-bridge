@@ -11,8 +11,6 @@ import {
 
 import type { ForceCurveStroke } from "@/features/smartrow/force-curve";
 
-export type ForceCurveSample = { position: number; force: number };
-
 interface ForceCurveChartProps {
   stroke: ForceCurveStroke | null;
   previousStroke?: ForceCurveStroke | null;
@@ -43,7 +41,7 @@ export const ForceCurveChart = memo(function ForceCurveChart({
   // Transform data for Recharts format
   // Merge current and previous stroke data by position
   const chartData = useMemo(() => {
-    const maxPosition = 24;
+    const maxPosition = 22;
     const data: Array<{
       position: number;
       current?: number;
@@ -148,7 +146,7 @@ export const ForceCurveChart = memo(function ForceCurveChart({
               tick={{ fontSize: 12, fill: tickFill }}
               axisLine={{ stroke: axisStroke }}
               tickLine={{ stroke: axisStroke }}
-              domain={[0, 45]}
+              domain={[0, 60]}
             />
 
             {/* Previous stroke as faded area */}

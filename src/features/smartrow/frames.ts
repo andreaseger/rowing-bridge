@@ -23,6 +23,7 @@ export type IndexRange = readonly [start: number, end: number];
 // - work: 0.1 J resolution (parser divides by 10)
 // - stroke_length: cm
 // - force: N; non-V3 only
+// - force_data: 0-24 force samples
 export const FRAME_SPECS = {
   a: {
     distance: [1, 6] as IndexRange,
@@ -59,7 +60,7 @@ export const FRAME_SPECS = {
   },
   xyz: {
     distance: [1, 6] as IndexRange,
-    force_data: [6, -2] as IndexRange,
+    force_data: [6, 14] as IndexRange,
   },
 } as const;
 

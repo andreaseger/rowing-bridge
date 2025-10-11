@@ -2,6 +2,7 @@
 
 @layer base {
   :root {
+    --text-tiny: 0.625rem;
     --bg: #002b36; /* base03 */
     --bg-highlight: #073642; /* base02 */
     --text-primary: #839496; /* base0 */
