@@ -42,7 +42,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [previousStroke, setPreviousStroke] = useState<ForceCurveStroke | null>(null);
   const [recordingEnabled, setRecordingEnabled] = useState(false);
   const [mode, setMode] = useState<"smartrow" | "ftms">(initialMode ?? "smartrow");
-  const [antStatus, _setAntStatus] = useState<string>("disconnected");
+  const [antStatus, setAntStatus] = useState<string>("disconnected");
   const [antConfig, setAntConfig] = useState<Awaited<ReturnType<typeof getAntConfig>> | null>(null);
   const [localAntEditable, setLocalAntEditable] =
     useState<AntClientConfig>(DEFAULT_ANT_CLIENT_CONFIG);
@@ -185,6 +185,34 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     }
   };
 
+  // ANT USB setup (select WebUSB device ahead of time)
+  const onAntSetup = async () => {
+    try {
+      if (antBroadcasterRef.current) {
+        appendLog("ANT+ broadcaster already prepared");
+        return;
+      }
+      if (!antConfig) {
+        throw new Error("ANT+ configuration not loaded");
+      }
+
+      const antBroadcaster = await ensureAntBroadcaster();
+      await antBroadcaster.connect({
+        deviceNumber: antConfig.deviceNumber,
+        manufacturerId: antConfig.manufacturerId,
+        productId: antConfig.productId,
+        hwRevision: antConfig.hwRevision,
+        swMain: antConfig.swMain,
+        swSupplemental: antConfig.swSupplemental,
+        networkKey: antConfig.networkKey,
+      } as any);
+      setAntStatus("connected");
+      appendLog("✅ ANT+ USB device selected and connected");
+    } catch (e) {
+      appendErrorLog("ANT USB setup failed: " + ((e as any)?.message ?? String(e)));
+    }
+  };
+
   // Unified control actions
   const onUnifiedStart = async () => {
     const isBtBusy =
@@ -193,35 +221,33 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     if (isBtBusy || controlState !== "idle") return;
 
     try {
-      // Step 1: Prepare ANT+ broadcaster first (triggers WebUSB device selection immediately)
       setControlState("connecting");
-      appendLog(`Selecting ANT+ device and connecting to ${mode}...`);
+      appendLog(`Connecting to ${mode}...`);
 
-      if (!antConfig) {
-        throw new Error("ANT+ configuration not loaded");
-      }
-
-      // Create ANT+ broadcaster (this triggers WebUSB device selection as direct response to button click)
-      const antBroadcaster = await ensureAntBroadcaster();
-
-      // Step 2: Connect to rower (Bluetooth device selection - happens after WebUSB selection)
+      // Connect to rower (Bluetooth device selection)
       const client = ensureClient();
       await client.connect();
       await client.start();
 
-      // Step 3: Start ANT+ broadcasting (WebUSB device should already be selected)
-      await antBroadcaster.start({
-        deviceNumber: antConfig.deviceNumber,
-        manufacturerId: antConfig.manufacturerId,
-        productId: antConfig.productId,
-        hwRevision: antConfig.hwRevision,
-        swMain: antConfig.swMain,
-        swSupplemental: antConfig.swSupplemental,
-        networkKey: antConfig.networkKey,
-      });
+      // Start ANT+ broadcasting only if already prepared via ANT setup button
+      if (antBroadcasterRef.current && antConfig) {
+        setControlState("starting_ant");
+        await antBroadcasterRef.current.start({
+          deviceNumber: antConfig.deviceNumber,
+          manufacturerId: antConfig.manufacturerId,
+          productId: antConfig.productId,
+          hwRevision: antConfig.hwRevision,
+          swMain: antConfig.swMain,
+          swSupplemental: antConfig.swSupplemental,
+          networkKey: antConfig.networkKey,
+        } as any);
+        setAntStatus("broadcasting");
+      }
 
       setControlState("running");
-      appendLog(`✅ Connected to ${mode} and ANT+ broadcasting`);
+      appendLog(
+        `✅ Connected to ${mode}${antBroadcasterRef.current ? " and ANT+ broadcasting" : ""}`,
+      );
 
       // Start recording if enabled
       if (recordingEnabled) {
@@ -258,6 +284,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       // Stop ANT+ broadcasting first
       if (antBroadcasterRef.current) {
         await antBroadcasterRef.current.stop();
+        setAntStatus("connected");
       }
 
       // Stop/disconnect rower
@@ -302,6 +329,15 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         <h1 className="text-2xl font-bold">Rowing Bridge</h1>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            className="rounded border px-3 py-1"
+            onClick={onAntSetup}
+            disabled={!!antBroadcasterRef.current || controlState !== "idle"}
+            title="Setup ANT USB dongle (select device)"
+          >
+            {antBroadcasterRef.current ? "ANT USB Ready" : "Setup ANT USB"}
+          </button>
+          <span className="mx-2 inline-block h-6 w-px bg-gray-500 align-middle" />
           <button
             className="rounded border px-3 py-1 disabled:opacity-50"
             onClick={controlState === "idle" ? onUnifiedStart : onUnifiedStop}
