@@ -15,7 +15,9 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
 
 **Client Application:**
 
-- Bun.serve API endpoints (`/api/ant/config`, `/healthz`) - ✅ Complete
+-- Bun.serve API endpoints (`/healthz`) - ✅ Complete
+-- `/api/ant/config` removed; ANT+ configuration is now managed client-side - ✅ Complete
+
 - ANT+ bridge module with USB adapter abstraction - ✅ Complete
 - Direct telemetry broadcasting to ANT+ dongle - ✅ Complete
 - WebUSB device communication - ✅ Complete

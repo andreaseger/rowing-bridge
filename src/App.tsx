@@ -3,6 +3,7 @@ import React from "react";
 import { useRef, useState, useEffect, useCallback } from "react";
 import "./index.css";
 
+import Collapsible from "./frontend/components/Collapsible";
 import { TelemetryChart } from "./frontend/components/TelemetryChart";
 import { useWakeLock } from "./frontend/hooks/useWakeLock";
 
@@ -20,7 +21,14 @@ import SettingsButton from "@/frontend/components/SettingsButton";
 import TelemetryPanel from "@/frontend/components/TelemetryPanel";
 import ThemeToggle from "@/frontend/components/ThemeToggle";
 // Reuse existing clients and types
-import { getAntConfig, setAntLogLevel } from "@/frontend/config";
+import {
+  getAntConfig,
+  setAntLogLevel,
+  saveAntClientConfig,
+  DEFAULT_ANT_CLIENT_CONFIG,
+  hexStringToUint8Array,
+} from "@/frontend/config";
+import type { AntClientConfig } from "@/frontend/config";
 import { Recorder } from "@/frontend/recorder";
 
 export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {}) {
@@ -36,6 +44,8 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [mode, setMode] = useState<"smartrow" | "ftms">(initialMode ?? "smartrow");
   const [antStatus, _setAntStatus] = useState<string>("disconnected");
   const [antConfig, setAntConfig] = useState<Awaited<ReturnType<typeof getAntConfig>> | null>(null);
+  const [localAntEditable, setLocalAntEditable] =
+    useState<AntClientConfig>(DEFAULT_ANT_CLIENT_CONFIG);
   const [lapDistanceMeters, setLapDistanceMeters] = useState<number>(500);
   const [logLevel] = useState<"ERROR" | "WARN" | "INFO" | "DEBUG">("ERROR");
   const [isConfigOpen, setIsConfigOpen] = useState(false);
@@ -62,14 +72,34 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     console.error(line);
   };
 
-  getAntConfig()
-    .then((config) => {
-      setAntConfig(config);
-      appendLog("ANT+ configuration loaded successfully");
-    })
-    .catch((error) => {
-      appendLog(`Failed to load ANT+ configuration: ${error.message}`);
-    });
+  useEffect(() => {
+    let mounted = true;
+    getAntConfig()
+      .then((config) => {
+        if (!mounted) return;
+        setAntConfig(config);
+        // expose editable copy for the ConfigDialog
+        setLocalAntEditable({
+          deviceNumber: config.deviceNumber,
+          manufacturerId: config.manufacturerId,
+          productId: config.productId,
+          hwRevision: config.hwRevision,
+          swMain: config.swMain,
+          swSupplemental: config.swSupplemental,
+          networkKeyHex: Array.from(config.networkKey, (b) => b.toString(16).padStart(2, "0")).join(
+            "",
+          ),
+        });
+        appendLog("ANT+ configuration loaded successfully");
+      })
+      .catch((error) => {
+        appendLog(`Failed to load ANT+ configuration: ${error.message}`);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Set initial log level
   useEffect(() => {
@@ -320,12 +350,11 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           </span>
           <span className="flex-1">RowerStatus: {status}</span>
           <span className="flex-1">ANT+: {antStatus}</span>
-          <span className="flex-1">LogLevel: {logLevel}</span>
           <span className="flex-1">wakeLock: {wakeLock.isActive ? "on" : "off"}</span>
           <span className="flex-1">Recording: {recordingEnabled ? "on" : "off"}</span>
-          <span className="flex-1">Config: {antConfig ? "loaded" : "loading..."}</span>
         </div>
       </div>
+
       <ConfigDialog
         isOpen={isConfigOpen}
         onClose={() => setIsConfigOpen(false)}
@@ -372,6 +401,133 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         </div>
 
         <ModeSwitch mode={mode} onModeChange={setMode} />
+
+        <Collapsible title="ANT+ Settings">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <label className="flex flex-col text-xs">
+              Device Number
+              <input
+                type="number"
+                value={localAntEditable.deviceNumber}
+                onChange={(e) =>
+                  setLocalAntEditable({ ...localAntEditable, deviceNumber: Number(e.target.value) })
+                }
+                className="rounded border px-2 py-1 text-sm"
+              />
+            </label>
+
+            <label className="flex flex-col text-xs">
+              Manufacturer ID
+              <input
+                type="number"
+                value={localAntEditable.manufacturerId}
+                onChange={(e) =>
+                  setLocalAntEditable({
+                    ...localAntEditable,
+                    manufacturerId: Number(e.target.value),
+                  })
+                }
+                className="rounded border px-2 py-1 text-sm"
+              />
+            </label>
+
+            <label className="flex flex-col text-xs">
+              Product ID
+              <input
+                type="number"
+                value={localAntEditable.productId}
+                onChange={(e) =>
+                  setLocalAntEditable({ ...localAntEditable, productId: Number(e.target.value) })
+                }
+                className="rounded border px-2 py-1 text-sm"
+              />
+            </label>
+
+            <label className="flex flex-col text-xs">
+              HW Revision
+              <input
+                type="number"
+                value={localAntEditable.hwRevision}
+                onChange={(e) =>
+                  setLocalAntEditable({ ...localAntEditable, hwRevision: Number(e.target.value) })
+                }
+                className="rounded border px-2 py-1 text-sm"
+              />
+            </label>
+
+            <label className="flex flex-col text-xs">
+              SW Main
+              <input
+                type="number"
+                value={localAntEditable.swMain}
+                onChange={(e) =>
+                  setLocalAntEditable({ ...localAntEditable, swMain: Number(e.target.value) })
+                }
+                className="rounded border px-2 py-1 text-sm"
+              />
+            </label>
+
+            <label className="flex flex-col text-xs">
+              SW Supplemental
+              <input
+                type="number"
+                value={localAntEditable.swSupplemental}
+                onChange={(e) =>
+                  setLocalAntEditable({
+                    ...localAntEditable,
+                    swSupplemental: Number(e.target.value),
+                  })
+                }
+                className="rounded border px-2 py-1 text-sm"
+              />
+            </label>
+
+            <label className="flex flex-col text-xs sm:col-span-2">
+              Network Key (hex, 16 chars)
+              <input
+                type="text"
+                value={localAntEditable.networkKeyHex}
+                onChange={(e) =>
+                  setLocalAntEditable({ ...localAntEditable, networkKeyHex: e.target.value })
+                }
+                className="rounded border px-2 py-1 font-mono text-sm"
+                placeholder="0000000000000000"
+              />
+            </label>
+          </div>
+
+          <div className="mt-3 flex gap-2">
+            <button
+              className="rounded border bg-[var(--accent-1)] px-3 py-1 text-xs text-white hover:bg-[var(--accent-1)]/80 disabled:opacity-50"
+              onClick={() => {
+                try {
+                  saveAntClientConfig(localAntEditable);
+                  // update runtime antConfig used when starting broadcaster
+                  setAntConfig({
+                    ...localAntEditable,
+                    networkKey: hexStringToUint8Array(localAntEditable.networkKeyHex),
+                  } as any);
+                  appendLog("ANT+ configuration saved");
+                } catch (err) {
+                  appendErrorLog(
+                    "Failed to save ANT+ config: " + ((err as any)?.message ?? String(err)),
+                  );
+                }
+              }}
+            >
+              Save ANT+ Settings
+            </button>
+
+            <button
+              className="rounded border px-3 py-1 text-xs"
+              onClick={() => {
+                setLocalAntEditable(DEFAULT_ANT_CLIENT_CONFIG);
+              }}
+            >
+              Reset to Defaults
+            </button>
+          </div>
+        </Collapsible>
       </ConfigDialog>
     </>
   );

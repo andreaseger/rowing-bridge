@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Rowing Bridge API
-  description: API for health checks and basic server management. ANT+ control is handled via WebSocket.
-  version: 0.1.0
+  description: API for health checks and basic server management. ANT+ control is handled client-side via WebUSB.
+  version: 0.2.0
   contact:
     name: Rowing Bridge Team
     email: dev@rowingbridge.local
@@ -15,7 +15,7 @@ tags:
   - name: health
     description: Endpoints for monitoring service health
   - name: ant
-    description: ANT+ configuration and control endpoints
+    description: ANT+ configuration is now managed client-side in the browser; server no longer exposes configuration endpoints
 
 paths:
   /healthz:
@@ -38,71 +38,6 @@ paths:
                     enum: [ok]
                 required: [status]
 
-  /api/ant/config:
-    get:
-      summary: Get complete ANT+ configuration
-      description: Returns all ANT+ configuration values including the network key for frontend use. This consolidated endpoint provides access to all ANT+ device configuration required for client-side ANT+ broadcasting.
-      operationId: getAntConfig
-      tags:
-        - ant
-      responses:
-        "200":
-          description: ANT+ configuration retrieved successfully
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  deviceNumber:
-                    type: integer
-                    description: ANT+ device number
-                    minimum: 1
-                    maximum: 65535
-                  manufacturerId:
-                    type: integer
-                    description: ANT+ manufacturer ID
-                    minimum: 0
-                    maximum: 65535
-                  productId:
-                    type: integer
-                    description: ANT+ product ID
-                    minimum: 0
-                    maximum: 65535
-                  hwRevision:
-                    type: integer
-                    description: Hardware revision
-                    minimum: 0
-                    maximum: 255
-                  swMain:
-                    type: integer
-                    description: Software main version
-                    minimum: 0
-                    maximum: 255
-                  swSupplemental:
-                    type: integer
-                    description: Software supplemental version
-                    minimum: 0
-                    maximum: 255
-                  networkKey:
-                    type: string
-                    description: ANT+ network key as a 16-character hex string (8 bytes as hex)
-                    example: "0011223344556677"
-                    pattern: "^[0-9a-fA-F]{16}$"
-                required:
-                  [
-                    deviceNumber,
-                    manufacturerId,
-                    productId,
-                    hwRevision,
-                    swMain,
-                    swSupplemental,
-                    networkKey,
-                  ]
-        "500":
-          description: Failed to load ANT+ configuration
-          content:
-            text/plain:
-              schema:
-                type: string
+  # /api/ant/config removed: ANT+ configuration is managed in-browser via localStorage
 
 components: {}

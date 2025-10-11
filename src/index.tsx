@@ -1,6 +1,6 @@
 import { serve } from "bun";
 
-import { loadAntConfig } from "./features/ant/config";
+// server-side ANT config removed; frontend now manages ANT config in localStorage
 import root from "./index.html";
 import replay from "./pages/replay/index.html";
 
@@ -15,29 +15,7 @@ const server = serve({
       },
     },
 
-    "/api/ant/config": {
-      async GET(_req) {
-        try {
-          const config = loadAntConfig();
-          // Return all config values for frontend use including network key
-          const hexKey = Array.from(config.networkKey, (byte) =>
-            byte.toString(16).padStart(2, "0"),
-          ).join("");
-          return Response.json({
-            deviceNumber: config.deviceNumber,
-            manufacturerId: config.manufacturerId,
-            productId: config.productId,
-            hwRevision: config.hwRevision,
-            swMain: config.swMain,
-            swSupplemental: config.swSupplemental,
-            networkKey: hexKey,
-          });
-        } catch (error) {
-          console.error("Failed to load ANT+ configuration:", error);
-          return new Response("Failed to load ANT+ configuration", { status: 500 });
-        }
-      },
-    },
+    // /api/ant/config removed: frontend now persists ANT+ config in browser localStorage
 
     "/replay": replay,
     "/*": root,

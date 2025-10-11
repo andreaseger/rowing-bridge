@@ -26,20 +26,11 @@ Open `http://localhost:3000` while the server is running to access the UI.
 
 ## Configuration
 
-| Variable              | Description                           | Default |
-| --------------------- | ------------------------------------- | ------- |
-| `ANT_NETWORK_KEY`     | ANT+ network key (16 hex chars)       | none    |
-| `ANT_DEVICE_NUMBER`   | Device number (1-65535)               | `13555` |
-| `ANT_MANUFACTURER_ID` | Manufacturer ID                       | `1`     |
-| `ANT_PRODUCT_ID`      | Product/Model ID                      | `1`     |
-| `ANT_HW_REVISION`     | Hardware revision                     | `1`     |
-| `ANT_SW_MAIN`         | Software main version                 | `1`     |
-| `ANT_SW_SUPPLEMENTAL` | Software supplemental version         | `0`     |
-| `LOG_LEVEL`           | Logging level (ERROR/WARN/INFO/DEBUG) | `ERROR` |
+ANT+ configuration is now managed entirely in the browser. Open the app (`/`) and click the Settings button (top-right) to set ANT+ values: Device Number, Manufacturer ID, Product ID, Hardware/Software revisions, and the 16-character hex Network Key. These settings are persisted to `localStorage` and used by the client to start ANT+ broadcasting via WebUSB.
 
-⚠️ You need the correct ANT+ network key.
+⚠️ Keep your ANT+ network key secure. The key is stored locally in the browser and not sent to any server.
 
-Refer to https://www.thisisant.com/developer/ant-plus/ant-plus-basics/network-keys. To have it work with e.g. Garmin Watches you need the "ANT+ network key, 64bit"
+Refer to `docs/network-key.md` and `docs/network-keys.secret.yaml` for guidance on obtaining and securely handling ANT+ keys.
 
 ## Development Commands
 
