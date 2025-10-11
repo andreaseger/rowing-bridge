@@ -1,8 +1,9 @@
+import Denque from "denque";
 import React from "react";
 import { useRef, useState, useEffect, useCallback } from "react";
-import "@/index.css";
+import "./index.css";
 
-// Reuse existing components
+import { TelemetryChart } from "./frontend/components/TelemetryChart";
 import { useWakeLock } from "./frontend/hooks/useWakeLock";
 
 import { AntFeBroadcaster } from "@/features/ant/broadcaster";
@@ -10,7 +11,7 @@ import { createUsbAdapter } from "@/features/ant/usb-factory";
 import type { UnifiedTelemetry, UnifiedRowingClient } from "@/features/common";
 import { FtmsClient } from "@/features/ftms/ble";
 import { SmartRowClient } from "@/features/smartrow/ble";
-import type { ForceCurveStroke } from "@/features/smartrow/parser";
+import type { ForceCurveStroke } from "@/features/smartrow/force-curve";
 import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
 import ConfigDialog from "@/frontend/components/ConfigDialog";
 import ForceCurveChart from "@/frontend/components/ForceCurveChart.tsx";
@@ -21,10 +22,6 @@ import ThemeToggle from "@/frontend/components/ThemeToggle";
 // Reuse existing clients and types
 import { getAntConfig, setAntLogLevel } from "@/frontend/config";
 import { Recorder } from "@/frontend/recorder";
-import Denque from "denque";
-import { TelemetryChart } from "./frontend/components/TelemetryChart";
-
-// ANT+ broadcaster for local broadcasting
 
 export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {}) {
   const clientRef = useRef<UnifiedRowingClient | null>(null);
@@ -314,14 +311,19 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           </div>
         </div>
 
-        <div className="text-sm text-[var(--text-secondary)] text-center">
-          Control:
-          {controlState === "idle" && "idle"}
-          {controlState === "connecting" && "connecting rower"}
-          {controlState === "starting_ant" && "starting ANT+"}
-          {controlState === "running" && "running"} • RowerStatus: {status} • ANT+: {antStatus} •{" "}
-          LogLevel: {logLevel} • Config: {antConfig ? "loaded" : "loading..."} • wake lock:{" "}
-          {wakeLock.isActive ? "on" : "off"}
+        <div className="flex flex-row items-center text-sm text-[var(--text-secondary)]">
+          <span className="flex-1">
+            Control: {controlState === "idle" && "idle"}
+            {controlState === "connecting" && "connecting rower"}
+            {controlState === "starting_ant" && "starting ANT+"}
+            {controlState === "running" && "running"}
+          </span>
+          <span className="flex-1">RowerStatus: {status}</span>
+          <span className="flex-1">ANT+: {antStatus}</span>
+          <span className="flex-1">LogLevel: {logLevel}</span>
+          <span className="flex-1">wakeLock: {wakeLock.isActive ? "on" : "off"}</span>
+          <span className="flex-1">Recording: {recordingEnabled ? "on" : "off"}</span>
+          <span className="flex-1">Config: {antConfig ? "loaded" : "loading..."}</span>
         </div>
       </div>
       <ConfigDialog

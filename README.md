@@ -41,14 +41,6 @@ Open `http://localhost:3000` while the server is running to access the UI.
 
 Refer to https://www.thisisant.com/developer/ant-plus/ant-plus-basics/network-keys. To have it work with e.g. Garmin Watches you need the "ANT+ network key, 64bit"
 
-### ANT+ USB permissions (Linux/WSL)
-
-```bash
-sudo scripts/setup-antusb-udev.sh
-```
-
-Reconnect the ANTUSB2 stick (or reattach via `usbipd wsl`) after running the script so the new udev rule takes effect.
-
 ## Development Commands
 
 ```bash

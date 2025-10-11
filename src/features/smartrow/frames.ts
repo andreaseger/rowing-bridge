@@ -57,4 +57,20 @@ export const FRAME_SPECS = {
     // index 6 is likely a flag; force present only non-V3
     force: [7, 11] as IndexRange,
   },
+  xyz: {
+    distance: [1, 6] as IndexRange,
+    force_data: [6, -2] as IndexRange,
+  },
 } as const;
+
+/**
+ * Convert ASCII character to force value (0-51)
+ * Characters: ! " # $ % & ' ( ) * + , - . / 0 1 2 3 4 5 6 7 8 9 : ; < = > ? @ A B C D E F G H I J K L M N O P Q R S T U V
+ * ASCII:      33-86
+ * Force values: 0-53 (where 0 = ASCII 33 '!', 53 = ASCII 86 'v')
+ */
+export const FORCE_VALUE_SPEC = {
+  min: 33,
+  max: 86,
+  offset: 33,
+};

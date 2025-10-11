@@ -1,9 +1,9 @@
 import type { UnifiedTelemetry } from "@/features/common";
+import type { ForceCurveStroke } from "@/features/smartrow/force-curve";
 import { mapSmartRowToTelemetry } from "@/features/smartrow/map";
 import {
   INITIAL_VALUES,
   parseSmartRowEvent,
-  type ForceCurveStroke,
   type SmartRowValues,
 } from "@/features/smartrow/parser";
 import type { Recording } from "@/frontend/recorder";

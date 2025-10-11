@@ -250,9 +250,7 @@ export function TelemetryChart({
       aria-label={`Telemetry chart for ${String(selectedProperty)} vs elapsed time`}
     >
       <div className="mb-1 flex items-center justify-between text-xs text-[var(--text-primary)]">
-        <span>
-          Telemetry chart
-        </span>
+        <span>Telemetry chart</span>
         <label className="flex items-center gap-1 text-[var(--text-secondary)]">
           <span>Select property:</span>
           <select

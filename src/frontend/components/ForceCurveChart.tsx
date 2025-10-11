@@ -9,7 +9,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-import type { ForceCurveStroke } from "@/features/smartrow/parser";
+import type { ForceCurveStroke } from "@/features/smartrow/force-curve";
 
 export type ForceCurveSample = { position: number; force: number };
 
@@ -43,7 +43,7 @@ export const ForceCurveChart = memo(function ForceCurveChart({
   // Transform data for Recharts format
   // Merge current and previous stroke data by position
   const chartData = useMemo(() => {
-    const maxPosition = 21; // Up to 21 samples per stroke (position 0-20)
+    const maxPosition = 24;
     const data: Array<{
       position: number;
       current?: number;

@@ -5,7 +5,7 @@ import { ReplayPlayer } from "./player";
 import { getDropzoneMessage } from "./ui_utils";
 
 import type { UnifiedTelemetry } from "@/features/common";
-import type { ForceCurveStroke } from "@/features/smartrow/parser";
+import type { ForceCurveStroke } from "@/features/smartrow/force-curve";
 import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
 import ForceCurveChart from "@/frontend/components/ForceCurveChart";
 import { TelemetryChart } from "@/frontend/components/TelemetryChart";

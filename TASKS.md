@@ -58,6 +58,7 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
   - useState for lap distance to use in gauge
   - make it changable with validation in config panel
   - store value in localstorage (or cookie?)
+- [ ] update force curve parser (include up to maybe Z), use the analysis script to keep track of highest observed value
 - [ ] move recoding start/stop to config as toggle, align start/stop with general start stop.
       Download button is also in the config panel (only if theres a recoding)
 - [ ] wait with initial package for pace until we have a non zero value

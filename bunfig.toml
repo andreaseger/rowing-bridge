@@ -5,3 +5,6 @@ env = "BUN_PUBLIC_*"
 
 [test]
 preload = "./happydom.ts"
+
+[install.security]
+provider = "@socketsecurity/bun-security-scanner"

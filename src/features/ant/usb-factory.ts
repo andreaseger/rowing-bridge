@@ -12,12 +12,13 @@ export async function createUsbAdapter(config?: UsbAdapterConfig): Promise<IUsbD
   const implementation: UsbImplementation = config?.implementation || "node";
 
   switch (implementation) {
-    case "node": {
-      // Dynamic import to avoid loading Node.js USB in browser environments
-      // eslint-disable-next-line @typescript-eslint/naming-convention
-      const { NodeUsbAdapter } = await import("./node-usb-adapter.js");
-      return new NodeUsbAdapter();
-    }
+    // Disabled to make full frontend only build work - uncomment to enable Node.js USB
+    // case "node": {
+    //   // Dynamic import to avoid loading Node.js USB in browser environments
+    //   // eslint-disable-next-line @typescript-eslint/naming-convention
+    //   const { NodeUsbAdapter } = await import("./node-usb-adapter.js");
+    //   return new NodeUsbAdapter();
+    // }
 
     case "webusb": {
       // Dynamic import to avoid loading WebUSB in Node.js environments
