@@ -3,7 +3,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, XAxis, YAxis } fro
 
 import { formatElapsedCompact } from "../utils/format";
 
-import type { Telemetry } from "@/features/common";
+import type { Telemetry } from "@/features";
 
 // Numeric keys of Telemetry (including optional numeric fields)
 type NumericKeys<T> = {
@@ -11,10 +11,7 @@ type NumericKeys<T> = {
 }[keyof T];
 
 // Property we allow plotting (exclude X-related fields)
-export type NumericTelemetryKey = Exclude<
-  NumericKeys<Telemetry>,
-  "timestampMs" | "elapsedTimeSeconds"
->;
+type NumericTelemetryKey = Exclude<NumericKeys<Telemetry>, "timestampMs" | "elapsedTimeSeconds">;
 
 type Point = {
   x: number; // seconds since start (from elapsedTimeSeconds or fallback)
@@ -45,7 +42,7 @@ const telemetryPropertyConfigs: PropertyConfig[] = [
 const getConfig = (key: NumericTelemetryKey): PropertyConfig | undefined =>
   telemetryPropertyConfigs.find((config) => config.key === key);
 
-export type TelemetryChartProps = {
+type TelemetryChartProps = {
   data: Telemetry[];
   height?: number;
   showGrid?: boolean;

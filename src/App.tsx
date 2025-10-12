@@ -1,6 +1,6 @@
 import Denque from "denque";
 import React from "react";
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import "./index.css";
 
 import { useWakeLock } from "./frontend/hooks/useWakeLock";
@@ -60,7 +60,19 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     new Denque<UnifiedTelemetry>([], { capacity: 2500 }),
   );
 
+  // Memoize telemetry data array to prevent unnecessary re-renders of TelemetryChart
+  const telemetryDataArray = useMemo(() => telemetryStream.toArray(), [telemetryStream]);
+
   const wakeLock = useWakeLock();
+
+  // Memoized callbacks to prevent unnecessary re-renders
+  const onCloseConfigDialog = useCallback(() => {
+    setIsConfigOpen(false);
+  }, []);
+
+  const onOpenConfigDialog = useCallback(() => {
+    setIsConfigOpen(true);
+  }, []);
 
   // Unified control state
   const [controlState, setControlState] = useState<
@@ -106,7 +118,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     return () => {
       mounted = false;
     };
-  });
+  }, []); // Empty dependency array - only run once on mount
 
   // Set initial log level
   useEffect(() => {
@@ -332,7 +344,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   return (
     <>
       <ThemeToggle className="fixed top-3 right-3 z-50" />
-      <SettingsButton onClick={() => setIsConfigOpen(true)} className="fixed top-3 right-12 z-50" />
+      <SettingsButton onClick={onOpenConfigDialog} className="fixed top-3 right-12 z-50" />
       <div className="mx-auto grid w-full max-w-screen-2xl gap-4 p-4 sm:p-6">
         <h1 className="text-2xl font-bold">Rowing Bridge</h1>
 
@@ -391,7 +403,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             <TelemetryPanel data={values} />
           </div>
           <div className="w-full xl:col-span-1">
-            <TelemetryChart data={telemetryStream.toArray()} initialProperty="powerWatts" />
+            <TelemetryChart data={telemetryDataArray} initialProperty="powerWatts" />
           </div>
           <div className="w-full xl:col-span-1">
             {/* {currentStroke && ( */}
@@ -401,11 +413,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         </div>
       </div>
 
-      <ConfigDialog
-        isOpen={isConfigOpen}
-        onClose={() => setIsConfigOpen(false)}
-        title="Configuration"
-      >
+      <ConfigDialog isOpen={isConfigOpen} onClose={onCloseConfigDialog} title="Configuration">
         <div className="flex flex-row items-center gap-2 text-sm">
           <div className="mb-2 basis-1/3 font-medium">Lap distance</div>
           <div className="basis-2/2 items-center">

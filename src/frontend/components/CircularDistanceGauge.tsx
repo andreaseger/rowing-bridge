@@ -1,7 +1,8 @@
-import React from "react";
+import React, { memo } from "react";
 
-import type { UnifiedTelemetry } from "../../features/common";
 import { formatElapsedCompact, formatPaceSecondsPer500m } from "../utils/format";
+
+import type { UnifiedTelemetry } from "@/features";
 
 type Props = {
   data: UnifiedTelemetry | null;
@@ -17,7 +18,7 @@ function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
 }
 
-export default function CircularDistanceGauge({ data, padding = 0.05, innerTicks = 1000 }: Props) {
+const circularDistanceGaugeComponent = ({ data, padding = 0.05, innerTicks = 1000 }: Props) => {
   // Validate innerTicks range
   const validatedInnerTicks = Math.max(100, Math.min(10000, innerTicks));
 
@@ -156,4 +157,6 @@ export default function CircularDistanceGauge({ data, padding = 0.05, innerTicks
       </svg>
     </div>
   );
-}
+};
+
+export default memo(circularDistanceGaugeComponent);

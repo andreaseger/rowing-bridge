@@ -1,12 +1,13 @@
-import React from "react";
+import React, { memo } from "react";
 
-import type { UnifiedTelemetry } from "../../features/common";
 import { formatElapsedCompact, formatPaceSecondsPer500m, formatSpeed } from "../utils/format";
+
+import type { UnifiedTelemetry } from "@/features";
 
 const formatPace = formatPaceSecondsPer500m;
 const formatElapsed = formatElapsedCompact;
 
-export default function TelemetryPanel({ data }: { data: UnifiedTelemetry | null }) {
+const telemetryPanelComponent = ({ data }: { data: UnifiedTelemetry | null }) => {
   const d = data ?? {
     timestampMs: Date.now(),
     strokeRateSpm: 0,
@@ -84,4 +85,6 @@ export default function TelemetryPanel({ data }: { data: UnifiedTelemetry | null
       </div>
     </div>
   );
-}
+};
+
+export default memo(telemetryPanelComponent);

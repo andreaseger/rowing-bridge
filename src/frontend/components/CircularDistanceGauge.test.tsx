@@ -5,7 +5,8 @@ import { describe, expect, test, afterEach } from "bun:test";
 import React from "react";
 
 import CircularDistanceGauge from "./CircularDistanceGauge";
-import type { UnifiedTelemetry } from "../../features/common";
+
+import type { UnifiedTelemetry } from "@/features";
 
 const base: UnifiedTelemetry = {
   timestampMs: Date.now(),

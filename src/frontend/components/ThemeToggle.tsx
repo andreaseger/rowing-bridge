@@ -106,7 +106,7 @@ export default function ThemeToggle({ className = "" }: { className: string }) {
       darkQuery.removeEventListener("change", handleChange);
       lightQuery.removeEventListener("change", handleChange);
     };
-  }, []);
+  }, []); // Empty dependency array - only run once on mount
 
   const toggleTheme = () => {
     setTheme((prevTheme) =>

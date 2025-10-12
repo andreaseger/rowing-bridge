@@ -9,7 +9,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-import type { ForceCurveStroke } from "@/features/smartrow/force-curve";
+import type { ForceCurveStroke } from "@/features";
 
 interface ForceCurveChartProps {
   stroke: ForceCurveStroke | null;
