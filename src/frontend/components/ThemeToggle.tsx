@@ -40,7 +40,7 @@ const MoonIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-export function ThemeToggle({ className = "" }: { className: string }) {
+export default function ThemeToggle({ className = "" }: { className: string }) {
   // Get initial theme from localStorage or system preference
   const getInitialTheme = (): Theme => {
     // Check if we're in a browser environment
@@ -129,5 +129,3 @@ export function ThemeToggle({ className = "" }: { className: string }) {
     </button>
   );
 }
-
-export default ThemeToggle;

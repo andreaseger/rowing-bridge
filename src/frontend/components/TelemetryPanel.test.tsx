@@ -2,7 +2,7 @@ import { describe, test, expect } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { TelemetryPanel } from "./TelemetryPanel";
+import TelemetryPanel from "./TelemetryPanel";
 
 describe("TelemetryPanel defaults and fields", () => {
   test("renders zeros for all numeric fields when data is null", () => {

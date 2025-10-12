@@ -57,7 +57,7 @@ export type TelemetryChartProps = {
   initialProperty?: NumericTelemetryKey;
 };
 
-export function TelemetryChart({
+export default function TelemetryChart({
   data,
   height = 260,
   showGrid = true,

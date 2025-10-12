@@ -3,24 +3,30 @@ import React from "react";
 import { useRef, useState, useEffect, useCallback } from "react";
 import "./index.css";
 
-import AntButton from "./frontend/components/AntButton";
-import Collapsible from "./frontend/components/Collapsible";
-import { TelemetryChart } from "./frontend/components/TelemetryChart";
 import { useWakeLock } from "./frontend/hooks/useWakeLock";
 
-import { AntFeBroadcaster } from "@/features/ant/broadcaster";
-import { createUsbAdapter } from "@/features/ant/usb-factory";
-import type { UnifiedTelemetry, UnifiedRowingClient } from "@/features/common";
-import { FtmsClient } from "@/features/ftms/ble";
-import { SmartRowClient } from "@/features/smartrow/ble";
-import type { ForceCurveStroke } from "@/features/smartrow/force-curve";
-import CircularDistanceGauge from "@/frontend/components/CircularDistanceGauge";
-import ConfigDialog from "@/frontend/components/ConfigDialog";
-import ForceCurveChart from "@/frontend/components/ForceCurveChart.tsx";
-import ModeSwitch from "@/frontend/components/ModeSwitch";
-import SettingsButton from "@/frontend/components/SettingsButton";
-import TelemetryPanel from "@/frontend/components/TelemetryPanel";
-import ThemeToggle from "@/frontend/components/ThemeToggle";
+import {
+  AntFeBroadcaster,
+  createUsbAdapter,
+  type UnifiedTelemetry,
+  type UnifiedRowingClient,
+  FtmsClient,
+  SmartRowClient,
+  type ForceCurveStroke,
+} from "@/features";
+import {
+  AntButton,
+  Collapsible,
+  TelemetryChart,
+  TelemetryPanel,
+  ThemeToggle,
+  SettingsButton,
+  CircularDistanceGauge,
+  ForceCurveChart,
+  ModeSwitch,
+  ConfigDialog,
+} from "@/frontend/components";
+
 // Reuse existing clients and types
 import {
   getAntConfig,
@@ -28,8 +34,8 @@ import {
   saveAntClientConfig,
   DEFAULT_ANT_CLIENT_CONFIG,
   hexStringToUint8Array,
+  type AntClientConfig,
 } from "@/frontend/config";
-import type { AntClientConfig } from "@/frontend/config";
 import { Recorder } from "@/frontend/recorder";
 
 export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {}) {
@@ -100,7 +106,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     return () => {
       mounted = false;
     };
-  }, []);
+  });
 
   // Set initial log level
   useEffect(() => {

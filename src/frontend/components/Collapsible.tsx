@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-export function Collapsible({
+export default function Collapsible({
   title,
   defaultOpen = false,
   className = "mt-2 border-t border-[var(--bg-highlight)] pt-4",
@@ -27,5 +27,3 @@ export function Collapsible({
     </div>
   );
 }
-
-export default Collapsible;

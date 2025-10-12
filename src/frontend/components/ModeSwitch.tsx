@@ -5,7 +5,7 @@ interface ModeSwitchProps {
   className?: string;
 }
 
-export function ModeSwitch({
+export default function ModeSwitch({
   mode,
   onModeChange,
   label = "Mode",
@@ -33,5 +33,3 @@ export function ModeSwitch({
     </div>
   );
 }
-
-export default ModeSwitch;

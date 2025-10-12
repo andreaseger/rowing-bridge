@@ -6,7 +6,7 @@ import { formatElapsedCompact, formatPaceSecondsPer500m, formatSpeed } from "../
 const formatPace = formatPaceSecondsPer500m;
 const formatElapsed = formatElapsedCompact;
 
-export function TelemetryPanel({ data }: { data: UnifiedTelemetry | null }) {
+export default function TelemetryPanel({ data }: { data: UnifiedTelemetry | null }) {
   const d = data ?? {
     timestampMs: Date.now(),
     strokeRateSpm: 0,
@@ -85,5 +85,3 @@ export function TelemetryPanel({ data }: { data: UnifiedTelemetry | null }) {
     </div>
   );
 }
-
-export default TelemetryPanel;
