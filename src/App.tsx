@@ -1,6 +1,6 @@
 import Denque from "denque";
 import React from "react";
-import { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 import "./index.css";
 
 import { useWakeLock } from "./frontend/hooks/useWakeLock";
@@ -59,9 +59,6 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [telemetryStream, setTelemetryStream] = useState<Denque<UnifiedTelemetry>>(
     new Denque<UnifiedTelemetry>([], { capacity: 2500 }),
   );
-
-  // Memoize telemetry data array to prevent unnecessary re-renders of TelemetryChart
-  const telemetryDataArray = useMemo(() => telemetryStream.toArray(), [telemetryStream]);
 
   const wakeLock = useWakeLock();
 
@@ -403,7 +400,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             <TelemetryPanel data={values} />
           </div>
           <div className="w-full xl:col-span-1">
-            <TelemetryChart data={telemetryDataArray} initialProperty="powerWatts" />
+            <TelemetryChart data={telemetryStream.toArray()} initialProperty="powerWatts" />
           </div>
           <div className="w-full xl:col-span-1">
             {/* {currentStroke && ( */}

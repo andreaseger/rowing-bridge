@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "type-check": "bunx tsc --noEmit",
-    "pre-commit": "bun format && bun lint:fix && bun type-check && bun test && bun spec"
+    "pre-commit": "bun format && bun lint:fix && bun type-check && bun test"
   },
   "dependencies": {
     "bun-plugin-tailwind": "^0.1.2",
@@ -20,8 +20,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "recharts": "^3.2.1",
-    "tailwindcss": "^4.1.14",
-    "usb": "^2.16.0"
+    "tailwindcss": "^4.1.14"
   },
   "devDependencies": {
     "@eslint/js": "^9.37.0",
@@ -47,6 +46,7 @@
     "prettier-plugin-tailwindcss": "^0.6.14",
     "react-test-renderer": "^19.2.0",
     "typescript-eslint": "^8.46.0",
+    "usb": "^2.16.0",
     "yaml": "^2.8.1"
   }
 }

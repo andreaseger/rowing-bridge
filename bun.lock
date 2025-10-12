@@ -10,7 +10,6 @@
         "react-dom": "^19.2.0",
         "recharts": "^3.2.1",
         "tailwindcss": "^4.1.14",
-        "usb": "^2.16.0",
       },
       "devDependencies": {
         "@eslint/js": "^9.37.0",
@@ -36,6 +35,7 @@
         "prettier-plugin-tailwindcss": "^0.6.14",
         "react-test-renderer": "^19.2.0",
         "typescript-eslint": "^8.46.0",
+        "usb": "^2.16.0",
         "yaml": "^2.8.1",
       },
     },
@@ -255,7 +255,7 @@
 
     "@types/use-sync-external-store": ["@types/use-sync-external-store@0.0.6", "", {}, "sha512-zFDAD+tlpf2r4asuHEj0XH6pY6i0g5NeAHPn+15wk3BV6JA69eERFXC1gyGThDkVa1zCyKr5jox1+2LbV/AMLg=="],
 
-    "@types/w3c-web-usb": ["@types/w3c-web-usb@1.0.12", "", {}, "sha512-GD9XFhJZFtCbspsB3t1vD3SgkWVInIMoL1g1CcE0p3DD7abgLrQ2Ws22RS38CXPUCQXgyKjUAGKdy5d0CLT5jw=="],
+    "@types/w3c-web-usb": ["@types/w3c-web-usb@1.0.13", "", {}, "sha512-N2nSl3Xsx8mRHZBvMSdNGtzMyeleTvtlEw+ujujgXalPqOjIA6UtrqcB6OzyUjkTbDm3J7P1RNK1lgoO7jxtsw=="],
 
     "@types/web-bluetooth": ["@types/web-bluetooth@0.0.21", "", {}, "sha512-oIQLCGWtcFZy2JW77j9k8nHzAOpqMHLQejDA48XXMWH6tjCQHz5RCFz1bzsmROyL6PUm+LLnUiI4BCn221inxA=="],
 

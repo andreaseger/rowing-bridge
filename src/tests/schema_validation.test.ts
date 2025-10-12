@@ -2,20 +2,19 @@ import Ajv2020 from "ajv/dist/2020";
 import { test, expect, describe } from "bun:test";
 import { join } from "node:path";
 
-const appRoot = join(import.meta.dir, "..", "..");
-const specDir = join(appRoot, "spec");
-const schemaPath = join(appRoot, "spec", "schemas", "telemetry.json");
+const telemetrySchemaPath = join(import.meta.dir, "schemas", "telemetry.json");
+const recordingSchemaPath = join(import.meta.dir, "schemas", "recording.json");
 
 export function recordings(name: string): string {
-  return join(appRoot, "src", "tests", "recordings", name);
+  return join(import.meta.dir, "recordings", name);
 }
 
 describe("Unified telemetry JSON Schema", () => {
   test("Unified telemetry JSON Schema exists and validates a minimal sample", async () => {
-    const exists = await Bun.file(schemaPath).exists();
+    const exists = await Bun.file(telemetrySchemaPath).exists();
     expect(exists).toBe(true);
 
-    const schemaText = await Bun.file(schemaPath).text();
+    const schemaText = await Bun.file(telemetrySchemaPath).text();
     const schema = JSON.parse(schemaText);
     const ajv = new Ajv2020({ allErrors: true, strict: false });
     const validate = ajv.compile(schema);
@@ -37,7 +36,7 @@ describe("Unified telemetry JSON Schema", () => {
   });
 
   test("Unified telemetry schema rejects missing required fields", async () => {
-    const schemaText = await Bun.file(schemaPath).text();
+    const schemaText = await Bun.file(telemetrySchemaPath).text();
     const schema = JSON.parse(schemaText);
     const ajv = new Ajv2020({ allErrors: true, strict: false });
     const validate = ajv.compile(schema);
@@ -54,11 +53,10 @@ describe("Unified telemetry JSON Schema", () => {
 
 describe("Recording JSON Schema", () => {
   test("Recording schema exists and validates recording format", async () => {
-    const schemaPath = join(specDir, "schemas", "recording.json");
-    const exists = await Bun.file(schemaPath).exists();
+    const exists = await Bun.file(recordingSchemaPath).exists();
     expect(exists).toBe(true);
 
-    const schema = await Bun.file(schemaPath).json();
+    const schema = await Bun.file(recordingSchemaPath).json();
     expect(schema.type).toBe("object");
     expect(schema.properties.version.const).toBe(1);
     expect(schema.properties.items.type).toBe("array");
@@ -66,8 +64,7 @@ describe("Recording JSON Schema", () => {
   });
 
   test("Recording schema validates existing recording files", async () => {
-    const schemaPath = join(specDir, "schemas", "recording.json");
-    const schemaText = await Bun.file(schemaPath).text();
+    const schemaText = await Bun.file(recordingSchemaPath).text();
     const schema = JSON.parse(schemaText);
     const ajv = new Ajv2020({ allErrors: true, strict: false });
     const validate = ajv.compile(schema);
