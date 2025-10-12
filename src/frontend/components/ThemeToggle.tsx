@@ -40,7 +40,7 @@ const MoonIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-export function ThemeToggle() {
+export function ThemeToggle({ className = "" }: { className: string }) {
   // Get initial theme from localStorage or system preference
   const getInitialTheme = (): Theme => {
     // Check if we're in a browser environment
@@ -117,7 +117,7 @@ export function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
-      className="fixed top-3 right-3 z-50 rounded-full bg-[var(--bg-highlight)] p-1.5 text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-3)] hover:text-[var(--text-emphasized)] focus:ring-2 focus:ring-[var(--accent-3)] focus:outline-none"
+      className={`rounded-full bg-[var(--bg-highlight)] p-1.5 text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-3)] hover:text-[var(--text-emphasized)] focus:ring-2 focus:ring-[var(--accent-3)] focus:outline-none ${className}`}
       aria-label={`Switch to ${theme === "solarized-dark" ? "light" : "dark"} mode`}
       title={`Switch to ${theme === "solarized-dark" ? "light" : "dark"} mode`}
     >

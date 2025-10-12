@@ -85,10 +85,7 @@ export function TelemetryChart({
   //   return filtered.length > 0 ? filtered : telemetryPropertyConfigs;
   // }, [data]);
 
-  const [selectedProperty, setSelectedProperty] = useState<NumericTelemetryKey>(() => {
-    const keys = telemetryPropertyConfigs.map((config) => config.key);
-    return (keys[0] ?? "powerWatts") as NumericTelemetryKey;
-  });
+  const [selectedProperty, setSelectedProperty] = useState<NumericTelemetryKey>(initialProperty);
 
   const baselineDomain = useMemo<[number, number] | null>(() => {
     const config =

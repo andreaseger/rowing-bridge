@@ -4,7 +4,6 @@ interface SettingsButtonProps {
   title?: string;
 }
 
-// Inline SVG for the settings icon (from assets/reshot-icon-setting-AJK2YLZVST.svg)
 const settingsIcon = ({ className }: { className?: string }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"

@@ -3,6 +3,7 @@ import React from "react";
 import { useRef, useState, useEffect, useCallback } from "react";
 import "./index.css";
 
+import AntButton from "./frontend/components/AntButton";
 import Collapsible from "./frontend/components/Collapsible";
 import { TelemetryChart } from "./frontend/components/TelemetryChart";
 import { useWakeLock } from "./frontend/hooks/useWakeLock";
@@ -324,24 +325,22 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
 
   return (
     <>
-      <ThemeToggle />
+      <ThemeToggle className="fixed top-3 right-3 z-50" />
       <SettingsButton onClick={() => setIsConfigOpen(true)} className="fixed top-3 right-12 z-50" />
-      <div className="mx-auto grid w-full max-w-screen-lg gap-4 p-4 sm:p-6">
+      <div className="mx-auto grid w-full max-w-screen-2xl gap-4 p-4 sm:p-6">
         <h1 className="text-2xl font-bold">Rowing Bridge</h1>
 
-        <div className="flex flex-row items-center gap-2">
-          <div className="flex-1/4 items-center gap-2">
-            <button
-              className="rounded border px-3 py-1 hover:bg-[var(--accent-1)]/30"
+        <div className="xl:flex xl:flex-row xl:items-center xl:gap-2">
+          <div className="flex flex-row items-center gap-1 xl:flex-1/4">
+            <AntButton
               onClick={onAntSetup}
               disabled={!!antBroadcasterRef.current || controlState !== "idle"}
               title="Setup ANT USB dongle (select device)"
-            >
-              {antBroadcasterRef.current ? "ANT USB Ready" : "Setup ANT USB"}
-            </button>
+              className="rounded border bg-[var(--bg-highlight)] px-3 py-1 hover:bg-[var(--accent-1)]/30 disabled:opacity-50"
+            />
             <span className="mx-2 inline-block h-6 w-px bg-[var(--text-secondary)] align-middle" />
             <button
-              className="rounded border px-3 py-1 hover:bg-[var(--accent-1)]/30 disabled:opacity-50"
+              className="rounded border bg-[var(--bg-highlight)] px-3 py-1 hover:bg-[var(--accent-1)]/30 disabled:opacity-50"
               onClick={controlState === "idle" ? onUnifiedStart : onUnifiedStop}
               disabled={controlState === "connecting" || controlState === "starting_ant"}
             >
@@ -352,7 +351,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             </button>
             <span className="mx-2 inline-block h-6 w-px bg-[var(--text-secondary)] align-middle" />
             <button
-              className="rounded border px-3 py-1 text-[var(--accent-2)]/80 hover:bg-[var(--accent-2)]/30"
+              className="rounded border bg-[var(--bg-highlight)] px-3 py-1 text-[var(--accent-2)]/80 hover:bg-[var(--accent-2)]/30 disabled:opacity-50"
               onClick={onReset}
               disabled={controlState !== "running"}
               title="Reset device and zero all values"
@@ -360,8 +359,9 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
               Reset
             </button>
           </div>
-          <div className="flex-auto">
-            <div className="flex flex-row items-center text-sm text-[var(--text-secondary)]">
+
+          <div className="xl:flex-auto">
+            <div className="flex flex-row items-center text-xs text-[var(--text-secondary)] xl:text-sm">
               <span className="flex-auto">
                 Control: {controlState === "idle" && "idle"}
                 {controlState === "connecting" && "connecting rower"}
@@ -377,20 +377,20 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         </div>
 
         {/* Main dashboard with responsive layout */}
-        <div id="dashboard" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <div className="flex w-full items-center justify-center lg:row-span-2">
+        <div id="dashboard" className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+          <div className="flex w-full items-center justify-center xl:row-span-3">
             <CircularDistanceGauge data={values} innerTicks={lapDistanceMeters} />
           </div>
-          <div className="w-full">
+          <div className="w-full xl:col-span-1">
             <TelemetryPanel data={values} />
           </div>
-          <div className="w-full">
+          <div className="w-full xl:col-span-1">
             <TelemetryChart data={telemetryStream.toArray()} initialProperty="powerWatts" />
           </div>
-          <div className="w-full lg:col-span-2">
-            {currentStroke && (
-              <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />
-            )}
+          <div className="w-full xl:col-span-1">
+            {/* {currentStroke && ( */}
+            <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />
+            {/* )} */}
           </div>
         </div>
       </div>
@@ -432,7 +432,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             <button
               className="rounded border bg-[var(--accent-1)] px-2 py-1 text-xs text-white hover:bg-[var(--accent-1)]/80 disabled:opacity-50"
               onClick={onRecDownload}
-              // disabled={!ensureRecorder().active || !ensureRecorder().hasItems()}
+              disabled={!ensureRecorder().active || !ensureRecorder().hasItems()}
               title="Download last recording as JSON"
             >
               Download
