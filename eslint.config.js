@@ -114,7 +114,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["**/*.config.js", "eslint.config.js", ".eslintrc.*"],
+    files: ["**/*.config.js", "eslint.config.js", ".eslintrc.*", "vite.config.ts"],
     rules: {
       "@typescript-eslint/naming-convention": "off",
     },

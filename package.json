@@ -4,18 +4,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --hot src/index.tsx",
-    "start": "NODE_ENV=production bun src/index.tsx",
+    "dev": "vite",
+    "dev:replay": "vite --open /pages/replay/",
+    "build": "vite build",
+    "preview": "vite preview",
     "spec": "bun run spectral lint spec/*.yaml",
-    "format": "prettier --cache --write .",
-    "format:check": "prettier --check .",
+    "format": "prettier --cache .",
+    "format:fix": "prettier --check --write .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "type-check": "bunx tsc --noEmit",
-    "pre-commit": "bun format && bun lint:fix && bun type-check && bun test"
+    "pre-commit": "bun format:fix && bun lint:fix && bun type-check && bun test"
   },
   "dependencies": {
-    "bun-plugin-tailwind": "^0.1.2",
+    "@tailwindcss/vite": "^4.1.14",
     "denque": "^2.1.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -34,6 +36,7 @@
     "@types/react-dom": "^19.2.1",
     "@types/react-test-renderer": "^19.1.0",
     "@types/web-bluetooth": "^0.0.21",
+    "@vitejs/plugin-react": "^5.0.4",
     "ajv": "^8.17.1",
     "eslint": "^9.37.0",
     "eslint-config-prettier": "^10.1.8",
@@ -47,6 +50,7 @@
     "react-test-renderer": "^19.2.0",
     "typescript-eslint": "^8.46.0",
     "usb": "^2.16.0",
+    "vite": "^7.1.10",
     "yaml": "^2.8.1"
   }
 }
