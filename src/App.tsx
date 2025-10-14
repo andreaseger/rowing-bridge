@@ -383,16 +383,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
 
           <div className="xl:flex-auto">
             <div className="flex flex-row items-center text-xs text-[var(--text-secondary)] xl:text-sm">
-              <span className="flex-auto">
-                Control: {controlState === "idle" && "idle"}
-                {controlState === "connecting" && "connecting rower"}
-                {controlState === "starting_ant" && "starting ANT+"}
-                {controlState === "running" && "running"}
-              </span>
-              <span className="flex-auto">
-                RowerStatus:{" "}
-                {status === "connecting-previous" ? "connecting previous device" : status}
-              </span>
+              <span className="flex-auto">Status: {status}</span>
               <span className="flex-auto">ANT+: {antStatus}</span>
               <span className="flex-auto">wakeLock: {wakeLock.isActive ? "on" : "off"}</span>
               <span className="flex-auto">Recording: {recordingEnabled ? "on" : "off"}</span>
