@@ -24,6 +24,3 @@ This project uses the following tooling:
 Run `bun pre-commit` and validate it's output before attempting to commit changes. 
 
 Inspect the `package.json` & `bun.lock` to see the used versions if needed.
-
-Use context7 to get version specific documentation for tools when unsure. Whenever you load
-documentation this way store as new cursor rules file and use them in the future as reference.

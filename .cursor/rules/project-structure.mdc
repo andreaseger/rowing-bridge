@@ -3,17 +3,8 @@ alwaysApply: true
 ---
 # Project Structure
 
-- /spec: formal specification, like API specifications
-- /test_cases: manual test cases needed to validate things like real hardware interaction
 - /scripts: helper scripts to setup git hooks or similar
-- /.git-setup: git hooks and config for secret handling
 - /docs: Any kind of deeper / more detailed documentation
   - poc_*: various PoCs validating different components in isolation, like web-usb with ant+, web-bluetooth with ftms-ble or smartrow. Treat them as read only
 - /_refs: specifications for ANT+ & BLE FTMS/FTMP
 - /src: project source
-
-## Secrets
-
-The projects uses sops + age to keep sensitive data only in encrypted form in the repository. This concerns any file matching `.*\.secret\.yaml`. There are git-hooks and config to handle these files automatically on commit/merge/checkout.
-
-In code ALWAYS read needed secrets from an enviornment variable and maintain a `.env.example` file with used environment variables as well as document them within a section in `/README.md`

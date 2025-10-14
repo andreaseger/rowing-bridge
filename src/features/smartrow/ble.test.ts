@@ -74,6 +74,39 @@ describe("SmartRowClient.connect reliability", () => {
     expect(getConnectCalls()).toBeGreaterThanOrEqual(2);
     expect(statuses).toContain("connected");
   });
+
+  test("uses previously paired device when available", async () => {
+    const { getConnectCalls } = createFakeBle(false);
+
+    const statuses: string[] = [];
+    const client = new SmartRowClient({
+      onStatus: (s: any) => statuses.push(s),
+    });
+
+    await client.connect();
+
+    // Should connect to previous device without requesting new one
+    expect(getConnectCalls()).toBe(1);
+    expect(statuses).toContain("connecting-previous");
+    expect(statuses).toContain("connected");
+  });
+
+  test("prevents multiple simultaneous connection attempts", async () => {
+    const { getConnectCalls } = createFakeBle(false);
+
+    const client = new SmartRowClient();
+
+    // Start first connection
+    const firstConnect = client.connect();
+
+    // Try to start second connection immediately
+    await expect(client.connect()).rejects.toThrow("Connection already in progress");
+
+    // Wait for first connection to complete
+    await firstConnect;
+
+    expect(getConnectCalls()).toBe(1);
+  });
 });
 
 describe("SmartRowClient reset functionality", () => {

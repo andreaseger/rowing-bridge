@@ -7,16 +7,6 @@ import replay from "./pages/replay/index.html";
 const server = serve({
   routes: {
     /* eslint-disable @typescript-eslint/naming-convention */
-    "/healthz": {
-      async GET(_req) {
-        return Response.json({
-          status: "ok",
-        });
-      },
-    },
-
-    // /api/ant/config removed: frontend now persists ANT+ config in browser localStorage
-
     "/replay": replay,
     "/*": root,
     /* eslint-enable @typescript-eslint/naming-convention */

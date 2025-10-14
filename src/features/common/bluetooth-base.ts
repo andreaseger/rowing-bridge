@@ -17,6 +17,7 @@ export abstract class BluetoothRowingClientBase implements RowingClient {
   protected callbacks: RowingClientCallbacks;
   private reconnecting: boolean = false;
   private reconnectAttempt: number = 0;
+  private connecting: boolean = false;
 
   constructor(callbacks: RowingClientCallbacks = {}) {
     this.callbacks = callbacks;
@@ -30,7 +31,31 @@ export abstract class BluetoothRowingClientBase implements RowingClient {
    * Connect to the Bluetooth device using the provided configuration
    */
   async connect(): Promise<void> {
+    // Prevent multiple simultaneous connection attempts
+    if (this.connecting) {
+      throw new Error("Connection already in progress");
+    }
+
+    if (this.isConnected) {
+      this.emitEvent("Already connected to device");
+      return;
+    }
+
+    this.connecting = true;
+
     try {
+      // First, try to find a previously paired device
+      const previousDevice = await this.findPreviousDevice();
+
+      if (previousDevice) {
+        this.emitStatus("connecting-previous");
+        this.device = previousDevice;
+        this.device.addEventListener("gattserverdisconnected", () => this.handleDisconnection());
+        await this.performConnection();
+        return;
+      }
+
+      // If no previous device found, request a new one
       this.emitStatus("requesting-device");
 
       const deviceConfig = this.getDeviceConfig();
@@ -47,6 +72,8 @@ export abstract class BluetoothRowingClientBase implements RowingClient {
       this.emitError(e);
       await this.disconnect();
       throw e;
+    } finally {
+      this.connecting = false;
     }
   }
 
@@ -82,10 +109,18 @@ export abstract class BluetoothRowingClientBase implements RowingClient {
         break;
       } catch (e) {
         lastError = e;
+        const errorMessage = e instanceof Error ? e.message : String(e);
         this.emitError(e);
-        // Exponential backoff
+
+        // Provide more specific error feedback
         if (attempt < maxAttempts) {
-          await new Promise((r) => setTimeout(r, 200 * attempt));
+          this.emitEvent(`Connection attempt ${attempt} failed: ${errorMessage}. Retrying...`);
+          // Exponential backoff with longer delays for better reliability
+          await new Promise((r) => setTimeout(r, 500 * attempt));
+        } else {
+          this.emitEvent(
+            `All ${maxAttempts} connection attempts failed. Last error: ${errorMessage}`,
+          );
         }
       }
     }
@@ -160,6 +195,7 @@ export abstract class BluetoothRowingClientBase implements RowingClient {
     this.device = null;
     this.server = null;
     this.characteristics.clear();
+    this.connecting = false;
   }
 
   /**

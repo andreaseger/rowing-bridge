@@ -7,6 +7,7 @@ export type BluetoothStatus =
   | "idle"
   | "requesting-device"
   | "connecting"
+  | "connecting-previous"
   | "connected"
   | "reconnecting"
   | "reconnected"

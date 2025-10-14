@@ -232,7 +232,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   // Unified control actions
   const onUnifiedStart = async () => {
     const isBtBusy =
-      status === "requesting-device" || status === "connecting" || status === "reconnecting";
+      status === "requesting-device" ||
+      status === "connecting" ||
+      status === "connecting-previous" ||
+      status === "reconnecting";
 
     if (isBtBusy || controlState !== "idle") return;
 
@@ -360,7 +363,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
               disabled={controlState === "connecting" || controlState === "starting_ant"}
             >
               {controlState === "idle" && `Start ${mode}`}
-              {controlState === "connecting" && `connecting ${mode}...`}
+              {controlState === "connecting" &&
+                (status === "connecting-previous"
+                  ? `connecting previous ${mode}...`
+                  : `connecting ${mode}...`)}
               {controlState === "starting_ant" && "starting ANT+..."}
               {controlState === "running" && `Stop ${mode}`}
             </button>
@@ -383,7 +389,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
                 {controlState === "starting_ant" && "starting ANT+"}
                 {controlState === "running" && "running"}
               </span>
-              <span className="flex-auto">RowerStatus: {status}</span>
+              <span className="flex-auto">
+                RowerStatus:{" "}
+                {status === "connecting-previous" ? "connecting previous device" : status}
+              </span>
               <span className="flex-auto">ANT+: {antStatus}</span>
               <span className="flex-auto">wakeLock: {wakeLock.isActive ? "on" : "off"}</span>
               <span className="flex-auto">Recording: {recordingEnabled ? "on" : "off"}</span>
