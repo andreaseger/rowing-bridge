@@ -416,7 +416,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
           <div className="basis-2/2 items-center">
             <select
               value={lapDistanceMeters}
-              onChange={(e) => setLapDistanceMeters(Number(e.target.value))}
+              onChange={(e) => setLapDistanceMeters(Number((e.target as HTMLSelectElement).value))}
               className="rounded border bg-[var(--bg)] px-2 py-1 text-sm"
             >
               <option value={500}>500m</option>
@@ -435,7 +435,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
               <input
                 type="checkbox"
                 checked={recordingEnabled}
-                onChange={(e) => setRecordingEnabled(e.target.checked)}
+                onChange={(e) => setRecordingEnabled((e.target as HTMLInputElement).checked)}
                 className="rounded"
               />
               <span className="text-xs">Auto-record when connected</span>
@@ -461,7 +461,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
                 type="number"
                 value={localAntEditable.deviceNumber}
                 onChange={(e) =>
-                  setLocalAntEditable({ ...localAntEditable, deviceNumber: Number(e.target.value) })
+                  setLocalAntEditable({
+                    ...localAntEditable,
+                    deviceNumber: Number((e.target as HTMLInputElement).value),
+                  })
                 }
                 className="rounded border px-2 py-1 text-sm"
               />
@@ -475,7 +478,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
                 onChange={(e) =>
                   setLocalAntEditable({
                     ...localAntEditable,
-                    manufacturerId: Number(e.target.value),
+                    manufacturerId: Number((e.target as HTMLInputElement).value),
                   })
                 }
                 className="rounded border px-2 py-1 text-sm"
@@ -488,7 +491,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
                 type="number"
                 value={localAntEditable.productId}
                 onChange={(e) =>
-                  setLocalAntEditable({ ...localAntEditable, productId: Number(e.target.value) })
+                  setLocalAntEditable({
+                    ...localAntEditable,
+                    productId: Number((e.target as HTMLInputElement).value),
+                  })
                 }
                 className="rounded border px-2 py-1 text-sm"
               />
@@ -500,7 +506,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
                 type="number"
                 value={localAntEditable.hwRevision}
                 onChange={(e) =>
-                  setLocalAntEditable({ ...localAntEditable, hwRevision: Number(e.target.value) })
+                  setLocalAntEditable({
+                    ...localAntEditable,
+                    hwRevision: Number((e.target as HTMLInputElement).value),
+                  })
                 }
                 className="rounded border px-2 py-1 text-sm"
               />
@@ -512,7 +521,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
                 type="number"
                 value={localAntEditable.swMain}
                 onChange={(e) =>
-                  setLocalAntEditable({ ...localAntEditable, swMain: Number(e.target.value) })
+                  setLocalAntEditable({
+                    ...localAntEditable,
+                    swMain: Number((e.target as HTMLInputElement).value),
+                  })
                 }
                 className="rounded border px-2 py-1 text-sm"
               />
@@ -526,7 +538,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
                 onChange={(e) =>
                   setLocalAntEditable({
                     ...localAntEditable,
-                    swSupplemental: Number(e.target.value),
+                    swSupplemental: Number((e.target as HTMLInputElement).value),
                   })
                 }
                 className="rounded border px-2 py-1 text-sm"
@@ -539,7 +551,10 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
                 type="text"
                 value={localAntEditable.networkKeyHex}
                 onChange={(e) =>
-                  setLocalAntEditable({ ...localAntEditable, networkKeyHex: e.target.value })
+                  setLocalAntEditable({
+                    ...localAntEditable,
+                    networkKeyHex: (e.target as HTMLInputElement).value,
+                  })
                 }
                 className="rounded border px-2 py-1 font-mono text-sm"
                 placeholder="0000000000000000"

@@ -5,28 +5,27 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:replay": "vite --open /pages/replay/",
     "build": "vite build",
     "preview": "vite preview",
-    "spec": "bun run spectral lint spec/*.yaml",
     "format": "prettier --cache .",
     "format:fix": "prettier --check --write .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "type-check": "bunx tsc --noEmit",
-    "pre-commit": "bun format:fix && bun lint:fix && bun type-check && bun test"
+    "pre-commit": "bun format:fix && bun lint:fix && bun type-check && bun test --dots"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.14",
     "denque": "^2.1.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
+    "preact": "^10.27.2",
+    "preact-render-to-string": "^6.6.2",
     "recharts": "^3.2.1",
     "tailwindcss": "^4.1.14"
   },
   "devDependencies": {
     "@eslint/js": "^9.37.0",
     "@happy-dom/global-registrator": "^20.0.0",
+    "@preact/preset-vite": "^2.10.2",
     "@socketsecurity/bun-security-scanner": "^1.1.0",
     "@stoplight/spectral-cli": "^6.15.0",
     "@testing-library/dom": "^10.4.1",

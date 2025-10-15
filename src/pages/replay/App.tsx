@@ -54,7 +54,7 @@ export function ReplayPage() {
   }, []);
 
   const onDrop = useCallback(
-    async (ev: React.DragEvent) => {
+    async (ev: React.DragEvent<HTMLDivElement>) => {
       ev.preventDefault();
       const file = ev.dataTransfer?.files?.[0];
       if (!file) return;
@@ -74,7 +74,7 @@ export function ReplayPage() {
     [ensurePlayer],
   );
 
-  const onDragOver = useCallback((ev: React.DragEvent) => {
+  const onDragOver = useCallback((ev: React.DragEvent<HTMLDivElement>) => {
     ev.preventDefault();
   }, []);
 

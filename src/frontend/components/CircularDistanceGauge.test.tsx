@@ -2,7 +2,6 @@
 
 import { render, cleanup } from "@testing-library/react";
 import { describe, expect, test, afterEach } from "bun:test";
-import React from "react";
 
 import CircularDistanceGauge from "./CircularDistanceGauge";
 

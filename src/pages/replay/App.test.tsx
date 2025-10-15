@@ -1,6 +1,6 @@
 import { describe, test, expect } from "bun:test";
+import { renderToStaticMarkup } from "preact-render-to-string";
 import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 
 import { ReplayPage } from "./App";
 

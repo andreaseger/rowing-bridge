@@ -1,13 +1,10 @@
-import react from "@vitejs/plugin-react";
+import preact from "@preact/preset-vite";
+import tailwindcss from "@tailwindcss/vite";
 import { resolve } from "path";
 import { defineConfig } from "vite";
-import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss()
-  ],
+  plugins: [preact(), tailwindcss()],
   root: "src",
   resolve: {
     alias: {

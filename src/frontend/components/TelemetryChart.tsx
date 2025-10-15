@@ -121,7 +121,7 @@ export default function TelemetryChart({
   }, [selectedProperty, paddedBaselineDomain]);
 
   const handlePropertyChange = useCallback((event: React.ChangeEvent<HTMLSelectElement>) => {
-    const next = event.target.value as NumericTelemetryKey;
+    const next = (event.target as HTMLSelectElement).value as NumericTelemetryKey;
     setSelectedProperty(next);
   }, []);
   // Determine if we need to fallback to timestampMs for X
