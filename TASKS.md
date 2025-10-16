@@ -64,9 +64,8 @@ Complete end-to-end rowing machine bridge with BLE connectivity and ANT+ broadca
 - [x] move recoding start/stop to config as toggle, align start/stop with general start stop.
       Download button is also in the config panel (only if theres a recoding)
 - [x] split ant + ble start buttons again, 2 popups on the same user actions doesn't work well
-- [ ] check if there's anything to be done to improve connect reliablity for smartrow (often needs a second click)
-- [ ] config loading seems overly complicated, check if that can't be done easier
-- [ ] test on actual phone + dongle
+- [x] check if there's anything to be done to improve connect reliablity for smartrow (often needs a second click)
+- [x] test on actual phone + dongle
 - [ ] wait with initial package for pace until we have a non zero value
 - [ ] Refine SmartRow pace_avg calculation and tests
 - [ ] Documentation cleanup and consolidation

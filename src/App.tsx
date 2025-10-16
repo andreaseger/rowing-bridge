@@ -1,6 +1,5 @@
 import Denque from "denque";
-import React from "react";
-import { useRef, useState, useEffect, useCallback } from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import "./index.css";
 
 import { useWakeLock } from "./frontend/hooks/useWakeLock";
@@ -115,7 +114,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
     return () => {
       mounted = false;
     };
-  }, []); // Empty dependency array - only run once on mount
+  }, [appendLog]);
 
   // Set initial log level
   useEffect(() => {

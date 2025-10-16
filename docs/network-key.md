@@ -7,8 +7,6 @@ The ANT+ network key is to be used by devices that will communicate on the ANT+ 
 Important!
 The ANT+ network key and RF frequency 2457MHz may only be used by ANT+ devices.
 
-see network-keys.secret.yaml
-
 Note that you need to be signed in as an ANT+ Adopter to access these keys, and that they should only be used on ANT+ devices (i.e. devices that comply with an ANT+ device profile). If you are simply using ANT to transmit data in a way that you have defined, then use the public network key which is programmed by default into ANT devices.
 
 ## Runtime Configuration via Kubernetes Secrets
