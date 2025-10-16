@@ -47,10 +47,10 @@ jobs:
             type=ref,event=branch
 
             # Branch + short SHA (e.g., main-abc123)
-            type=ref,event=branch,suffix=-{{sha}}
+            type=ref,event=branch,suffix=-sha-{{sha}}
 
             # Branch + (unix)timestamp + short SHA 
-            type=ref,event=branch,suffix=-{{commit_date 'X'}}-{{sha}}
+            type=ref,event=branch,suffix=-{{commit_date 'X'}}-sha-{{sha}}
 
             # tagged releases (only in main)
             type=semver,pattern={{version}},enable={{is_default_branch}}
