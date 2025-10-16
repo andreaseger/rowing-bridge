@@ -2,7 +2,7 @@
 FROM oven/bun:1.3 AS builder
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN bun install --production
+RUN bun install
 COPY . .
 RUN bun run build
 
