@@ -25,27 +25,27 @@ export default defineConfig({
         background_color: "#002b36",
         icons: [
           {
-            "src": "/assets/pwa-64x64.png",
-            "sizes": "64x64",
-            "type": "image/png"
+            src: "/assets/pwa-64x64.png",
+            sizes: "64x64",
+            type: "image/png",
           },
           {
-              "src": "/assets/pwa-192x192.png",
-              "sizes": "192x192",
-              "type": "image/png"
+            src: "/assets/pwa-192x192.png",
+            sizes: "192x192",
+            type: "image/png",
           },
           {
-              "src": "/assets/pwa-512x512.png",
-              "sizes": "512x512",
-              "type": "image/png"
+            src: "/assets/pwa-512x512.png",
+            sizes: "512x512",
+            type: "image/png",
           },
           {
-              "src": "/assets/maskable-icon-512x512.png",
-              "sizes": "512x512",
-              "type": "image/png",
-              "purpose": "maskable"
-          }
-        ]
+            src: "/assets/maskable-icon-512x512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
+        ],
       },
       pwaAssets: {
         image: "assets/rowing-bridge.png",
@@ -54,8 +54,8 @@ export default defineConfig({
         integration: {
           outDir: resolve(__dirname, "dist/assets/"),
           baseUrl: "/assets/",
-        }
-      }
+        },
+      },
     }),
   ],
   root: "src",

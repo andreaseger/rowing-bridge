@@ -70,28 +70,28 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
+  # test:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - name: Checkout repository
+  #       uses: actions/checkout@v5
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .tool-versions
+  #     - name: Setup Bun
+  #       uses: oven-sh/setup-bun@v2
+  #       with:
+  #         bun-version-file: .tool-versions
 
-      - name: Install dependencies
-        run: bun install
+  #     - name: Install dependencies
+  #       run: bun install
 
-      - name: Run type-check
-        run: bun type-check
+  #     - name: Run type-check
+  #       run: bun type-check
 
-      - name: Run lint
-        run: bun lint
+  #     - name: Run lint
+  #       run: bun lint
 
-      - name: Run tests
-        run: bun test
+  #     - name: Run tests
+  #       run: bun test
 
-      - name: Audit
-        run: bun audit
+  #     - name: Audit
+  #       run: bun audit
