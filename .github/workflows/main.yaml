@@ -63,7 +63,7 @@ jobs:
             org.opencontainers.image.created={{commit_date 'YYYY-MM-DDTHH:mm:ss.SSS[Z]'}}
             org.opencontainers.image.revision={{ sha }}
           flavor: |
-            latest=never
+            latest=false
 
       # Build and push the Docker image
       - name: Build and push
