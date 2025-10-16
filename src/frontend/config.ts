@@ -73,12 +73,7 @@ async function loadSecretNetworkKey(): Promise<string | null> {
     }
 
     // Validate the network key format (16 hex characters)
-    const clean = networkKeyHex.replace(/[^0-9a-fA-F]/g, "");
-    if (clean.length !== 16) {
-      return null; // Invalid length
-    }
-
-    return networkKeyHex;
+    return validateAndSanitizeNetworkKey(networkKeyHex);
   } catch {
     // Fail silently - could be network error, parse error, etc.
     return null;
@@ -144,14 +139,19 @@ export async function getAntConfig(): Promise<{
   return antConfig;
 }
 
+function validateAndSanitizeNetworkKey(networkKeyHex: string): string {
+  const clean = networkKeyHex.replace(/[^0-9a-fA-F]/g, "");
+  if (clean.length !== 16) {
+    throw new Error(`Invalid network key length: expected 16 hex characters, got ${clean.length}`);
+  }
+  return clean;
+}
+
 /**
  * Converts hex string to Uint8Array
  */
 export function hexStringToUint8Array(hexString: string): Uint8Array {
-  const clean = hexString.replace(/[^0-9a-fA-F]/g, "");
-  if (clean.length !== 16) {
-    throw new Error(`Invalid network key length: expected 16 hex characters, got ${clean.length}`);
-  }
+  const clean = validateAndSanitizeNetworkKey(hexString);
 
   const keyArray = new Uint8Array(8);
   for (let i = 0; i < 8; i++) {
@@ -178,8 +178,7 @@ export function validateAntClientConfig(
   if (!isIntInRange(cfg.swSupplemental, 0, 255)) throw new Error("Invalid swSupplemental");
 
   if (typeof cfg.networkKeyHex !== "string") throw new Error("networkKeyHex must be string");
-  const clean = cfg.networkKeyHex.replace(/[^0-9a-fA-F]/g, "");
-  if (clean.length !== 16) throw new Error("networkKeyHex must be 16 hex characters");
+  validateAndSanitizeNetworkKey(cfg.networkKeyHex);
 }
 
 export function saveAntClientConfig(cfg: AntClientConfig): void {
