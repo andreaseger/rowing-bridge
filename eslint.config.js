@@ -11,7 +11,18 @@ import tseslint from "typescript-eslint";
 
 export default defineConfig(
   {
-    ignores: ["node_modules/**", "dist/**", "build/**", "coverage/**", "bun.lockb"],
+    ignores: [
+      "node_modules/**",
+      "dist/**",
+      "dev-dist/**",
+      "build/**",
+      "coverage/**",
+      "bun.lockb",
+      "_refs/**",
+      "docs/**",
+      "assets/**",
+      "_docs_archive/**",
+    ],
   },
   js.configs.recommended,
   tseslint.configs.recommended,
@@ -115,12 +126,6 @@ export default defineConfig(
   },
   {
     files: ["**/*.config.js", "eslint.config.js", ".eslintrc.*", "vite.config.ts"],
-    rules: {
-      "@typescript-eslint/naming-convention": "off",
-    },
-  },
-  {
-    files: ["_docs_archive/**", "_refs/**", "dist/**", "build.ts"],
     rules: {
       "@typescript-eslint/naming-convention": "off",
     },
