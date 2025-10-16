@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --production
 COPY . .
-RUN bun run build.ts
+RUN bun run build
 
 # Stage 2: Runtime - nginx static server
 FROM nginx:alpine
