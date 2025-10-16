@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          lfs: true
 
       # Set up QEMU, Docker Buildx, and login to GitHub Container Registry
       - name: Set up QEMU
