@@ -46,8 +46,45 @@ export const DEFAULT_ANT_CLIENT_CONFIG: AntClientConfig = {
 let antConfig: (AntClientConfig & { networkKey: Uint8Array }) | null = null;
 
 /**
- * Loads ANT+ configuration from the backend API
+ * Attempts to load ANT+ network key from /secret.json file
+ * This is meant for deployment scenarios where the key is mounted via k8s secrets/configmaps
+ * Fails silently if file doesn't exist, can't be parsed, or key is invalid
+ *
+ * @returns The network key hex string if successful, null otherwise
  */
+async function loadSecretNetworkKey(): Promise<string | null> {
+  try {
+    const response = await fetch("/secret.json");
+    if (!response.ok) {
+      return null; // File not found or other HTTP error
+    }
+
+    const data = await response.json();
+
+    // Validate structure
+    if (typeof data !== "object" || data === null || !("ant-network-key" in data)) {
+      return null; // Invalid structure
+    }
+
+    const networkKeyHex = data["ant-network-key"];
+
+    if (typeof networkKeyHex !== "string") {
+      return null; // Invalid type
+    }
+
+    // Validate the network key format (16 hex characters)
+    const clean = networkKeyHex.replace(/[^0-9a-fA-F]/g, "");
+    if (clean.length !== 16) {
+      return null; // Invalid length
+    }
+
+    return networkKeyHex;
+  } catch {
+    // Fail silently - could be network error, parse error, etc.
+    return null;
+  }
+}
+
 /**
  * Load ANT+ config from localStorage (cached in-memory while page is open)
  */
@@ -56,9 +93,25 @@ export async function loadAntConfig(): Promise<typeof antConfig> {
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed: AntClientConfig = raw ? JSON.parse(raw) : DEFAULT_ANT_CLIENT_CONFIG;
+    let parsed: AntClientConfig;
 
-    validateAntClientConfig(parsed);
+    if (raw) {
+      // We have localStorage config
+      parsed = JSON.parse(raw);
+      validateAntClientConfig(parsed);
+    } else {
+      // No localStorage config, start with defaults
+      parsed = { ...DEFAULT_ANT_CLIENT_CONFIG };
+    }
+
+    // Only try to load from secret.json if we don't have a custom network key set
+    // (i.e., still using the default key)
+    if (parsed.networkKeyHex === DEFAULT_ANT_CLIENT_CONFIG.networkKeyHex) {
+      const secretNetworkKey = await loadSecretNetworkKey();
+      if (secretNetworkKey) {
+        parsed.networkKeyHex = secretNetworkKey;
+      }
+    }
 
     antConfig = {
       ...parsed,
@@ -145,4 +198,12 @@ export function setAntLogLevel(level: "ERROR" | "WARN" | "INFO" | "DEBUG"): void
   import("../features/ant/logger").then(({ AntLogger: antLogger }) => {
     antLogger.setLogLevel(level);
   });
+}
+
+/**
+ * Reset cached config (for testing purposes only)
+ * @internal
+ */
+export function resetAntConfigCacheForTesting(): void {
+  antConfig = null;
 }

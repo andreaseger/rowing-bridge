@@ -37,5 +37,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # Secrets
 age.agekey
 *.decrypt.*
+secret.json
 
 /_tbd_assets
