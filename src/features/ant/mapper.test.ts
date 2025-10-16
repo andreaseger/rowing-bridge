@@ -147,7 +147,7 @@ test("AntUtils.u16le encoding", () => {
 test("AntUtils.encodeSpeed function", () => {
   // Valid speeds
   expect(AntUtils.encodeSpeed(2.5)).toEqual([0xc4, 0x09]); // 2500 in little-endian
-  expect(AntUtils.encodeSpeed(0)).toEqual([0x00, 0x00]);
+  expect(AntUtils.encodeSpeed(0)).toEqual([0xff, 0xff]); // don't send zero speed
   expect(AntUtils.encodeSpeed(65.534)).toEqual([0xfe, 0xff]); // Max valid
 
   // Invalid speeds

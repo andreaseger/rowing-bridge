@@ -91,7 +91,7 @@ export const AntUtils = {
    */
   encodeSpeed(speedMetersPerSecond: number): [number, number] {
     const encoded = Math.floor(speedMetersPerSecond * 1000);
-    if (Number.isFinite(encoded) && encoded >= 0 && encoded <= 65534) {
+    if (Number.isFinite(encoded) && encoded > 0 && encoded <= 65534) {
       return AntUtils.u16le(encoded);
     }
     return [0xff, 0xff]; // Invalid
