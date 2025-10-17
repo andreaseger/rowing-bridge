@@ -5,6 +5,6 @@ alwaysApply: true
 
 - /scripts: helper scripts to setup git hooks or similar
 - /docs: Any kind of deeper / more detailed documentation
-  - poc_*: various PoCs validating different components in isolation, like web-usb with ant+, web-bluetooth with ftms-ble or smartrow. Treat them as read only
+- /\_archive/poc_*: various PoCs validating different components in isolation, like web-usb with ant+, web-bluetooth with ftms-ble or smartrow. Treat them as read only
 - /_refs: specifications for ANT+ & BLE FTMS/FTMP
 - /src: project source

@@ -47,7 +47,7 @@ __tests__/
 *.temp
 
 # docs
-_docs_archive/
+_archive/
 _refs/
 docs/
 

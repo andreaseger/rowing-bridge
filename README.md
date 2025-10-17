@@ -4,15 +4,15 @@
 
 Bridge BLE rowing machine data to ANT+ Fitness Equipment for Garmin watch compatibility. Supports SmartRow and FTMS rowing machines with live telemetry and ANT+ broadcasting.
 
+Note: Currently using a old OnePlus 7T running LineageOS + Garmin Ant+ dongle with Chrome to run the PWA - might switch to a cheap Android tablet to have a bigger screen.
+
 ![](assets/screenshot.png)
 
 ## Quick Start
 
 ```bash
 bun install
-cp .env.example .env.local
 bun dev          # development with HMR
-bun start        # production-like run
 ```
 
 **Requires Chrome-based browser** for WebBluetooth & WebUSB support and needs to be served from a "secure" location (localhost or https)
@@ -32,17 +32,21 @@ ANT+ configuration is now managed entirely in the browser. Open the app (`/`) an
 
 ⚠️ Keep your ANT+ network key secure. The key is stored locally in the browser and not sent to any server.
 
-Refer to `docs/network-key.md` and `docs/network-keys.secret.yaml` for guidance on obtaining and securely handling ANT+ keys.
+Refer to `docs/network-key.md` for guidance on obtaining and securely handling ANT+ keys.
 
 ## Development Commands
 
 ```bash
 bun test        # run tests
 bun lint:fix    # lint with fixes
-bun format      # prettier format
+bun format:fix  # prettier format
 bun type-check  # TypeScript type checking
 bun pre-commit  # full validation pipeline
 ```
+
+Note:
+> Hardware testing happend on a smartrow power meter both for direct connection and via the smartrow app forwarding for FTMS (my powermeter appears to not be V3).
+> I used both a 3rd party as well as an official ANT+ dongle both worked fine. As ANT+ receiver I used my 2 Garmin watches which both have no problem detecting and using the sensor and data.
 
 ### Replay Function
 
@@ -58,4 +62,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Disclaimer
 
-This project was developed with the assistance of AI coding agents to accelerate implementation and ensure comprehensive testing.
+This project was developed with the assistance of AI coding agents to accelerate implementation.
