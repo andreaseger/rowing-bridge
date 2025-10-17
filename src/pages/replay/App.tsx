@@ -130,7 +130,10 @@ export function ReplayPage() {
             <TelemetryPanel data={telemetry} />
           </div>
           <div className="w-full">
-            <TelemetryChart data={telemetryStream.toArray()} initialProperty="powerWatts" />
+            <TelemetryChart data={telemetryStream.toArray()} initialProperty="powerWatts"
+                          className="min-h-[130px] lg:min-h-[220px] rounded border border-[var(--bg-highlight)] bg-[var(--bg)] p-2"
+
+            />
           </div>
           <div className="w-full lg:col-span-2">
             <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />

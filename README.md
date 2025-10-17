@@ -26,6 +26,20 @@ Open `http://localhost:3000` while the server is running to access the UI.
 - **ANT+ Broadcasting**: Direct USB dongle communication for Garmin watch compatibility
 - **Session Recording**: Built-in recording and replay functionality for analysis
 
+## Hardware
+
+This project is build for use with a [smartrow power pulley](https://smartrow.fit/smartrow-for-waterrower/) for WaterRower rowing
+machines, either directly or through the official smartrow app. ( It may work with other FTMS BLE compliant rowers but I don't have
+one to test that. )
+
+Additionally you'll need a ANT+ dongle. I used both an official Garmin/dynastream dongle (https://www.garmin.com/p/10997/) as well
+as a 3rd party dongle from COOSPO.
+
+Both of my Garmin Sportwatches were able to connect and use to the exposed ANT rowing machine (you probably want on that support indoor rowing).
+
+Finally aside from my dev machine I'm also using a old Oneplus 7T Andoird phone running LineageOS, Chrome & one of the dongles to
+access and use the webapp directly from that phone while rowing. (I might get some cheap android tablet to have a bigger screen)
+
 ## Configuration
 
 ANT+ configuration is now managed entirely in the browser. Open the app (`/`) and click the Settings button (top-right) to set ANT+ values: Device Number, Manufacturer ID, Product ID, Hardware/Software revisions, and the 16-character hex Network Key. These settings are persisted to `localStorage` and used by the client to start ANT+ broadcasting via WebUSB.
@@ -43,10 +57,6 @@ bun format:fix  # prettier format
 bun type-check  # TypeScript type checking
 bun pre-commit  # full validation pipeline
 ```
-
-Note:
-> Hardware testing happend on a smartrow power meter both for direct connection and via the smartrow app forwarding for FTMS (my powermeter appears to not be V3).
-> I used both a 3rd party as well as an official ANT+ dongle both worked fine. As ANT+ receiver I used my 2 Garmin watches which both have no problem detecting and using the sensor and data.
 
 ### Replay Function
 
