@@ -45,7 +45,7 @@ describe("TelemetryPanel defaults and fields", () => {
     expect(html).toContain(">132<");
     // 65 seconds formats to 1:05
     expect(html).toContain(">1:05<");
-    expect(html).toContain(">0 kcal<");
+    expect(html).toContain(">— kcal<");
   });
 });
 

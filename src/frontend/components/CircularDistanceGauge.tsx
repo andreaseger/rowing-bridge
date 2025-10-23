@@ -176,7 +176,10 @@ const circularDistanceGauge = ({ data, padding = 0.05, innerTicks = 1000 }: Prop
 
       {/* Top-right */}
       <div className="absolute top-2 right-2">
-        <CornerMetric label="Stroke Rate" value={d.strokeRateSpm ? `${d.strokeRateSpm}` : undefined} />
+        <CornerMetric
+          label="Stroke Rate"
+          value={d.strokeRateSpm ? `${d.strokeRateSpm}` : undefined}
+        />
       </div>
 
       {/* Bottom-left */}

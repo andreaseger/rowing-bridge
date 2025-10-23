@@ -342,8 +342,8 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
 
   return (
     <>
-      <ThemeToggle className="fixed top-3 right-3 z-50" />
-      <SettingsButton onClick={onOpenConfigDialog} className="fixed top-3 right-12 z-50" />
+      <ThemeToggle className="absolute top-3 right-3 z-50" />
+      <SettingsButton onClick={onOpenConfigDialog} className="absolute top-3 right-12 z-50" />
       <div className="mx-auto grid w-full max-w-screen-2xl gap-4 p-4 sm:p-6">
         <h1 className="text-2xl font-bold">Rowing Bridge</h1>
 

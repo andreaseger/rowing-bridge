@@ -50,35 +50,35 @@ const telemetryPanelComponent = ({ data }: { data: UnifiedTelemetry | null }) =>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Distance</div>
-          <div className="text-sm font-semibold lg:text-base">{d.distanceMeters ?? 0} m</div>
+          <div className="text-sm font-semibold lg:text-base">{d.distanceMeters ?? "—"} m</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Calories</div>
-          <div className="text-sm font-semibold lg:text-base">{d.energyTotalKcal ?? 0} kcal</div>
+          <div className="text-sm font-semibold lg:text-base">{d.energyTotalKcal ?? "—"} kcal</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Work</div>
-          <div className="text-sm font-semibold lg:text-base">{d.workJoules ?? 0} J</div>
+          <div className="text-sm font-semibold lg:text-base">{d.workJoules ?? "—"} J</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Power</div>
-          <div className="text-sm font-semibold lg:text-base">{d.powerWatts ?? 0} W</div>
+          <div className="text-sm font-semibold lg:text-base">{d.powerWatts ?? "—"} W</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Avg Power</div>
-          <div className="text-sm font-semibold lg:text-base">{d.avgPowerWatts ?? 0} W</div>
+          <div className="text-sm font-semibold lg:text-base">{d.avgPowerWatts ?? "—"} W</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Strokes</div>
-          <div className="text-sm font-semibold lg:text-base">{d.strokeCount ?? 0}</div>
+          <div className="text-sm font-semibold lg:text-base">{d.strokeCount ?? "—"}</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Stroke Rate</div>
-          <div className="text-sm font-semibold lg:text-base">{d.strokeRateSpm ?? 0} spm</div>
+          <div className="text-sm font-semibold lg:text-base">{d.strokeRateSpm ?? "—"} spm</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Stroke Length</div>
-          <div className="text-sm font-semibold lg:text-base">{d.strokeLengthMeters ?? 0} m</div>
+          <div className="text-sm font-semibold lg:text-base">{d.strokeLengthMeters ?? "—"} m</div>
         </div>
         <div>
           <div className="text-xs text-[var(--text-secondary)]">Pace</div>
