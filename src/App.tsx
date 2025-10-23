@@ -12,6 +12,7 @@ import {
   FtmsClient,
   SmartRowClient,
   type ForceCurveStroke,
+  HeartRateClient,
 } from "@/features";
 import {
   AntButton,
@@ -24,6 +25,7 @@ import {
   ForceCurveChart,
   ModeSwitch,
   ConfigDialog,
+  HeartRateButton,
 } from "@/frontend/components";
 
 // Reuse existing clients and types
@@ -41,6 +43,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const clientRef = useRef<UnifiedRowingClient | null>(null);
   const recorderRef = useRef<Recorder | null>(null);
   const antBroadcasterRef = useRef<AntFeBroadcaster | null>(null);
+  const hrClientRef = useRef<HeartRateClient | null>(null);
 
   const [status, setStatus] = useState("idle");
   const [values, setValues] = useState<UnifiedTelemetry | null>(null);
@@ -58,6 +61,8 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [telemetryStream, setTelemetryStream] = useState<Denque<UnifiedTelemetry>>(
     new Denque<UnifiedTelemetry>([], { capacity: 2000 }),
   );
+  const [hrStatus, setHrStatus] = useState<string>("disconnected");
+  const [latestHeartRate, setLatestHeartRate] = useState<number | null>(null);
 
   const wakeLock = useWakeLock();
 
@@ -146,19 +151,21 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       const callbacks = {
         onStatus: setStatus,
         onTelemetry: (t: UnifiedTelemetry) => {
-          const telemetryWithSource = { ...t, source: mode };
+          // Merge heart rate if available
+          const telemetryWithHR = latestHeartRate ? { ...t, heartRateBpm: latestHeartRate } : t;
+          const telemetryWithSource = { ...telemetryWithHR, source: mode };
 
           // Update UI state immediately
           setValues(telemetryWithSource);
 
-          // Send to ANT+ broadcaster if available, data merged into ANT+ FE model
+          // Send to ANT+ broadcaster if available (ANT+ mapper ignores heartRateBpm)
           const antBroadcaster = antBroadcasterRef.current;
           if (antBroadcaster) {
-            antBroadcaster.updateTelemetry(t);
+            antBroadcaster.updateTelemetry(telemetryWithHR);
           }
 
           setTelemetryStream((prev) => {
-            prev.push(t);
+            prev.push(telemetryWithHR);
             return prev;
           });
         },
@@ -197,6 +204,43 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       appendLog(`${mode} reset completed`);
     } catch (e) {
       appendErrorLog("Reset failed: " + ((e as any)?.message ?? String(e)));
+    }
+  };
+
+  // Heart Rate sensor handlers
+  const onHrConnect = async () => {
+    try {
+      if (!hrClientRef.current) {
+        hrClientRef.current = new HeartRateClient({
+          onHeartRate: (bpm) => {
+            setLatestHeartRate(bpm);
+          },
+          onStatus: (status) => {
+            setHrStatus(status);
+            appendLog(`HR sensor: ${status}`);
+          },
+          onError: (err) => {
+            appendErrorLog("HR sensor error: " + ((err as any)?.message ?? String(err)));
+          },
+        });
+      }
+
+      await hrClientRef.current.connect();
+      appendLog("✅ Heart rate sensor connected");
+    } catch (e) {
+      appendErrorLog("HR connection failed: " + ((e as any)?.message ?? String(e)));
+    }
+  };
+
+  const onHrDisconnect = async () => {
+    try {
+      if (hrClientRef.current) {
+        await hrClientRef.current.disconnect();
+        setLatestHeartRate(null);
+        appendLog("Heart rate sensor disconnected");
+      }
+    } catch (e) {
+      appendErrorLog("HR disconnect failed: " + ((e as any)?.message ?? String(e)));
     }
   };
 
@@ -337,6 +381,9 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
       if (antBroadcasterRef.current) {
         antBroadcasterRef.current.stop().catch(console.error);
       }
+      if (hrClientRef.current) {
+        hrClientRef.current.disconnect().catch(console.error);
+      }
     };
   }, []);
 
@@ -353,6 +400,17 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
               onClick={onAntSetup}
               disabled={!!antBroadcasterRef.current || controlState !== "idle"}
               title="Setup ANT USB dongle (select device)"
+              className="rounded border bg-[var(--bg-highlight)] px-3 py-1 hover:bg-[var(--accent-1)]/30 disabled:opacity-50"
+            />
+            <span className="mx-2 inline-block h-6 w-px bg-[var(--text-secondary)] align-middle" />
+            <HeartRateButton
+              onClick={hrStatus === "connected" ? onHrDisconnect : onHrConnect}
+              disabled={hrStatus === "connecting"}
+              title={
+                hrStatus === "connected"
+                  ? `Heart Rate: ${latestHeartRate ?? "—"} bpm (click to disconnect)`
+                  : "Connect heart rate sensor"
+              }
               className="rounded border bg-[var(--bg-highlight)] px-3 py-1 hover:bg-[var(--accent-1)]/30 disabled:opacity-50"
             />
             <span className="mx-2 inline-block h-6 w-px bg-[var(--text-secondary)] align-middle" />
@@ -384,6 +442,9 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
             <div className="flex flex-row items-center text-xs text-[var(--text-secondary)] xl:text-sm">
               <span className="flex-auto">Status: {status}</span>
               <span className="flex-auto">ANT+: {antStatus}</span>
+              <span className="flex-auto">
+                HR: {hrStatus === "connected" ? `${latestHeartRate ?? "—"} bpm` : hrStatus}
+              </span>
               <span className="flex-auto">wakeLock: {wakeLock.isActive ? "on" : "off"}</span>
               <span className="flex-auto">Recording: {recordingEnabled ? "on" : "off"}</span>
             </div>

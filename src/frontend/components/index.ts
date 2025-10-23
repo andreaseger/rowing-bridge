@@ -3,6 +3,7 @@ export { default as CircularDistanceGauge } from "./CircularDistanceGauge";
 export { default as Collapsible } from "./Collapsible";
 export { default as ConfigDialog } from "./ConfigDialog";
 export { default as ForceCurveChart } from "./ForceCurveChart";
+export { default as HeartRateButton } from "./HeartRateButton";
 export { default as ModeSwitch } from "./ModeSwitch";
 export { default as SettingsButton } from "./SettingsButton";
 export { default as TelemetryChart } from "./TelemetryChart";

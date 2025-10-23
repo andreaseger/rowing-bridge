@@ -24,6 +24,7 @@ Open `http://localhost:3000` while the server is running to access the UI.
 - **Client-side Solution**: Complete WebBluetooth device connection and WebUSB ANT+ dongle support in a single-page application
 - **Live Telemetry**: Real-time workout metrics with responsive dashboard
 - **ANT+ Broadcasting**: Direct USB dongle communication for Garmin watch compatibility
+- **Heart Rate Monitoring**: Optional Bluetooth heart rate sensor support (standard BLE HR Service) - displayed in UI only, not broadcasted via ANT+
 - **Session Recording**: Built-in recording and replay functionality for analysis
 
 ## Hardware
@@ -37,8 +38,12 @@ as a 3rd party dongle from COOSPO.
 
 Both of my Garmin Sportwatches were able to connect and use to the exposed ANT rowing machine (you probably want on that support indoor rowing).
 
-Finally aside from my dev machine I'm also using a old Oneplus 7T Andoird phone running LineageOS, Chrome & one of the dongles to
+Finally aside from my dev machine I'm also using a old Oneplus 7T Android phone running LineageOS, Chrome & one of the dongles to
 access and use the webapp directly from that phone while rowing. (I might get some cheap android tablet to have a bigger screen)
+
+### Heart Rate Sensor (Optional)
+
+The app supports connecting to a standard Bluetooth Low Energy heart rate sensor (any device using the standard BLE Heart Rate Service 0x180D). Click the heart button in the control bar to connect your heart rate monitor. Heart rate data is displayed in the UI and included in session recordings, but is **not** broadcasted via ANT+ to your watch.
 
 ## Known Issues
 
