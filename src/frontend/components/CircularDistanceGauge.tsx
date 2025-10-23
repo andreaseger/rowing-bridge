@@ -18,7 +18,18 @@ function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
 }
 
-const circularDistanceGaugeComponent = ({ data, padding = 0.05, innerTicks = 1000 }: Props) => {
+function CornerMetric({ label, value }: { label: string; value: string | number | undefined }) {
+  return (
+    <div className="text-text-secondary flex flex-col items-center text-xs">
+      <div className="text-text-secondary text-xs font-semibold opacity-70">{label}</div>
+      <div className="text-text-primary text-sm font-bold">
+        {value !== undefined && value !== "" ? value : "—"}
+      </div>
+    </div>
+  );
+}
+
+const circularDistanceGauge = ({ data, padding = 0.05, innerTicks = 1000 }: Props) => {
   // Validate innerTicks range
   const validatedInnerTicks = Math.max(100, Math.min(10000, innerTicks));
 
@@ -62,7 +73,7 @@ const circularDistanceGaugeComponent = ({ data, padding = 0.05, innerTicks = 100
 
   return (
     <div
-      className="flex items-center justify-center rounded border border-[var(--bg-highlight)] bg-[var(--bg)]"
+      className="relative flex items-center justify-center rounded border border-[var(--bg-highlight)] bg-[var(--bg)]"
       style={{
         padding: `${padding * 100}%`,
         width: "100%",
@@ -71,6 +82,7 @@ const circularDistanceGaugeComponent = ({ data, padding = 0.05, innerTicks = 100
       aria-label="Circular Distance Gauge"
       data-testid="circular-gauge"
     >
+      {/* Gauge SVG */}
       <svg
         width="100%"
         height="100%"
@@ -155,8 +167,35 @@ const circularDistanceGaugeComponent = ({ data, padding = 0.05, innerTicks = 100
           {distance}m
         </text>
       </svg>
+
+      {/* Corner metrics */}
+      {/* Top-left */}
+      <div className="absolute top-2 left-2">
+        <CornerMetric label="Strokes" value={d.strokeCount} />
+      </div>
+
+      {/* Top-right */}
+      <div className="absolute top-2 right-2">
+        <CornerMetric label="Stroke Rate" value={d.strokeRateSpm ? `${d.strokeRateSpm}` : undefined} />
+      </div>
+
+      {/* Bottom-left */}
+      <div className="absolute bottom-2 left-2">
+        <CornerMetric
+          label="Power"
+          value={d.powerWatts ? `${Math.round(d.powerWatts)}W` : undefined}
+        />
+      </div>
+
+      {/* Bottom-right */}
+      <div className="absolute right-2 bottom-2">
+        <CornerMetric
+          label="Force"
+          value={d.forceNewtons ? `${Math.round(d.forceNewtons)}N` : undefined}
+        />
+      </div>
     </div>
   );
 };
 
-export default memo(circularDistanceGaugeComponent);
+export default memo(circularDistanceGauge);
