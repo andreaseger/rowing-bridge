@@ -56,7 +56,6 @@ type TelemetryChartProps = {
 
 export default function TelemetryChart({
   data,
-  height = 260,
   showGrid = true,
   smooth = true,
   yPaddingRatio = 0.1,
@@ -221,7 +220,7 @@ export default function TelemetryChart({
 
   return (
     <div
-      className={className}
+      className={`rounded border border-[var(--bg-highlight)] bg-[var(--bg)] p-3 ${className}`}
       style={{ width: "100%", height: `100%` }}
       role="img"
       aria-label={`Telemetry chart for ${String(selectedProperty)} vs elapsed time`}
@@ -243,9 +242,12 @@ export default function TelemetryChart({
           </select>
         </label>
       </div>
-      <ResponsiveContainer width="100%" height="100%" className="pb-5 lg:pt-3 lg:pl-5 lg:pr-5 lg:pb-8">
-        <LineChart data={shaped} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
-        {/* <LineChart data={shaped} margin={{ top: 8, right: 12, bottom: 16, left: 12 }}> */}
+      <ResponsiveContainer
+        width="100%"
+        height="100%"
+        className="pb-5 lg:pt-[8px] lg:pr-[12px] lg:pb-[16px] lg:pl-[12px]"
+      >
+        <LineChart data={shaped}>
           {showGrid && <CartesianGrid strokeDasharray="3 3" stroke={axisStroke} opacity={0.2} />}
 
           <XAxis

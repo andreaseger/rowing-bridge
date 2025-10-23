@@ -118,11 +118,11 @@ export const ForceCurveChart = memo(function ForceCurveChart({
   return (
     <div
       data-testid="force-curve-recharts"
-      className="min-h-[130px] lg:min-h-[220px] rounded border border-[var(--bg-highlight)] bg-[var(--bg)] p-2"
+      className="min-h-[220px] rounded border border-[var(--bg-highlight)] bg-[var(--bg)] p-2"
     >
       <div className="mb-1 text-xs text-[var(--text-primary)]">Force Curve</div>
       {!hasData ? (
-        <div className="flex h-[120px] lg:h-[180px] items-center justify-center text-xs text-[var(--text-secondary)]">
+        <div className="flex h-[180px] items-center justify-center text-xs text-[var(--text-secondary)]">
           No strokes yet
         </div>
       ) : (

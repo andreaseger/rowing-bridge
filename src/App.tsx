@@ -56,7 +56,7 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
   const [logLevel] = useState<"ERROR" | "WARN" | "INFO" | "DEBUG">("ERROR");
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [telemetryStream, setTelemetryStream] = useState<Denque<UnifiedTelemetry>>(
-    new Denque<UnifiedTelemetry>([], { capacity: 2500 }),
+    new Denque<UnifiedTelemetry>([], { capacity: 2000 }),
   );
 
   const wakeLock = useWakeLock();
@@ -391,24 +391,22 @@ export function App({ initialMode }: { initialMode?: "smartrow" | "ftms" } = {})
         </div>
 
         {/* Main dashboard with responsive layout */}
-        <div id="dashboard" className="grid grid-cols-1 gap-1 lg:gap-3 md:grid-cols-2">
-          <div className="flex w-full items-center justify-center md:row-span-3 lg:row-span-3">
+        <div id="dashboard" className="grid grid-cols-1 gap-1 md:grid-cols-2 lg:gap-3">
+          <div className="flex w-full items-center justify-center md:row-span-2 md:h-dvh lg:row-span-3 lg:h-auto">
             <CircularDistanceGauge data={values} innerTicks={lapDistanceMeters} />
           </div>
-          <div className="w-full md:col-span-1 h-1/3">
-            <TelemetryPanel data={values} />
+          <div className="w-full md:col-span-1 lg:col-span-1">
+            <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />
           </div>
-          <div className="w-full md:col-span-1 h-1/3">
+          <div className="w-full md:col-span-1">
             <TelemetryChart
               data={telemetryStream.toArray()}
               initialProperty="powerWatts"
-              className="min-h-[140px] lg:min-h-[220px] rounded border border-[var(--bg-highlight)] bg-[var(--bg)] p-2"
+              className="min-h-[180px] lg:min-h-[220px]"
             />
           </div>
-          <div className="w-full md:col-span-1 lg:col-span-1 h-1/3">
-            {/* {currentStroke && ( */}
-            <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />
-            {/* )} */}
+          <div className="w-full md:col-span-2 lg:col-span-1 lg:h-auto">
+            <TelemetryPanel data={values} />
           </div>
         </div>
       </div>

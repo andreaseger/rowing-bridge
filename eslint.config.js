@@ -21,7 +21,7 @@ export default defineConfig(
       "_refs/**",
       "docs/**",
       "assets/**",
-      "_docs_archive/**",
+      "_archive/**",
     ],
   },
   js.configs.recommended,

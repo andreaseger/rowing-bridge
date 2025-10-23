@@ -40,6 +40,15 @@ Both of my Garmin Sportwatches were able to connect and use to the exposed ANT r
 Finally aside from my dev machine I'm also using a old Oneplus 7T Andoird phone running LineageOS, Chrome & one of the dongles to
 access and use the webapp directly from that phone while rowing. (I might get some cheap android tablet to have a bigger screen)
 
+## Known Issues
+
+- This only works on chromium based browsers due to requiring web-bluetooth and webusb browser APIs. Neither Firefox nor Apple Browsers (AFAIK this includes all browsers on iOS/iPadOS) support these.
+- There's a slight delay between e.g. the distance shown on screen and what e.g. a Garmin Watch receives. From what I've noticed it's ~10-15m + the distance of the smartrow wakeup stroke (if you don't reset the distance again)
+  - [ ] countdown after connection, including reset to reduce distance gap between screen and watch
+- The UI is not ideal yet for a small phone screen
+  - [ ] phone (landscape) optimized UI
+- It drains battery on the phone (not sure if I try to optimize that)
+
 ## Configuration
 
 ANT+ configuration is now managed entirely in the browser. Open the app (`/`) and click the Settings button (top-right) to set ANT+ values: Device Number, Manufacturer ID, Product ID, Hardware/Software revisions, and the 16-character hex Network Key. These settings are persisted to `localStorage` and used by the client to start ANT+ broadcasting via WebUSB.
