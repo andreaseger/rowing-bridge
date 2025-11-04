@@ -56,9 +56,9 @@ jobs:
             # Branch + (unix)timestamp + short SHA 
             type=ref,event=branch,suffix=-{{commit_date 'X'}}-sha-{{sha}}
 
-            # tagged releases (only in main)
-            type=semver,pattern={{version}},enable={{is_default_branch}}
-            type=semver,pattern={{version}}-{{sha}},enable={{is_default_branch}}
+            # tagged releases (v* tags)
+            type=semver,pattern={{version}}
+            type=semver,pattern={{version}}-{{sha}}
 
             # For PRs - uses the PR number
             type=ref,event=pr
