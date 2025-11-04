@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SmartRow Web Bluetooth PoC</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Ubuntu,
+          Cantarell,
+          Noto Sans,
+          Helvetica,
+          Arial,
+          "Apple Color Emoji",
+          "Segoe UI Emoji";
+        margin: 16px;
+        line-height: 1.35;
+      }
+      button {
+        margin: 4px 8px 4px 0;
+      }
+      .wrap {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .panel {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 12px;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: 6px 12px;
+        align-items: baseline;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      #log {
+        white-space: pre-wrap;
+        max-height: 240px;
+        overflow: auto;
+        border: 1px solid #eee;
+        padding: 8px;
+        background: #fafafa;
+      }
+      .good {
+        color: #087f23;
+      }
+      .bad {
+        color: #b00020;
+      }
+      .muted {
+        color: #666;
+      }
+      @media (max-width: 900px) {
+        .wrap {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>SmartRow Web Bluetooth PoC</h1>
+    <div>
+      <button id="btnConnect">Connect</button>
+      <button id="btnDisconnect" disabled>Disconnect</button>
+      <button id="btnReset" disabled>Send Reset</button>
+      <button id="btnClearLog">Clear Log</button>
+    </div>
+
+    <div class="wrap">
+      <div class="panel">
+        <h2>Connection</h2>
+        <div class="kv">
+          <div>Device name</div>
+          <div id="mName" class="mono muted">—</div>
+
+          <div>Device id</div>
+          <div id="mId" class="mono muted">—</div>
+
+          <div>Connected</div>
+          <div id="mConnected" class="mono">false</div>
+
+          <div>Service discovered</div>
+          <div id="mService" class="mono">false</div>
+
+          <div>Write characteristic</div>
+          <div id="mWrite" class="mono">false</div>
+
+          <div>Data characteristic</div>
+          <div id="mData" class="mono">false</div>
+
+          <div>SmartRow V3</div>
+          <div id="mV3" class="mono">unknown</div>
+
+          <div>Last event</div>
+          <div id="mLastEvent" class="mono muted">—</div>
+
+          <div>Heartbeat</div>
+          <div id="mHeartbeat" class="mono muted">stopped</div>
+
+          <div>Challenge status</div>
+          <div id="mChallenge" class="mono muted">—</div>
+        </div>
+
+        <h3>Log</h3>
+        <div id="log" class="mono"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Sport data (latest)</h2>
+        <div class="kv mono">
+          <div>stroke_rate (spm)</div>
+          <div id="d_stroke_rate">0</div>
+
+          <div>total_strokes (count)</div>
+          <div id="d_total_strokes">0</div>
+
+          <div>total_distance_m (m)</div>
+          <div id="d_total_distance_m">0</div>
+
+          <div>instantaneous pace (s/500m)</div>
+          <div id="d_pace_inst">0</div>
+
+          <div>speed (cm/s)</div>
+          <div id="d_speed">0</div>
+
+          <div>watts (W)</div>
+          <div id="d_watts">0</div>
+
+          <div>watts_avg (W)</div>
+          <div id="d_watts_avg">0</div>
+
+          <div>total_kcal (kcal)</div>
+          <div id="d_total_kcal">0</div>
+
+          <div>pace_avg (s/500m)</div>
+          <div id="d_pace_avg">0</div>
+
+          <div>work (J)</div>
+          <div id="d_work">0</div>
+
+          <div>stroke_length (cm)</div>
+          <div id="d_stroke_length">0</div>
+
+          <div>force (N)</div>
+          <div id="d_force">0</div>
+
+          <div>elapsedtime (s)</div>
+          <div id="d_elapsedtime">0</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Device metadata</h2>
+        <h3>Generic Access (0x1800)</h3>
+        <div class="kv mono">
+          <div>0x2A00 Device Name</div>
+          <div id="ga_name">—</div>
+
+          <div>0x2A01 Appearance</div>
+          <div id="ga_appearance">—</div>
+
+          <div>0x2A04 PPCP</div>
+          <div id="ga_ppcp">—</div>
+        </div>
+
+        <h3>Device Information (0x180A)</h3>
+        <div class="kv mono">
+          <div>Manufacturer (0x2A29)</div>
+          <div id="di_manufacturer">—</div>
+
+          <div>Model Number (0x2A24)</div>
+          <div id="di_model">—</div>
+
+          <div>Firmware Rev (0x2A26)</div>
+          <div id="di_firmware">—</div>
+
+          <div>Hardware Rev (0x2A27)</div>
+          <div id="di_hardware">—</div>
+
+          <div>Software Rev (0x2A28)</div>
+          <div id="di_software">—</div>
+
+          <div>Serial Number (0x2A25)</div>
+          <div id="di_serial">—</div>
+
+          <div>System ID (0x2A23)</div>
+          <div id="di_systemid">—</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Custom SmartRow service/characteristics (from reverse engineering)
+      const SERVICE_UUID = "00001234-0000-1000-8000-00805f9b34fb";
+      const CHAR_UUID_WRITE = "00001235-0000-1000-8000-00805f9b34fb";
+      const CHAR_UUID_DATA = "00001236-0000-1000-8000-00805f9b34fb";
+
+      // Generic Access and Device Information
+      const UUID_GA = 0x1800;
+      const UUID_GAP_DEVICE_NAME = 0x2a00;
+      const UUID_GAP_APPEARANCE = 0x2a01;
+      const UUID_GAP_PPCP = 0x2a04;
+
+      const UUID_DI = 0x180a;
+      const UUID_DI_MANUFACTURER = 0x2a29;
+      const UUID_DI_MODEL = 0x2a24;
+      const UUID_DI_FIRMWARE = 0x2a26;
+      const UUID_DI_HARDWARE = 0x2a27;
+      const UUID_DI_SOFTWARE = 0x2a28;
+      const UUID_DI_SERIAL = 0x2a25;
+      const UUID_DI_SYSTEMID = 0x2a23;
+
+      // Control bytes
+      const BYTE_PING = 0x24; // heartbeat
+      const RESET_SEQUENCE = [13, 86, 64, 13]; // CR, 'V', '@', CR
+
+      // UI helpers
+      const el = (id) => document.getElementById(id);
+      const logEl = el("log");
+
+      const ui = {
+        name: el("mName"),
+        id: el("mId"),
+        connected: el("mConnected"),
+        service: el("mService"),
+        write: el("mWrite"),
+        data: el("mData"),
+        v3: el("mV3"),
+        lastEvent: el("mLastEvent"),
+        heartbeat: el("mHeartbeat"),
+        challenge: el("mChallenge"),
+      };
+
+      const gaEls = {
+        name: el("ga_name"),
+        appearance: el("ga_appearance"),
+        ppcp: el("ga_ppcp"),
+      };
+
+      const diEls = {
+        manufacturer: el("di_manufacturer"),
+        model: el("di_model"),
+        firmware: el("di_firmware"),
+        hardware: el("di_hardware"),
+        software: el("di_software"),
+        serial: el("di_serial"),
+        systemid: el("di_systemid"),
+      };
+
+      const dataEls = {
+        stroke_rate: el("d_stroke_rate"),
+        total_strokes: el("d_total_strokes"),
+        total_distance_m: el("d_total_distance_m"),
+        pace_inst: el("d_pace_inst"),
+        speed: el("d_speed"),
+        watts: el("d_watts"),
+        watts_avg: el("d_watts_avg"),
+        total_kcal: el("d_total_kcal"),
+        pace_avg: el("d_pace_avg"),
+        work: el("d_work"),
+        stroke_length: el("d_stroke_length"),
+        force: el("d_force"),
+        elapsedtime: el("d_elapsedtime"),
+      };
+
+      // BLE state
+      let device = null;
+      let server = null;
+      let service = null;
+      let chrWrite = null;
+      let chrData = null;
+
+      // Runtime state
+      const decoder = new TextDecoder("ascii");
+      const textDecoderUtf8 = new TextDecoder("utf-8");
+      let hbTimer = null;
+      let lastEventAt = null;
+      let smartRowV3 = null;
+      let smartRowHalt = false;
+      let startTime = null;
+      let fullStop = true;
+      let initialResetDone = false;
+
+      const WRValues = {
+        stroke_rate: 0, // spm
+        total_strokes: 0,
+        total_distance_m: 0, // m
+        pace_inst: 0, // s/500m
+        speed: 0, // cm/s
+        watts: 0, // W
+        watts_avg: 0, // W (1 decimal in source)
+        total_kcal: 0, // kcal
+        pace_avg: 0, // s/500m
+        work: 0, // J (1 decimal in source)
+        stroke_length: 0, // cm (typical range 100–150)
+        force: 0, // N (V3 may not supply)
+        elapsedtime: 0, // s
+      };
+
+      function log(msg, cls) {
+        const line = document.createElement("div");
+        if (cls) line.className = cls;
+        line.textContent = msg;
+        logEl.appendChild(line);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function updateMeta() {
+        ui.name.textContent = device?.name ?? "—";
+        ui.id.textContent = device?.id ?? "—";
+        ui.connected.textContent = !!device?.gatt?.connected;
+        ui.connected.className = "mono " + (device?.gatt?.connected ? "good" : "bad");
+        ui.service.textContent = !!service;
+        ui.write.textContent = !!chrWrite;
+        ui.data.textContent = !!chrData;
+        ui.v3.textContent = smartRowV3 === null ? "unknown" : smartRowV3;
+        ui.lastEvent.textContent = lastEventAt ? new Date(lastEventAt).toLocaleTimeString() : "—";
+        ui.heartbeat.textContent = hbTimer ? "running" : "stopped";
+      }
+
+      function renderData() {
+        for (const k of Object.keys(dataEls)) {
+          dataEls[k].textContent = WRValues[k];
+        }
+      }
+
+      function sleep(ms) {
+        return new Promise((res) => setTimeout(res, ms));
+      }
+
+      async function sendByte(b) {
+        if (!chrWrite) throw new Error("Write characteristic not ready");
+        const buf = new Uint8Array([b]);
+        await chrWrite.writeValue(buf);
+      }
+
+      async function writeBytesSeq(bytes, delayMs = 100) {
+        for (const b of bytes) {
+          await sendByte(b);
+          if (delayMs > 0) await sleep(delayMs);
+        }
+      }
+
+      function startHeartbeat() {
+        if (hbTimer) return;
+        hbTimer = setInterval(async () => {
+          try {
+            await sendByte(BYTE_PING);
+          } catch (e) {
+            log("Heartbeat error: " + e, "bad");
+          }
+        }, 1000);
+        ui.heartbeat.textContent = "running";
+      }
+
+      function stopHeartbeat() {
+        if (hbTimer) {
+          clearInterval(hbTimer);
+          hbTimer = null;
+        }
+        ui.heartbeat.textContent = "stopped";
+      }
+
+      async function doReset() {
+        await writeBytesSeq(RESET_SEQUENCE, 20);
+        initialResetDone = true;
+        log("Reset sequence sent", "good");
+      }
+
+      function parseV3Decrypt(event) {
+        try {
+          if (!event || event.length < 7) return event;
+          let s = "";
+          for (const c of event.slice(1, 6)) {
+            const v = (c.charCodeAt(0) & 0x0f) | 0x30;
+            s += String.fromCharCode(v);
+          }
+          return event[0] + s + event.slice(6);
+        } catch (e) {
+          log("V3 decrypt error: " + e, "bad");
+          return event;
+        }
+      }
+
+      function calculateChallengeResponse(keylock) {
+        try {
+          if (!keylock || keylock.length < 17) {
+            throw new Error("KEYLOCK frame too short");
+          }
+          const key = keylock.slice(1, 15);
+          const checksum = keylock.slice(15, 17);
+          const sum = Array.from(key).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+          const cksum = sum.toString(16).toUpperCase().padStart(4, "0");
+          const cksumTail = cksum.slice(-2);
+          if (cksumTail !== checksum) {
+            log(`KEYLOCK checksum BAD (calc=${cksumTail} recv=${checksum})`, "bad");
+            return [0x23];
+          }
+          log("KEYLOCK checksum GOOD", "good");
+          const part = keylock.slice(11, 15);
+          const a = Math.floor((parseInt(part, 16) * 17923) / 256);
+          const result = a.toString(16).padStart(6, "0").slice(2);
+          const resp = [0x0d];
+          for (const c of result) resp.push(c.charCodeAt(0));
+          resp.push(0x0d);
+          return resp;
+        } catch (e) {
+          log("KEYLOCK calc error: " + e, "bad");
+          return [0x23];
+        }
+      }
+
+      async function handleKeylock(eventText) {
+        try {
+          ui.challenge.textContent = "processing…";
+          const bytes = calculateChallengeResponse(eventText);
+          await writeBytesSeq(bytes, 100);
+          ui.challenge.textContent = "sent";
+          log(
+            "KEYLOCK response sent: " +
+              bytes.map((b) => "0x" + b.toString(16).padStart(2, "0")).join(" "),
+            "good",
+          );
+        } catch (e) {
+          ui.challenge.textContent = "error";
+          log("KEYLOCK send error: " + e, "bad");
+        }
+      }
+
+      function updateElapsedTime() {
+        if (!fullStop) {
+          if (!startTime) startTime = Date.now();
+          const elapsed = Math.floor((Date.now() - startTime) / 1000);
+          WRValues.elapsedtime = elapsed;
+        } else if (fullStop && WRValues.total_distance_m !== 0 && initialResetDone) {
+          if (!startTime) startTime = Date.now();
+          const elapsed = Math.floor((Date.now() - startTime) / 1000);
+          WRValues.elapsedtime = elapsed;
+        } else {
+          WRValues.elapsedtime = 0;
+          startTime = null;
+        }
+      }
+
+      function handleEventString(raw) {
+        let event = raw;
+        lastEventAt = Date.now();
+        ui.lastEvent.textContent = new Date(lastEventAt).toLocaleTimeString();
+
+        if (event.includes("V3.00")) {
+          smartRowV3 = true;
+          updateMeta();
+          sendByte(0x23).catch((e) => log("V3 init write error: " + e, "bad"));
+          return;
+        }
+
+        if (event.includes("KEYLOCK")) {
+          smartRowV3 = true;
+          updateMeta();
+          handleKeylock(event);
+          return;
+        }
+
+        if (smartRowV3 === true) {
+          event = parseV3Decrypt(event);
+        }
+
+        try {
+          if (!event || event.length < 1) return;
+          const type = event[0];
+          event = event.replace(/ /g, "0");
+
+          switch (type) {
+            case "a": {
+              WRValues.total_distance_m = parseInt(event.slice(1, 6)) || 0;
+              WRValues.total_kcal = parseInt(event.slice(6, 10)) || 0;
+              updateElapsedTime();
+              break;
+            }
+            case "b": {
+              WRValues.total_distance_m = parseInt(event.slice(1, 6)) || 0;
+              WRValues.work = (parseInt(event.slice(7, 11)) || 0) / 10.0;
+              WRValues.stroke_length = parseInt(event.slice(11, 14)) || 0;
+              updateElapsedTime();
+              break;
+            }
+            case "c": {
+              WRValues.total_distance_m = parseInt(event.slice(1, 6)) || 0;
+              WRValues.watts = smartRowHalt ? 0 : parseInt(event.slice(6, 9)) || 0;
+              WRValues.watts_avg = (parseInt(event.slice(9, 14)) || 0) / 10.0;
+              updateElapsedTime();
+              break;
+            }
+            case "d": {
+              WRValues.total_distance_m = parseInt(event.slice(1, 6)) || 0;
+              WRValues.stroke_rate = smartRowHalt ? 0 : (parseInt(event.slice(6, 8)) || 0) * 2;
+              WRValues.total_strokes = parseInt(event.slice(9, 13)) || 0;
+              updateElapsedTime();
+              break;
+            }
+            case "e": {
+              WRValues.total_distance_m = parseInt(event.slice(1, 6)) || 0;
+              const paceInst = (parseInt(event[6]) || 0) * 60 + (parseInt(event.slice(7, 9)) || 0);
+              if (smartRowHalt) {
+                WRValues.pace_inst = 0;
+                WRValues.speed = 0;
+              } else {
+                WRValues.pace_inst = paceInst;
+                WRValues.speed = paceInst !== 0 ? Math.floor((500 * 100) / paceInst) : 0;
+              }
+              const paceAvg = (parseInt(event[9]) || 0) * 60 + (parseInt(event.slice(10, 12)) || 0);
+              WRValues.pace_avg = paceAvg;
+              updateElapsedTime();
+              break;
+            }
+            case "f": {
+              WRValues.total_distance_m = parseInt(event.slice(1, 6)) || 0;
+              if (!smartRowV3) {
+                WRValues.force = parseInt(event.slice(7, 11)) || 0;
+              }
+              if (event[11] === "!") {
+                smartRowHalt = true;
+                fullStop = true;
+              } else if (startTime == null) {
+                startTime = Date.now();
+                smartRowHalt = false;
+                fullStop = false;
+              } else {
+                smartRowHalt = false;
+                fullStop = false;
+              }
+              updateElapsedTime();
+              break;
+            }
+            default: {
+              sendByte(0x23).catch(() => {});
+              break;
+            }
+          }
+        } catch (e) {
+          log("Parse error: " + e + " | raw=" + JSON.stringify(raw), "bad");
+        }
+
+        renderData();
+      }
+
+      function onNotify(evt) {
+        try {
+          const dv = evt.target.value;
+          const u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+          const text = decoder.decode(u8);
+          log("RX: " + text);
+          handleEventString(text);
+        } catch (e) {
+          log("Notify error: " + e, "bad");
+        }
+      }
+
+      function formatAppearance(value) {
+        if (value == null) return "—";
+        const hex = "0x" + value.toString(16).padStart(4, "0");
+        const category = value >> 6; // top 10 bits
+        const sub = value & 0x3f; // low 6 bits
+        return `${value} (${hex}), category=${category}, sub=${sub}`;
+      }
+
+      function formatPpcp(buf) {
+        if (!buf || buf.byteLength < 8) return "—";
+        const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+        const minItvl = dv.getUint16(0, true);
+        const maxItvl = dv.getUint16(2, true);
+        const latency = dv.getUint16(4, true);
+        const supTo = dv.getUint16(6, true);
+        const minMs = (minItvl * 1.25).toFixed(2);
+        const maxMs = (maxItvl * 1.25).toFixed(2);
+        const supMs = supTo * 10;
+        return `interval ${minMs}–${maxMs} ms, latency ${latency}, ` + `supervision ${supMs} ms`;
+      }
+
+      async function safeGetChar(service, uuid) {
+        try {
+          return await service.getCharacteristic(uuid);
+        } catch {
+          return null;
+        }
+      }
+
+      async function readTextChar(service, uuid) {
+        const ch = await safeGetChar(service, uuid);
+        if (!ch) return null;
+        try {
+          const v = await ch.readValue();
+          return textDecoderUtf8.decode(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+        } catch {
+          return null;
+        }
+      }
+
+      async function readRawChar(service, uuid) {
+        const ch = await safeGetChar(service, uuid);
+        if (!ch) return null;
+        try {
+          const v = await ch.readValue();
+          return new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+        } catch {
+          return null;
+        }
+      }
+
+      async function readGenericAccess() {
+        try {
+          const ga = await server.getPrimaryService(UUID_GA);
+          const name = await readTextChar(ga, UUID_GAP_DEVICE_NAME);
+          if (name) gaEls.name.textContent = name;
+
+          const appRaw = await readRawChar(ga, UUID_GAP_APPEARANCE);
+          if (appRaw && appRaw.length >= 2) {
+            const appVal = appRaw[0] | (appRaw[1] << 8); /* little-endian uint16 */
+            gaEls.appearance.textContent = formatAppearance(appVal);
+          }
+
+          const ppcpRaw = await readRawChar(ga, UUID_GAP_PPCP);
+          if (ppcpRaw) {
+            gaEls.ppcp.textContent = formatPpcp(ppcpRaw);
+          }
+        } catch (e) {
+          log("Generic Access read error: " + e, "bad");
+        }
+      }
+
+      async function readDeviceInfo() {
+        let di;
+        try {
+          di = await server.getPrimaryService(UUID_DI);
+        } catch {
+          log("Device Information service not present", "muted");
+          return;
+        }
+        const setText = (elRef, val) => {
+          if (val && val.trim().length) elRef.textContent = val.trim();
+        };
+        const setHex = (elRef, u8) => {
+          if (!u8) return;
+          const hex = Array.from(u8)
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("");
+          elRef.textContent = "0x" + hex;
+        };
+
+        try {
+          setText(diEls.manufacturer, await readTextChar(di, UUID_DI_MANUFACTURER));
+          setText(diEls.model, await readTextChar(di, UUID_DI_MODEL));
+          setText(diEls.firmware, await readTextChar(di, UUID_DI_FIRMWARE));
+          setText(diEls.hardware, await readTextChar(di, UUID_DI_HARDWARE));
+          setText(diEls.software, await readTextChar(di, UUID_DI_SOFTWARE));
+          setText(diEls.serial, await readTextChar(di, UUID_DI_SERIAL));
+          const sysId = await readRawChar(di, UUID_DI_SYSTEMID);
+          if (sysId) setHex(diEls.systemid, sysId);
+        } catch (e) {
+          log("Device Information read error: " + e, "bad");
+        }
+      }
+
+      async function connect() {
+        try {
+          device = await navigator.bluetooth.requestDevice({
+            filters: [{ namePrefix: "SmartRow" }],
+            optionalServices: [SERVICE_UUID, UUID_GA, UUID_DI],
+          });
+
+          ui.name.textContent = device.name || "—";
+          ui.id.textContent = device.id || "—";
+          log("Selected device: " + (device.name || "unnamed"));
+
+          device.addEventListener("gattserverdisconnected", onDisconnected);
+
+          server = await device.gatt.connect();
+          log("GATT connected", "good");
+
+          service = await server.getPrimaryService(SERVICE_UUID);
+          log("SmartRow service discovered", "good");
+
+          chrWrite = await service.getCharacteristic(CHAR_UUID_WRITE);
+          chrData = await service.getCharacteristic(CHAR_UUID_DATA);
+          log("SmartRow characteristics ready", "good");
+
+          await chrData.startNotifications();
+          chrData.addEventListener("characteristicvaluechanged", onNotify);
+
+          smartRowV3 = null;
+          smartRowHalt = false;
+          startTime = null;
+          fullStop = true;
+          initialResetDone = false;
+          updateMeta();
+
+          // Read metadata
+          await readGenericAccess();
+          await readDeviceInfo();
+
+          startHeartbeat();
+          setTimeout(() => {
+            doReset().catch((e) => log("Reset error: " + e, "bad"));
+          }, 3000);
+
+          el("btnDisconnect").disabled = false;
+          el("btnReset").disabled = false;
+          el("btnConnect").disabled = true;
+        } catch (e) {
+          log("Connect error: " + e, "bad");
+          await disconnect();
+        } finally {
+          updateMeta();
+        }
+      }
+
+      async function disconnect() {
+        try {
+          stopHeartbeat();
+          if (chrData) {
+            try {
+              await chrData.stopNotifications();
+            } catch {}
+            try {
+              chrData.removeEventListener("characteristicvaluechanged", onNotify);
+            } catch {}
+          }
+          if (device?.gatt?.connected) {
+            await device.gatt.disconnect();
+          }
+        } catch (e) {
+          log("Disconnect error: " + e, "bad");
+        } finally {
+          device = null;
+          server = null;
+          service = null;
+          chrWrite = null;
+          chrData = null;
+          updateMeta();
+          el("btnDisconnect").disabled = true;
+          el("btnReset").disabled = true;
+          el("btnConnect").disabled = false;
+        }
+      }
+
+      function onDisconnected() {
+        log("GATT disconnected", "bad");
+        disconnect();
+      }
+
+      el("btnConnect").addEventListener("click", connect);
+      el("btnDisconnect").addEventListener("click", disconnect);
+      el("btnReset").addEventListener("click", () => {
+        doReset().catch((e) => log("Reset error: " + e, "bad"));
+      });
+      el("btnClearLog").addEventListener("click", () => {
+        logEl.textContent = "";
+      });
+
+      updateMeta();
+      renderData();
+    </script>
+  </body>
+</html>

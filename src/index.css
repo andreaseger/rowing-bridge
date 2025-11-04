@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg: #002b36; /* base03 */
+    --bg-highlight: #073642; /* base02 */
+    --text-primary: #839496; /* base0 */
+    --text-secondary: #586e75; /* base01 */
+    --text-emphasized: #93a1a1; /* base1 */
+    --accent-1: #b58900; /* yellow */
+    --accent-2: #cb4b16; /* orange */
+    --accent-3: #2aa198; /* cyan */
+    --accent-4: #859900; /* green */
+    --accent-5: #6c71c4; /* violet */
+    --accent-6: #dc322f; /* red */
+    --accent-7: #d33682; /* magenta */
+    --accent-8: #268bd2; /* blue */
+
+    @apply bg-[var(--bg)] font-sans text-[var(--text-primary)];
+  }
+
+  /* Theming hook: data-theme attr can switch palettes later */
+  /* https://ethanschoonover.com/solarized/#usage-development */
+  [data-theme="solarized-dark"] {
+    --bg: #002b36; /* base03 */
+    --bg-highlight: #073642; /* base02 */
+    --text-primary: #839496; /* base0 */
+    --text-secondary: #586e75; /* base01 */
+    --text-emphasized: #93a1a1; /* base1 */
+    /* accents: */
+    --accent-1: #b58900; /* yellow */
+    --accent-2: #cb4b16; /* orange */
+    --accent-3: #2aa198; /* cyan */
+    --accent-4: #859900; /* green */
+    --accent-5: #6c71c4; /* violet */
+    --accent-6: #dc322f; /* red */
+    --accent-7: #d33682; /* magenta */
+    --accent-8: #268bd2; /* blue */
+  }
+
+  [data-theme="solarized-light"] {
+    --bg: #fdf6e3; /* base3 */
+    --bg-highlight: #eee8d5; /* base2 */
+    --text-primary: #657b83; /* base00 */
+    --text-secondary: #93a1a1; /* base1 */
+    --text-emphasized: #586e75; /* base01 */
+    /* accents: */
+    --accent-1: #b58900; /* yellow */
+    --accent-2: #cb4b16; /* orange */
+    --accent-3: #2aa198; /* cyan */
+    --accent-4: #859900; /* green */
+    --accent-5: #6c71c4; /* violet */
+    --accent-6: #dc322f; /* red */
+    --accent-7: #d33682; /* magenta */
+    --accent-8: #268bd2; /* blue */
+  }
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.5;
+  background: url("./assets/rower.svg");
+  background-size: 256px;
+  transform: scale(1.35);
+  animation: slide 30s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes slide {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 -256px;
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+  }
+}
+
+/* Theme toggle icon styling */
+.theme-toggle-icon {
+  /* Icons inherit color from parent, but we can add custom styling here */
+  transition: color 0.2s ease-in-out;
+}

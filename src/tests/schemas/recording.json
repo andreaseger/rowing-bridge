@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/recording.json",
+  "title": "Rowing Device Recording",
+  "description": "Schema for recorded rowing device communication data",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Recording format version"
+    },
+    "started_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Timestamp when recording started (milliseconds since epoch)"
+    },
+    "stopped_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Timestamp when recording stopped (milliseconds since epoch)"
+    },
+    "active": {
+      "type": "boolean",
+      "description": "Whether the recording was active when saved"
+    },
+    "source": {
+      "type": "string",
+      "description": "Source device type (e.g., 'smartrow', 'ftms')"
+    },
+    "items": {
+      "type": "array",
+      "description": "Array of recorded communication items",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "t": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Relative timestamp in milliseconds from recording start"
+          },
+          "d": {
+            "type": "string",
+            "description": "Raw device data payload"
+          }
+        },
+        "required": ["t", "d"]
+      }
+    }
+  },
+  "required": ["version", "started_ms", "active", "items"]
+}

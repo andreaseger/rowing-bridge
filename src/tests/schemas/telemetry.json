@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/telemetry.json",
+  "title": "Unified Rowing Telemetry",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "timestampMs": { "type": "integer", "minimum": 0 },
+    "sampleIndex": { "type": "integer", "minimum": 0 },
+    "strokeRateSpm": { "type": "number", "minimum": 0 },
+    "strokeCount": { "type": "integer", "minimum": 0 },
+    "distanceMeters": { "type": "number", "minimum": 0 },
+    "paceSecondsPer500m": { "type": "number", "minimum": 0 },
+    "avgPaceSecondsPer500m": { "type": "number", "minimum": 0 },
+    "powerWatts": { "type": "number" },
+    "avgPowerWatts": { "type": "number" },
+    "dragFactor": { "type": "number", "minimum": 0 },
+    "heartRateBpm": { "type": "integer", "minimum": 0 },
+    "calories_kcal": { "type": "number", "minimum": 0 },
+    "energyTotalKcal": { "type": "number", "minimum": 0 },
+    "energyPerHourKcal": { "type": "number", "minimum": 0 },
+    "energyPerMinuteKcal": { "type": "number", "minimum": 0 },
+    "met": { "type": "number", "minimum": 0 },
+    "totalTimeSeconds": { "type": "number", "minimum": 0 },
+    "elapsedTimeSeconds": { "type": "number", "minimum": 0 },
+    "remainingTime_s": { "type": "number", "minimum": 0 },
+    "resistance": { "type": "number" },
+    "strokeLengthMeters": { "type": "number", "minimum": 0 },
+    "speedMetersPerSecond": { "type": "number", "minimum": 0 }
+  },
+  "required": ["timestampMs", "strokeRateSpm", "strokeCount"]
+}
