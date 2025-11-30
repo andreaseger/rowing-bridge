@@ -38,3 +38,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 age.agekey
 *.decrypt.*
 secret.json
+
+# cursor stuff
+.cursor*

@@ -58,7 +58,7 @@ jobs:
 
             # tagged releases (v* tags)
             type=semver,pattern={{version}}
-            type=semver,pattern={{version}}-{{sha}}
+            type=semver,pattern={{version}},suffix=-{{sha}}
 
             # For PRs - uses the PR number
             type=ref,event=pr
