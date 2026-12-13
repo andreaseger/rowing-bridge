@@ -1,13 +1,24 @@
 # Network Keys
 
-https://www.thisisant.com/developer/ant-plus/ant-plus-basics/network-keys
+The network keys are listed on Garmin's ANT developer site (formerly thisisant.com):
+https://developer.garmin.com/ant-program/ant-ant-plus/network-keys/
 
 The ANT+ network key is to be used by devices that will communicate on the ANT+ network and strictly adhere to the ANT+ Device Profiles. The ANT-FS network key is similarly used strictly for ANT-FS applications. The Garmin Developer key is for use with the LiDar module and other Garmin developer products.
 
 Important!
 The ANT+ network key and RF frequency 2457MHz may only be used by ANT+ devices.
 
-Note that you need to be signed in as an ANT+ Adopter to access these keys, and that they should only be used on ANT+ devices (i.e. devices that comply with an ANT+ device profile). If you are simply using ANT to transmit data in a way that you have defined, then use the public network key which is programmed by default into ANT devices.
+The keys are subject to the ANT+ Adopter Agreement and should only be used on ANT+ devices (i.e. devices that comply with an ANT+ device profile). If you are simply using ANT to transmit data in a way that you have defined, then use the public network key which is programmed by default into ANT devices.
+
+## Which key to use
+
+Rowing Bridge needs the **ANT+** key, **64-bit key systems** variant (8 bytes). Not the 128-bit variant, and not ANT-FS, Garmin Developer or Public. With the default public key (all zeros) Garmin watches won't find the device.
+
+The Garmin page lists the key as a byte list (`0xAB, 0xCD, ...`). Rowing Bridge expects it as 16 hex characters in a row: drop the `0x` prefixes, commas and spaces and keep the byte order. Case doesn't matter.
+
+Example with made-up values: `0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0` → `123456789ABCDEF0`
+
+Enter it in the app under Settings → "Network Key" and click "Save ANT+ Settings", or provide it via `secret.json` (see below).
 
 ## Runtime Configuration via Kubernetes Secrets
 
