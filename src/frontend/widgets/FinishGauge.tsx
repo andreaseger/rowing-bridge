@@ -49,7 +49,7 @@ function unitLabel(u: number): string {
  * the distance (longer = faster), rings show laps, badges mark the highlights.
  */
 /** min angle between badge centres at r=151 so 9.5 px badges don't overlap */
-const BADGE_MIN_DEG = 8.5;
+const BADGE_MIN_DEG = 13;
 
 /**
  * Nudge badge angles apart (short sessions put several highlights at almost

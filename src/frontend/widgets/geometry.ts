@@ -6,6 +6,8 @@ export function polar(r: number, deg: number, cx = 0, cy = 0): [number, number] 
 
 /** Clockwise arc from a0 to a1 (degrees from 12 o'clock) */
 export function arcPath(r: number, a0: number, a1: number, cx = 0, cy = 0): string {
+  // a full circle would start and end on the same point and draw nothing
+  a1 = Math.min(a1, a0 + 359.9);
   const [x0, y0] = polar(r, a0, cx, cy);
   const [x1, y1] = polar(r, a1, cx, cy);
   const large = a1 - a0 > 180 ? 1 : 0;

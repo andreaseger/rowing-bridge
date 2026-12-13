@@ -64,7 +64,7 @@ function SplitsTableImpl({
             {!compact && (
               <th className={`${th} hidden text-center @[560px]:table-cell`}>vs avg pace</th>
             )}
-            {!compact && <th className={`${th} text-right`}>SPM</th>}
+            <th className={`${th} text-right`}>SPM</th>
             <th className={`${th} pr-3 text-right`}>W</th>
           </tr>
         </thead>
