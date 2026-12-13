@@ -1,6 +1,6 @@
 {
   "name": "rowing-bridge",
-  "version": "1.0.0-rc1",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
