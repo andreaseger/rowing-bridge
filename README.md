@@ -55,7 +55,7 @@ ANT+ configuration is now managed entirely in the browser. Open the app (`/`) an
 
 ⚠️ Keep your ANT+ network key secure. The key is stored locally in the browser and not sent to any server.
 
-Refer to `docs/network-key.md` for guidance on obtaining and securely handling ANT+ keys.
+Refer to [`docs/network-key.md`](docs/network-key.md) for where to find the ANT+ network key and how to enter it.
 
 ## Development Commands
 
