@@ -50,7 +50,8 @@ export class WakeLockManager {
     if (this.sentinel || document.visibilityState !== "visible") return;
     try {
       const s = await navigator.wakeLock.request("screen");
-      if (!this.wanted) {
+      // a concurrent acquire (enable + visibilitychange) may have won the race
+      if (!this.wanted || this.sentinel) {
         await s.release();
         return;
       }

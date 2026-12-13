@@ -13,7 +13,12 @@ import { render } from "preact";
 import { App } from "./App";
 
 function applySavedTheme() {
-  const saved = localStorage.getItem("theme");
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem("theme");
+  } catch {
+    // storage blocked: fall back to the system preference
+  }
   if (saved === "solarized-dark" || saved === "solarized-light") {
     document.documentElement.setAttribute("data-theme", saved);
   } else if (window.matchMedia?.("(prefers-color-scheme: light)").matches) {

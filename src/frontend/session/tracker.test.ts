@@ -179,6 +179,20 @@ describe("SessionTracker edge cases", () => {
     expect(live.strokes).toBe(6);
   });
 
+  test("a small dip in device counters is jitter, not a reset", () => {
+    const t = new SessionTracker();
+    t.ingest(frame({ timestampMs: 0, distanceMeters: 0, strokeCount: 0 }));
+    t.ingest(
+      frame({ timestampMs: 1000, distanceMeters: 4, strokeCount: 1, paceSecondsPer500m: 120 }),
+    );
+    t.ingest(frame({ timestampMs: 10000, distanceMeters: 40, strokeCount: 4 }));
+    t.ingest(frame({ timestampMs: 11000, distanceMeters: 39, strokeCount: 4 }));
+    t.ingest(frame({ timestampMs: 12000, distanceMeters: 44, strokeCount: 5 }));
+    const live = t.live();
+    expect(live.distanceM).toBe(44);
+    expect(live.strokes).toBe(5);
+  });
+
   test("stale pre-start distance (coasting, wake-up pull) is not counted", () => {
     const t = new SessionTracker();
     t.ingest(frame({ timestampMs: 0, distanceMeters: 300, strokeCount: 30 }));

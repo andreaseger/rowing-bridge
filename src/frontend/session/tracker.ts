@@ -53,6 +53,9 @@ class ResettableCounter {
       return this.value;
     }
     if (raw < this.last) {
+      // A real device reset drops to (near) zero; small dips are jitter and
+      // must not be counted as a reset, which would double the total.
+      if (raw > this.last / 2) return this.value;
       this.accumulated += this.last - this.base;
       this.base = 0;
     }
