@@ -1,147 +1,154 @@
-import Denque from "denque";
-import React, { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { ReplayPlayer } from "./player";
 import { getDropzoneMessage } from "./ui_utils";
 
-import { type UnifiedTelemetry, type ForceCurveStroke } from "@/features";
-import {
-  CircularDistanceGauge,
-  ForceCurveChart,
-  TelemetryChart,
-  TelemetryPanel,
-  ThemeToggle,
-} from "@/frontend/components";
+import { useLiveView } from "@/frontend/hooks";
+import type { Recording } from "@/frontend/recorder";
+import { FinishScreen } from "@/frontend/screens/FinishScreen";
+import { LiveScreen } from "@/frontend/screens/LiveScreen";
+import { SessionTracker } from "@/frontend/session/tracker";
+import type { SessionSnapshot } from "@/frontend/session/types";
+import { loadSettings } from "@/frontend/settings";
 
+/**
+ * Dev page: drop a raw recording and replay it through the parser and the
+ * session tracker into the same live / finish screens the app uses.
+ */
 export function ReplayPage() {
+  const [settings] = useState(() => loadSettings());
+  const trackerRef = useRef(new SessionTracker({ source: "replay" }));
   const playerRef = useRef<ReplayPlayer | null>(null);
-  const [telemetry, setTelemetry] = useState<UnifiedTelemetry | null>(null);
-  const [currentStroke, setCurrentStroke] = useState<ForceCurveStroke | null>(null);
-  const [previousStroke, setPreviousStroke] = useState<ForceCurveStroke | null>(null);
+  const positionRef = useRef(0);
   const [loaded, setLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
-  const [positionMs, setPositionMs] = useState(0);
-  const [telemetryStream, setTelemetryStream] = useState<Denque<UnifiedTelemetry>>(
-    new Denque<UnifiedTelemetry>([], { capacity: 2500 }),
-  );
+  const [speed, setSpeed] = useState(1);
+  const [snapshot, setSnapshot] = useState<SessionSnapshot | null>(null);
+  const view = useLiveView(() => trackerRef.current, 4);
 
   const ensurePlayer = useCallback(() => {
     if (!playerRef.current) {
       playerRef.current = new ReplayPlayer({
-        onTelemetry: (t) => {
-          setTelemetry(t);
-          setTelemetryStream((prev) => {
-            prev.push(t);
-            return prev;
-          });
-        },
-        onForceCurve: (newStroke: ForceCurveStroke) => {
-          // Save the current stroke as previous before updating
-          setCurrentStroke((prevCurrent: ForceCurveStroke | null) => {
-            if (prevCurrent && prevCurrent.timestamp !== newStroke.timestamp) {
-              setPreviousStroke(prevCurrent);
-            }
-            return newStroke;
-          });
-        },
-        onTick: (ms) => setPositionMs(ms),
-        // onSchedule: (d) => setNextDelayMs(d),
-        // onPlayStateChange: (p) => setPlaying(p),
+        onTelemetry: (t) => trackerRef.current.ingest(t),
+        onForceCurve: (stroke) => trackerRef.current.ingestForceCurve(stroke),
+        onTick: (ms) => (positionRef.current = ms),
       });
     }
     return playerRef.current;
   }, []);
 
-  const onDrop = useCallback(
-    async (ev: React.DragEvent<HTMLDivElement>) => {
-      ev.preventDefault();
-      const file = ev.dataTransfer?.files?.[0];
-      if (!file) return;
-      setIsLoading(true);
-      setFileName(file.name || null);
-      try {
-        const text = await file.text();
-        const json = JSON.parse(text);
-        ensurePlayer().load(json);
-        setLoaded(true);
-      } catch {
-        setLoaded(false);
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [ensurePlayer],
-  );
-
-  const onDragOver = useCallback((ev: React.DragEvent<HTMLDivElement>) => {
-    ev.preventDefault();
-  }, []);
-
-  const onStart = () => ensurePlayer().start();
-  const onStop = () => ensurePlayer().stop();
-  const onReset = () => {
-    ensurePlayer().rewindToStart();
-    setTelemetry(null);
-    setCurrentStroke(null);
-    setPreviousStroke(null);
-    setPositionMs(0);
+  const resetTracker = () => {
+    trackerRef.current = new SessionTracker({ source: "replay" });
+    setSnapshot(null);
   };
 
-  const dzMessage = getDropzoneMessage({ isLoading, loaded, fileName });
+  const load = async (file: File | undefined | null) => {
+    if (!file) return;
+    setIsLoading(true);
+    setFileName(file.name || null);
+    try {
+      const rec = JSON.parse(await file.text()) as Recording;
+      ensurePlayer().load(rec);
+      resetTracker();
+      setLoaded(true);
+    } catch {
+      setLoaded(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
+  const onReset = () => {
+    ensurePlayer().rewindToStart();
+    positionRef.current = 0;
+    resetTracker();
+  };
+
+  const onFinish = async () => {
+    const player = ensurePlayer();
+    player.stop();
+    await player.flush();
+    setSnapshot(trackerRef.current.finish());
+  };
+
+  if (snapshot) {
+    return (
+      <FinishScreen
+        snapshot={snapshot}
+        lapDistanceM={settings.lapDistanceMeters}
+        canDownload={false}
+        onDownload={() => {}}
+        onNewSession={onReset}
+      />
+    );
+  }
+
+  const tracker = trackerRef.current;
+  const btn = "btn min-h-[32px] px-3 text-[13px]";
   return (
-    <>
-      <ThemeToggle className="fixed top-3 right-3 z-50" />
-      <div className="mx-auto grid w-full max-w-screen-2xl gap-4 p-4 sm:p-6">
-        <h1 className="text-2xl font-bold">Replay</h1>
-        <div
-          data-testid="replay-dropzone"
-          className="flex h-28 items-center justify-center rounded border-2 border-dashed border-[var(--bg-highlight)] bg-[var(--bg)] text-center text-sm whitespace-pre-line text-[var(--text-secondary)]"
-          onDrop={onDrop}
-          onDragOver={onDragOver}
+    <div
+      onDrop={(ev) => {
+        ev.preventDefault();
+        void load(ev.dataTransfer?.files?.[0]);
+      }}
+      onDragOver={(ev) => ev.preventDefault()}
+    >
+      <LiveScreen
+        view={view}
+        targets={settings.targets}
+        lapDistanceM={settings.lapDistanceMeters}
+        series={tracker.getSeries()}
+        splits={tracker.getSplits()}
+      />
+      <div
+        data-testid="replay-dropzone"
+        className="panel fixed top-2 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 px-2 py-1.5 opacity-90"
+      >
+        <label
+          className={`${btn} cursor-pointer`}
+          title={getDropzoneMessage({ isLoading, loaded, fileName })}
         >
-          {dzMessage}
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            className="rounded border px-3 py-1"
-            onClick={onStart}
-            disabled={!loaded || isLoading}
-          >
-            Start
-          </button>
-          <button className="rounded border px-3 py-1" onClick={onStop} disabled={!loaded}>
-            Stop
-          </button>
-          <button
-            className="rounded border px-3 py-1 text-[var(--accent-2)]/80 hover:bg-[var(--accent-2)]/10"
-            onClick={onReset}
-          >
-            Reset
-          </button>
-          <div className="text-sm text-[var(--text-muted)]">t={positionMs}ms</div>
-        </div>
-        <div id="dashboard" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="flex w-full items-center justify-center lg:row-span-2">
-            <CircularDistanceGauge data={telemetry} />
-          </div>
-          <div className="w-full">
-            <TelemetryPanel data={telemetry} />
-          </div>
-          <div className="w-full">
-            <TelemetryChart
-              data={telemetryStream.toArray()}
-              initialProperty="powerWatts"
-              className="min-h-[130px] rounded border border-[var(--bg-highlight)] bg-[var(--bg)] p-2 lg:min-h-[220px]"
-            />
-          </div>
-          <div className="w-full lg:col-span-2">
-            <ForceCurveChart stroke={currentStroke} previousStroke={previousStroke} />
-          </div>
-        </div>
+          {loaded ? "Recording ✓" : "Open / drop recording"}
+          <input
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(e) => void load((e.target as HTMLInputElement).files?.[0])}
+          />
+        </label>
+        <button className={btn} onClick={() => ensurePlayer().start()} disabled={!loaded}>
+          Start
+        </button>
+        <button className={btn} onClick={() => ensurePlayer().stop()} disabled={!loaded}>
+          Stop
+        </button>
+        <button className={btn} onClick={onReset}>
+          Reset
+        </button>
+        <select
+          className={btn}
+          value={speed}
+          onChange={(e) => {
+            const s = Number((e.target as HTMLSelectElement).value);
+            setSpeed(s);
+            ensurePlayer().setSpeed(s);
+          }}
+        >
+          {[1, 2, 5, 10, 30].map((s) => (
+            <option key={s} value={s}>
+              {s}×
+            </option>
+          ))}
+        </select>
+        <button className={btn} onClick={() => void onFinish()} disabled={!loaded}>
+          Finish
+        </button>
+        <span className="num text-muted text-[12px]">
+          t={Math.round(positionRef.current / 1000)}s
+        </span>
       </div>
-    </>
+    </div>
   );
 }
 
