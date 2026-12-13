@@ -1,0 +1,11 @@
+/* The live screen normally fills the viewport; here it is framed at phone size */
+.showcase-live {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.showcase-live .live {
+  position: absolute;
+}

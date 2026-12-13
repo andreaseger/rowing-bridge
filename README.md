@@ -101,6 +101,8 @@ The simulation fakes `navigator.bluetooth` (a SmartRow whose notifications repla
 
 The `/pages/replay/` page (dev server) allows loading and replaying recorded rowing sessions for debugging and development purposes. Drag and drop JSON recording files to play them back through the live and finish screens.
 
+The `/pages/widgets/` page (dev server only) shows every UI widget fed with a real recording, at landscape-phone sizes, including the ones not on the live screen ([screenshot](assets/v2/widgets.png)).
+
 ## Acknowledgments
 
 This project builds upon the foundational SmartRow parsing and ANT+ broadcasting logic from [pirowflo](https://github.com/inonoob/pirowflo).
