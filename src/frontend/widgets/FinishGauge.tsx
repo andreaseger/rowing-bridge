@@ -48,6 +48,25 @@ function unitLabel(u: number): string {
  * The live gauge frozen at the end of the session: ticks trace the pace around
  * the distance (longer = faster), rings show laps, badges mark the highlights.
  */
+/** min angle between badge centres at r=151 so 9.5 px badges don't overlap */
+const BADGE_MIN_DEG = 8.5;
+
+/**
+ * Nudge badge angles apart (short sessions put several highlights at almost
+ * the same distance). Keeps input order; only moves badges forward.
+ */
+export function spreadAngles(angles: number[]): number[] {
+  const order = angles.map((a, i) => i).sort((i, j) => angles[i]! - angles[j]!);
+  const out = [...angles];
+  let prev = -Infinity;
+  for (const i of order) {
+    const a = Math.max(out[i]!, prev + BADGE_MIN_DEG);
+    out[i] = a;
+    prev = a;
+  }
+  return out;
+}
+
 function FinishGaugeImpl({ snapshot, highlights, lapDistanceM, className = "" }: Props) {
   const { totals } = snapshot;
   const dist = Math.max(1, totals.distanceM);
@@ -143,19 +162,26 @@ function FinishGaugeImpl({ snapshot, highlights, lapDistanceM, className = "" }:
             />
           );
         })()}
-        {highlights.map((h) => {
-          const [bx, by] = polar(h.arc ? 152 : 151, angOf(h.atM));
+        {/* all arcs first, so no arc is drawn over an earlier badge */}
+        {highlights.map(
+          (h) =>
+            h.arc &&
+            h.arc[1] > h.arc[0] && (
+              <path
+                key={`arc-${h.n}`}
+                d={arcPath(152, angOf(h.arc[0]), angOf(h.arc[1]))}
+                fill="none"
+                stroke={h.color}
+                stroke-width={2.5}
+                stroke-linecap="round"
+              />
+            ),
+        )}
+        {spreadAngles(highlights.map((h) => angOf(h.atM))).map((a, i) => {
+          const h = highlights[i]!;
+          const [bx, by] = polar(151, a);
           return (
             <g key={h.n}>
-              {h.arc && h.arc[1] > h.arc[0] && (
-                <path
-                  d={arcPath(152, angOf(h.arc[0]), angOf(h.arc[1]))}
-                  fill="none"
-                  stroke={h.color}
-                  stroke-width={2.5}
-                  stroke-linecap="round"
-                />
-              )}
               <circle
                 cx={bx}
                 cy={by}
