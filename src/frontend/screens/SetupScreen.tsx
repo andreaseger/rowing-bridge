@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 
 import type { AntUiStatus, BridgeState } from "../bridge";
+import FullscreenToggle from "../components/FullscreenToggle";
 import ThemeToggle from "../components/ThemeToggle";
 import {
   LAP_DISTANCES,
@@ -198,6 +199,7 @@ export function SetupScreen({
             >
               <GearIcon />
             </button>
+            <FullscreenToggle />
             <ThemeToggle />
           </span>
         </div>

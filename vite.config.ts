@@ -35,6 +35,9 @@ export default defineConfig({
         description: "FTMS/SmartRow to ANT+ Bridge for rowing machines",
         theme_color: "#001b23",
         background_color: "#001b23",
+        // installed app hides the Android status and navigation bars
+        display: "fullscreen",
+        display_override: ["fullscreen", "standalone"],
         icons: [
           {
             src: "/assets/pwa-64x64.png",
