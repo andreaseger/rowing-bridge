@@ -36,7 +36,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
 const STORAGE_KEY = "rowing_bridge_settings";
 
 function clampInt(v: unknown, min: number, max: number, fallback: number): number {
-  const n = typeof v === "number" ? v : Number(v);
+  // only numbers and numeric strings: Number(null / "" / true) would be 0 / 0 / 1
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, Math.round(n)));
 }

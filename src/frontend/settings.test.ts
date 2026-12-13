@@ -57,6 +57,18 @@ describe("settings", () => {
     expect(s.targets.pace.seconds).toBe(300);
   });
 
+  test("missing or non-numeric targets fall back to the defaults, not the limits", () => {
+    const s = sanitizeSettings({
+      targets: { spm: { min: null, max: "" }, pace: { enabled: false, seconds: true } },
+    });
+    expect(s.targets.spm).toEqual(DEFAULT_SETTINGS.targets.spm);
+    expect(s.targets.pace).toEqual({ enabled: false, seconds: 135 });
+    // numeric strings (hand-edited storage) are still accepted
+    expect(sanitizeSettings({ targets: { pace: { seconds: "128" } } }).targets.pace.seconds).toBe(
+      128,
+    );
+  });
+
   test("broken JSON falls back to defaults", () => {
     const storage = memoryStorage();
     storage.setItem("rowing_bridge_settings", "{nope");

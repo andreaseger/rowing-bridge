@@ -158,6 +158,8 @@ export class SessionTracker {
   private splitStartStrokes = 0;
   private splitWIntegral = 0;
   private splitWTime = 0;
+  private splitWIntegralAtMove = 0;
+  private splitWTimeAtMove = 0;
 
   // series / strokes
   private series: SeriesData = emptySeries();
@@ -237,6 +239,8 @@ export class SessionTracker {
       this.lastMoveSec = tSec;
       this.wIntegralAtMove = this.wIntegral;
       this.wTimeAtMove = this.wTime;
+      this.splitWIntegralAtMove = this.splitWIntegral;
+      this.splitWTimeAtMove = this.splitWTime;
     }
 
     this.updateStrokes(prevStrokes, tSec);
@@ -346,7 +350,13 @@ export class SessionTracker {
         timeSec: time,
         paceSec: (time / partialMeters) * SPLIT_METERS,
         spm: time > 0 ? (strokes / time) * 60 : 0,
-        watts: this.splitWTime > 0 ? this.splitWIntegral / this.splitWTime : 0,
+        // like the totals, rest after the last movement doesn't count
+        watts:
+          this.splitWTimeAtMove > 0
+            ? this.splitWIntegralAtMove / this.splitWTimeAtMove
+            : this.splitWTime > 0
+              ? this.splitWIntegral / this.splitWTime
+              : 0,
         strokes,
         partial: true,
       });

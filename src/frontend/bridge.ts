@@ -110,6 +110,7 @@ export class BridgeController {
   private tracker: SessionTracker | null = null;
   private recorder: Recorder | null = null;
   private teardown: Promise<void> | null = null;
+  private antPrep: Promise<void> | null = null;
 
   constructor(deps: BridgeDeps = defaultBridgeDeps(), initial: { mode?: RowerMode } = {}) {
     this.deps = deps;
@@ -211,6 +212,11 @@ export class BridgeController {
     if (phase !== "setup" || antStatus === "connecting" || antStatus === "connected") return;
     if (antStatus === "unsupported") return;
     this.setState({ antStatus: "connecting", antMessage: null });
+    this.antPrep = this.openAnt().finally(() => (this.antPrep = null));
+    await this.antPrep;
+  }
+
+  private async openAnt(): Promise<void> {
     try {
       const config = await this.deps.getAntConfig();
       const b = await this.ensureBroadcaster();
@@ -288,6 +294,9 @@ export class BridgeController {
     }
 
     if (opts.recordingEnabled) recorder.start();
+
+    // the ANT+ button may have been tapped just before start: let it finish
+    if (this.antPrep) await this.antPrep;
 
     // ANT+ is optional: a failure only turns its light red
     const { antStatus } = this.state;

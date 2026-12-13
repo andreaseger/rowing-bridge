@@ -192,6 +192,33 @@ describe("SessionTracker edge cases", () => {
     expect(live.elapsedSec).toBe(0);
   });
 
+  test("resting before stop does not dilute the partial split's power", () => {
+    const t = new SessionTracker();
+    t.ingest(frame({ timestampMs: 0, distanceMeters: 0, strokeCount: 0 }));
+    // 600 m at 150 W in 150 s, then 60 s of rest before the stop
+    for (let s = 1; s <= 150; s++) {
+      t.ingest(
+        frame({
+          timestampMs: s * 1000,
+          distanceMeters: s * 4,
+          strokeCount: Math.floor(s / 3),
+          strokeRateSpm: 20,
+          paceSecondsPer500m: 125,
+          powerWatts: 150,
+        }),
+      );
+    }
+    for (let s = 151; s <= 210; s++) {
+      t.ingest(frame({ timestampMs: s * 1000, distanceMeters: 600, strokeCount: 50 }));
+    }
+    const snap = t.finish();
+    expect(snap.totals.timeSec).toBe(149);
+    expect(snap.totals.avgWatts).toBeCloseTo(150, 5);
+    const partial = snap.splits[1]!;
+    expect(partial.partial).toBe(true);
+    expect(partial.watts).toBeCloseTo(150, 5);
+  });
+
   test("long sessions stay bounded", () => {
     const t = new SessionTracker();
     t.ingest(frame({ timestampMs: 0, distanceMeters: 0, strokeCount: 0 }));

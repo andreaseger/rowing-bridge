@@ -58,6 +58,8 @@ class FakeBroadcaster implements AntBroadcasterLike {
   startCalls = 0;
   stopCalls = 0;
   failConnect: unknown = null;
+  /** when set, connect() waits for it */
+  connectGate: Promise<void> | null = null;
   private listeners = new Set<(s: AntBroadcasterState) => void>();
   private set(status: AntBroadcasterState["status"]) {
     this.status = status;
@@ -65,6 +67,7 @@ class FakeBroadcaster implements AntBroadcasterLike {
   }
   async connect() {
     this.connectCalls++;
+    if (this.connectGate) await this.connectGate;
     if (this.failConnect) throw this.failConnect;
     this.set("connected");
   }
@@ -213,6 +216,23 @@ describe("BridgeController", () => {
     await bridge.start({ mode: "smartrow", recordingEnabled: false });
     expect(bridge.getState().phase).toBe("setup");
     expect(bridge.getState().error).toContain("GATT Server is down");
+  });
+
+  test("start while the ANT+ dongle is still opening waits for it and broadcasts", async () => {
+    const { bridge, broadcaster } = setup({ permitted: true });
+    await bridge.init();
+    let open!: () => void;
+    broadcaster.connectGate = new Promise<void>((r) => (open = r));
+    const preparing = bridge.prepareAnt();
+    await Promise.resolve();
+    expect(bridge.getState().antStatus).toBe("connecting");
+    const starting = bridge.start({ mode: "smartrow", recordingEnabled: false });
+    await new Promise((r) => setTimeout(r, 0));
+    open();
+    await Promise.all([preparing, starting]);
+    expect(bridge.getState().phase).toBe("live");
+    expect(bridge.getState().antStatus).toBe("broadcasting");
+    expect(broadcaster.startCalls).toBe(1);
   });
 
   test("ANT+ start failure does not prevent rowing", async () => {
