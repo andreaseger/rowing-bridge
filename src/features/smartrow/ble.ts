@@ -132,7 +132,7 @@ export class SmartRowClient extends BluetoothRowingClientBase implements Unified
       const text = new TextDecoder("ascii").decode(u8);
       if (this.sessionStartMs == null) this.sessionStartMs = Date.now();
       this.emitEvent("RX: " + text);
-      this.handleEvent(text);
+      this.handleEvent(text).catch((e: unknown) => this.emitError(e));
     } catch (e) {
       this.emitError(e);
     }

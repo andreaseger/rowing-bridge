@@ -7,6 +7,39 @@ import { ANT_USB_FILTERS } from "./constants";
 import type { IUsbDevice, UsbDeviceInfo } from "./usb-abstraction";
 import { BaseUsbAdapter } from "./usb-common";
 
+const ANT_WEBUSB_FILTERS: USBDeviceFilter[] = ANT_USB_FILTERS.map((filter) => ({
+  vendorId: filter.vendorId,
+  productId: filter.productId,
+}));
+
+function getWebUsb(): USB | null {
+  return typeof navigator !== "undefined" && "usb" in navigator
+    ? ((navigator as any).usb as USB)
+    : null;
+}
+
+function isAntDongle(device: USBDevice): boolean {
+  return ANT_WEBUSB_FILTERS.some(
+    (f) => f.vendorId === device.vendorId && f.productId === device.productId,
+  );
+}
+
+/**
+ * Returns an ANT+ dongle this origin already has WebUSB permission for
+ * (navigator.usb.getDevices()), or null. Needs no user gesture, so the UI can
+ * call it on page load to know whether the dongle is already paired.
+ */
+export async function findPermittedAntDevice(): Promise<USBDevice | null> {
+  const usb = getWebUsb();
+  if (!usb || typeof usb.getDevices !== "function") return null;
+  try {
+    const devices = await usb.getDevices();
+    return devices.find(isAntDongle) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * WebUSB device implementation
  */
@@ -16,6 +49,13 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
   private inEndpoint: number | null = null;
   private outEndpoint: number | null = null;
   private isReading = false;
+  private disconnectHandlers: (() => void)[] = [];
+  private readonly onUsbDisconnect = (event: Event): void => {
+    const device = (event as USBConnectionEvent).device;
+    if (device && device === this.device) {
+      this.handleDeviceLost("WebUSB device unplugged");
+    }
+  };
 
   constructor(deviceInfo?: UsbDeviceInfo) {
     super(deviceInfo);
@@ -38,21 +78,20 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
     }
 
     try {
-      // Request device selection from user
-      this.log.debug("Requesting WebUSB device selection", {
-        operation: "connect",
-        filters: ANT_USB_FILTERS.map((filter) => ({
-          vendorId: parseInt(filter.vendorId.toString()),
-          productId: parseInt(filter.productId.toString()),
-        })),
-      });
-
-      this.device = await (navigator as any).usb.requestDevice({
-        filters: ANT_USB_FILTERS.map((filter) => ({
-          vendorId: parseInt(filter.vendorId.toString()),
-          productId: parseInt(filter.productId.toString()),
-        })),
-      });
+      // Reuse an already-permitted dongle (no chooser / user gesture needed),
+      // fall back to asking the user to select one
+      this.device = await findPermittedAntDevice();
+      if (this.device) {
+        this.log.debug("Reusing permitted WebUSB device", { operation: "connect" });
+      } else {
+        this.log.debug("Requesting WebUSB device selection", {
+          operation: "connect",
+          filters: ANT_WEBUSB_FILTERS,
+        });
+        this.device = await (navigator as any).usb.requestDevice({
+          filters: ANT_WEBUSB_FILTERS,
+        });
+      }
 
       if (!this.device) {
         const error = new Error("No device selected");
@@ -203,6 +242,8 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
         configuration: configuration.configurationValue || null,
       });
 
+      getWebUsb()?.addEventListener?.("disconnect", this.onUsbDisconnect);
+
       // Start reading
       this.startReading();
     } catch (error) {
@@ -226,6 +267,7 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
     });
 
     this.isReading = false;
+    getWebUsb()?.removeEventListener?.("disconnect", this.onUsbDisconnect);
 
     if (this.interfaceNumber !== null && this.device) {
       try {
@@ -243,15 +285,9 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
       }
     }
 
-    // Reset state
-    this.device = null;
-    this.interfaceNumber = null;
-    this.inEndpoint = null;
-    this.outEndpoint = null;
-
-    if (this.device && "close" in this.device) {
+    if (this.device?.opened) {
       try {
-        await (this.device as any).close();
+        await this.device.close();
         this.log.debug("WebUSB device closed successfully", {
           operation: "disconnect",
         });
@@ -263,15 +299,44 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
       }
     }
 
-    // Reset state (already done above, but keeping for clarity)
-    this.device = null;
-    this.interfaceNumber = null;
-    this.inEndpoint = null;
-    this.outEndpoint = null;
+    this.resetState();
 
     this.log.info("WebUSB device disconnected", {
       operation: "disconnect",
     });
+  }
+
+  /**
+   * Register a handler called when the dongle is unplugged or the read loop
+   * finds the device gone. The adapter is reset; connect() is needed again.
+   */
+  onDisconnect(handler: () => void): void {
+    this.disconnectHandlers.push(handler);
+  }
+
+  private resetState(): void {
+    this.device = null;
+    this.interfaceNumber = null;
+    this.inEndpoint = null;
+    this.outEndpoint = null;
+  }
+
+  private handleDeviceLost(reason: string): void {
+    if (!this.device) return;
+    this.log.warn("WebUSB device lost", { operation: "handleDeviceLost", reason });
+    this.isReading = false;
+    getWebUsb()?.removeEventListener?.("disconnect", this.onUsbDisconnect);
+    this.resetState();
+    for (const handler of this.disconnectHandlers) {
+      try {
+        handler();
+      } catch (error) {
+        this.log.warn("Error in WebUSB disconnect handler", {
+          operation: "handleDeviceLost",
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
   }
 
   /**
@@ -380,7 +445,7 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
           operation: "readNext",
           endpoint: this.inEndpoint,
         });
-        this.isReading = false;
+        this.handleDeviceLost("WebUSB device is not open");
         return;
       }
 
@@ -412,6 +477,15 @@ export class WebUsbAdapter extends BaseUsbAdapter implements IUsbDevice {
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
+
+      // Pending transfer aborted by an intentional disconnect()
+      if (!this.isReading) return;
+
+      // Device unplugged: stop reading instead of retrying forever
+      if ((error as { name?: string } | null)?.name === "NotFoundError" || !this.device?.opened) {
+        this.handleDeviceLost(errorMessage);
+        return;
+      }
 
       // Check if this is the specific interface error we're seeing
       if (errorMessage.includes("not part of a claimed and selected alternate interface")) {

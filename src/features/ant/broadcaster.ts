@@ -13,11 +13,18 @@ import {
   buildPage80,
   buildPage81,
   buildPage54,
+  getPageBuilder,
 } from "./pages";
-import type { AntConfig, AntBroadcasterState, AntFeModel, AntMessage } from "./types";
+import type { AntConfig, AntBroadcasterState, AntFeModel, AntMessage, AntStatus } from "./types";
 import { AntUsbDevice } from "./usb";
 import type { IUsbDevice } from "./usb-abstraction";
 import type { Telemetry } from "../common/telemetry";
+
+const COMMON_PAGE_REQUEST = 0x46; // Common Page 70: Request Data Page
+const REQUEST_COMMAND_ANT_FS = 0x02;
+const MAX_INJECTION_QUEUE = 32;
+// Broadcasts for "transmit until acknowledged" (0x80): we only broadcast, so send a few times
+const REQUEST_UNTIL_ACK_REPEATS = 4;
 
 /**
  * ANT+ FE Broadcaster
@@ -29,6 +36,10 @@ export class AntFeBroadcaster {
   private feModel: AntFeModel;
   private broadcastTimer: Timer | null = null;
   private injectionQueue: (() => Uint8Array)[] = [];
+  private lastTickInjected = false;
+  private finishing = false;
+  private finishBroadcastMs = 1000;
+  private statusListeners = new Set<(state: AntBroadcasterState) => void>();
   private log = logger.createComponentLogger("AntFeBroadcaster");
 
   constructor(usbAdapter: IUsbDevice) {
@@ -45,6 +56,7 @@ export class AntFeBroadcaster {
 
     this.feModel = this.createInitialFeModel();
     this.usbDevice.onMessage(this.handleAntMessage.bind(this));
+    this.usbDevice.onDisconnect(() => this.handleUsbDisconnect());
 
     this.log.debug("ANT+ FE Broadcaster initialized", {
       operation: "constructor",
@@ -74,14 +86,13 @@ export class AntFeBroadcaster {
       // Start broadcasting
       this.startBroadcastLoop();
 
-      this.state.status = "broadcasting";
+      this.setStatus("broadcasting");
       this.log.info("ANT+ FE broadcasting started successfully", {
         operation: "start",
         deviceNumber: config.deviceNumber,
       });
     } catch (error) {
-      this.state.status = "error";
-      this.state.errorMessage = error instanceof Error ? error.message : "Unknown error";
+      this.setStatus("error", error instanceof Error ? error.message : "Unknown error");
 
       this.log.error(
         "ANT+ broadcasting failed to start",
@@ -103,8 +114,7 @@ export class AntFeBroadcaster {
     });
 
     try {
-      this.state.status = "disconnected";
-      this.state.errorMessage = null;
+      this.setStatus("disconnected", null);
 
       await this.usbDevice.connect();
 
@@ -117,8 +127,8 @@ export class AntFeBroadcaster {
         };
       }
 
-      this.state.status = "connected";
       this.state.config = config;
+      this.setStatus("connected");
 
       this.updateFeModelFromConfig(config);
 
@@ -131,8 +141,7 @@ export class AntFeBroadcaster {
         hasDeviceInfo: !!this.state.deviceInfo,
       });
     } catch (error) {
-      this.state.status = "error";
-      this.state.errorMessage = error instanceof Error ? error.message : "Unknown error";
+      this.setStatus("error", error instanceof Error ? error.message : "Unknown error");
 
       this.log.error(
         "Failed to connect to ANT+ device",
@@ -148,7 +157,9 @@ export class AntFeBroadcaster {
   }
 
   /**
-   * Stops ANT+ broadcasting
+   * Stops ANT+ broadcasting and releases the USB dongle.
+   * While broadcasting, first sends FE state FINISHED for ~1 s so displays stop
+   * their chronometer (FE profile 6.3).
    */
   async stop(): Promise<void> {
     this.log.info("Stopping ANT+ broadcasting", {
@@ -156,48 +167,80 @@ export class AntFeBroadcaster {
       currentStatus: this.state.status,
     });
 
-    try {
-      if (this.broadcastTimer) {
-        clearInterval(this.broadcastTimer);
-        this.broadcastTimer = null;
+    if (this.state.status === "broadcasting" && this.broadcastTimer) {
+      this.finishing = true;
+      this.feModel.feState = FE_STATE.FINISHED;
+      await this.sleep(this.finishBroadcastMs);
+    }
+
+    if (this.broadcastTimer) {
+      clearInterval(this.broadcastTimer);
+      this.broadcastTimer = null;
+    }
+    this.finishing = false;
+    this.injectionQueue = [];
+    this.feModel.running = false;
+    this.feModel.feState = FE_STATE.READY;
+
+    const holdsDevice =
+      this.state.status === "broadcasting" ||
+      this.state.status === "connected" ||
+      this.state.status === "error";
+
+    if (holdsDevice && this.usbDevice.getDeviceInfo() !== null) {
+      // Each step is best effort so the USB interface is always released
+      for (const [messageId, label] of [
+        [ANT.CLOSE_CHANNEL, "close channel"],
+        [ANT.UNASSIGN_CHANNEL, "unassign channel"],
+      ] as const) {
+        try {
+          await this.usbDevice.sendMessage(messageId, [ANT.CHANNEL_NUMBER]);
+        } catch (error) {
+          this.log.warn(`Error during ANT+ ${label}`, {
+            operation: "stop",
+            errorMessage: error instanceof Error ? error.message : String(error),
+          });
+        }
       }
 
-      // Only send ANT+ close commands if we're actually connected/broadcasting
-      if (this.state.status === "broadcasting") {
-        // Send ANT+ close commands
-        await this.usbDevice.sendMessage(ANT.CLOSE_CHANNEL, [ANT.CHANNEL_NUMBER]);
-        await this.usbDevice.sendMessage(ANT.UNASSIGN_CHANNEL, [ANT.CHANNEL_NUMBER]);
-
-        // Disconnect USB
+      try {
         await this.usbDevice.disconnect();
-      } else {
-        this.log.debug("Skipping ANT+ close commands - device not connected", {
+      } catch (error) {
+        this.log.warn("Error disconnecting ANT+ USB device", {
           operation: "stop",
-          currentStatus: this.state.status,
+          errorMessage: error instanceof Error ? error.message : String(error),
         });
       }
-
-      this.state.status = "disconnected";
-      this.state.deviceInfo = null;
-      this.state.config = null;
-
-      this.log.info("ANT+ broadcasting stopped successfully", {
+    } else {
+      this.log.debug("Skipping ANT+ close commands - device not connected", {
         operation: "stop",
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.log.warn("Error stopping ANT+ broadcaster", {
-        operation: "stop",
-        errorMessage: message,
+        currentStatus: this.state.status,
       });
     }
+
+    this.state.deviceInfo = null;
+    this.state.config = null;
+    this.setStatus("disconnected", null);
+
+    this.log.info("ANT+ broadcasting stopped", {
+      operation: "stop",
+    });
+  }
+
+  /**
+   * Subscribe to broadcaster status changes (including dongle unplug, which
+   * sets status "error"). Returns an unsubscribe function.
+   */
+  onStatusChange(listener: (state: AntBroadcasterState) => void): () => void {
+    this.statusListeners.add(listener);
+    return () => this.statusListeners.delete(listener);
   }
 
   /**
    * Updates the FE model with new telemetry data
    */
   updateTelemetry(telemetry: Telemetry): void {
-    if (this.state.status !== "broadcasting") return;
+    if (this.state.status !== "broadcasting" || this.finishing) return;
 
     this.feModel = mapTelemetryToAntModel(telemetry, this.feModel);
   }
@@ -225,8 +268,42 @@ export class AntFeBroadcaster {
   }
 
   setErrorState(message: string): void {
-    this.state.status = "error";
-    this.state.errorMessage = message;
+    this.setStatus("error", message);
+  }
+
+  private setStatus(status: AntStatus, errorMessage?: string | null): void {
+    const changed =
+      this.state.status !== status ||
+      (errorMessage !== undefined && this.state.errorMessage !== errorMessage);
+    this.state.status = status;
+    if (errorMessage !== undefined) this.state.errorMessage = errorMessage;
+    if (!changed) return;
+    const snapshot = this.getState();
+    for (const listener of this.statusListeners) {
+      try {
+        listener(snapshot);
+      } catch (error) {
+        this.log.warn("Error in status listener", {
+          operation: "setStatus",
+          errorMessage: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+  }
+
+  /**
+   * The USB dongle was unplugged: stop the broadcast loop and surface an error
+   */
+  private handleUsbDisconnect(): void {
+    if (this.broadcastTimer) {
+      clearInterval(this.broadcastTimer);
+      this.broadcastTimer = null;
+    }
+    this.feModel.running = false;
+    this.injectionQueue = [];
+    this.state.deviceInfo = null;
+    this.log.warn("ANT+ USB dongle disconnected", { operation: "handleUsbDisconnect" });
+    this.setStatus("error", "ANT+ USB dongle disconnected");
   }
 
   /**
@@ -357,8 +434,9 @@ export class AntFeBroadcaster {
     try {
       this.feModel.tick++;
 
-      // Send any queued injected pages first
-      if (this.injectionQueue.length > 0) {
+      // Interleave requested pages with the regular pattern (at most every other tick)
+      if (this.injectionQueue.length > 0 && !this.lastTickInjected) {
+        this.lastTickInjected = true;
         const pageBuilder = this.injectionQueue.shift()!;
         const pageData = pageBuilder();
         await this.sendBroadcast(pageData);
@@ -369,6 +447,7 @@ export class AntFeBroadcaster {
           queueLength: this.injectionQueue.length,
         });
       } else {
+        this.lastTickInjected = false;
         // Send scheduled page
         const pageNumber = this.getScheduledPage(this.feModel.tick - 1);
         const pageData = this.buildPage(pageNumber);
@@ -460,47 +539,50 @@ export class AntFeBroadcaster {
   private handleAntMessage(message: AntMessage): void {
     const { messageId, payload } = message;
 
-    // Handle Common Page 70 (Request Data Page)
-    if ((messageId === ANT.BROADCAST_DATA || messageId === ANT.ACK_DATA) && payload.length >= 9) {
-      const pageNumber = payload[1]; // First byte of 8-byte ANT+ payload
-
-      if (pageNumber === 0x46) {
-        // Common Page 70
-        const requestedPage = payload[6]; // Byte 6 holds requested page number
-        if (requestedPage !== undefined) {
-          this.handlePageRequest(requestedPage);
-        }
-      }
+    // Common Page 70 (Request Data Page). payload[0] is the channel number,
+    // so ANT+ data byte N is payload[N + 1].
+    if (
+      (messageId === ANT.BROADCAST_DATA || messageId === ANT.ACK_DATA) &&
+      payload.length >= 9 &&
+      payload[1] === COMMON_PAGE_REQUEST
+    ) {
+      const transmissionResponse = payload[6]!; // data byte 5
+      const requestedPage = payload[7]!; // data byte 6
+      const commandType = payload[8]!; // data byte 7
+      if (commandType === REQUEST_COMMAND_ANT_FS) return;
+      this.handlePageRequest(requestedPage, transmissionResponse);
     }
   }
 
   /**
-   * Handles page request from ANT+ devices
+   * Handles page request from ANT+ devices (Common Pages Rev 3.1, 6.2).
+   * Bits 0-6 of transmissionResponse = number of transmissions; bit 7 asks for
+   * acknowledged messages, which a broadcast master does not use.
    */
-  private handlePageRequest(pageNumber: number): void {
+  private handlePageRequest(pageNumber: number, transmissionResponse: number): void {
     this.log.info("ANT+ page requested", {
       operation: "handlePageRequest",
       pageNumber,
+      transmissionResponse,
       queueLength: this.injectionQueue.length,
     });
 
-    // Queue the requested page for injection
-    switch (pageNumber) {
-      case DATA_PAGES.MANUFACTURER_ID:
-        this.injectionQueue.push(() => buildPage80(this.feModel));
-        break;
-      case DATA_PAGES.PRODUCT_INFO:
-        this.injectionQueue.push(() => buildPage81(this.feModel));
-        break;
-      case DATA_PAGES.FE_CAPABILITIES:
-        this.injectionQueue.push(() => buildPage54(this.feModel));
-        break;
-      // Ignore other requests for non-controllable rower
-      default:
-        this.log.debug("Ignored unsupported page request", {
-          operation: "handlePageRequest",
-          pageNumber,
-        });
+    const builder = getPageBuilder(pageNumber);
+    if (!builder) {
+      this.log.debug("Ignored unsupported page request", {
+        operation: "handlePageRequest",
+        pageNumber,
+      });
+      return;
+    }
+
+    let times = transmissionResponse & 0x7f;
+    if (times === 0) {
+      times = transmissionResponse === 0x80 ? REQUEST_UNTIL_ACK_REPEATS : 1;
+    }
+
+    for (let i = 0; i < times && this.injectionQueue.length < MAX_INJECTION_QUEUE; i++) {
+      this.injectionQueue.push(() => builder(this.feModel));
     }
   }
 

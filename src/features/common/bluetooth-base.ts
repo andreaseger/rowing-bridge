@@ -18,6 +18,7 @@ export abstract class BluetoothRowingClientBase implements RowingClient {
   private reconnecting: boolean = false;
   private reconnectAttempt: number = 0;
   private connecting: boolean = false;
+  private readonly onGattDisconnected = (): void => this.handleDisconnection();
 
   constructor(callbacks: RowingClientCallbacks = {}) {
     this.callbacks = callbacks;
@@ -49,8 +50,7 @@ export abstract class BluetoothRowingClientBase implements RowingClient {
 
       if (previousDevice) {
         this.emitStatus("connecting-previous");
-        this.device = previousDevice;
-        this.device.addEventListener("gattserverdisconnected", () => this.handleDisconnection());
+        this.attachDevice(previousDevice);
         await this.performConnection();
         return;
       }
@@ -59,13 +59,13 @@ export abstract class BluetoothRowingClientBase implements RowingClient {
       this.emitStatus("requesting-device");
 
       const deviceConfig = this.getDeviceConfig();
-      this.device = await navigator.bluetooth.requestDevice(deviceConfig);
+      const device = await navigator.bluetooth.requestDevice(deviceConfig);
 
-      if (!this.device || !(this.device as any).gatt) {
+      if (!device || !(device as any).gatt) {
         throw new Error("No Bluetooth device selected or GATT not available");
       }
 
-      this.device.addEventListener("gattserverdisconnected", () => this.handleDisconnection());
+      this.attachDevice(device);
 
       await this.performConnection();
     } catch (e) {
@@ -188,10 +188,22 @@ export abstract class BluetoothRowingClientBase implements RowingClient {
   }
 
   /**
+   * Set the active device; the disconnect listener is registered exactly once per device
+   */
+  private attachDevice(device: BluetoothDevice): void {
+    this.device?.removeEventListener("gattserverdisconnected", this.onGattDisconnected);
+    this.device = device;
+    // removing first keeps this idempotent when the same device object is reused
+    device.removeEventListener("gattserverdisconnected", this.onGattDisconnected);
+    device.addEventListener("gattserverdisconnected", this.onGattDisconnected);
+  }
+
+  /**
    * Clean up internal state
    */
   protected cleanup(): void {
     this.emitStatus("disconnected");
+    this.device?.removeEventListener("gattserverdisconnected", this.onGattDisconnected);
     this.device = null;
     this.server = null;
     this.characteristics.clear();
