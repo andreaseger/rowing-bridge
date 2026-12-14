@@ -28,7 +28,6 @@ export default defineConfig({
         // precache the bundled fonts too, so the installed PWA works offline
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
       },
-      // includeAssets: ["assets/rower.svg","assets/rowing-bridge.png"],
       manifest: {
         name: "Rowing Bridge",
         short_name: "Rowing Bridge",
@@ -40,22 +39,22 @@ export default defineConfig({
         display_override: ["fullscreen", "standalone"],
         icons: [
           {
-            src: "/assets/pwa-64x64.png",
+            src: "/pwa-64x64.png",
             sizes: "64x64",
             type: "image/png",
           },
           {
-            src: "/assets/pwa-192x192.png",
+            src: "/pwa-192x192.png",
             sizes: "192x192",
             type: "image/png",
           },
           {
-            src: "/assets/pwa-512x512.png",
+            src: "/pwa-512x512.png",
             sizes: "512x512",
             type: "image/png",
           },
           {
-            src: "/assets/maskable-icon-512x512.png",
+            src: "/maskable-icon-512x512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
@@ -63,13 +62,16 @@ export default defineConfig({
         ],
       },
       pwaAssets: {
-        image: "assets/rowing-bridge.png",
+        image: "public/logo.svg",
+        // the logo is a full-bleed square that keeps its content inside the
+        // maskable safe zone, so no extra padding or background is needed
+        preset: {
+          transparent: { sizes: [64, 192, 512], favicons: [[48, "favicon.ico"]], padding: 0 },
+          maskable: { sizes: [512], padding: 0 },
+          apple: { sizes: [180], padding: 0 },
+        },
         overrideManifestIcons: false,
         injectThemeColor: true,
-        integration: {
-          outDir: resolve(__dirname, "dist/assets/"),
-          baseUrl: "/assets/",
-        },
       },
     }),
   ],
