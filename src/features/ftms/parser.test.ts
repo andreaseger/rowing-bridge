@@ -2,6 +2,11 @@ import { test, expect } from "bun:test";
 
 import { FTMS_FLAG, parseFtmsRowingData } from "./parser";
 
+function hex(s: string): DataView {
+  const bytes = s.match(/../g)!.map((b) => parseInt(b, 16));
+  return new DataView(new Uint8Array(bytes).buffer);
+}
+
 function u16le(v: number): number[] {
   return [v & 0xff, (v >> 8) & 0xff];
 }
@@ -36,10 +41,10 @@ test("parseFtmsRowingData decodes core and optional fields", () => {
   bytes.push(...u16le(123)); // stroke count
   // total distance (u24)
   bytes.push(...u24le(1000));
-  // instant pace (u16, tenth-seconds/500m)
-  bytes.push(...u16le(1200)); // 120.0 s/500m
+  // instant pace (u16, seconds/500m, resolution 1 s)
+  bytes.push(...u16le(120));
   // average pace
-  bytes.push(...u16le(1300)); // 130.0 s/500m
+  bytes.push(...u16le(130));
   // instant power (i16)
   bytes.push(...i16le(200));
   // average power (i16)
@@ -77,4 +82,47 @@ test("parseFtmsRowingData decodes core and optional fields", () => {
   expect(obj.met).toBeCloseTo(8.5);
   expect(obj.elapsedTimeSeconds).toBe(90);
   expect(obj.remainingTimeSeconds).toBe(300);
+});
+
+test("parseFtmsRowingData decodes a recorded rower packet (pace in whole seconds)", () => {
+  // From src/tests/recordings/ftms-raw-2025-09-20T23-02-11-725Z.json
+  const obj = parseFtmsRowingData(hex("7C092A0E004400001D0124010F000F0001003400002E00"));
+  expect(obj.moreData).toBe(false);
+  expect(obj.strokeRateSpm).toBe(21);
+  expect(obj.strokeCount).toBe(14);
+  expect(obj.totalDistanceMeters).toBe(68);
+  expect(obj.instantaneousPaceSecondsPer500m).toBe(285); // 4:45 /500m at 15 W
+  expect(obj.averagePaceSecondsPer500m).toBe(292);
+  expect(obj.instantaneousPowerWatts).toBe(15);
+  expect(obj.averagePowerWatts).toBe(15);
+  expect(obj.elapsedTimeSeconds).toBe(46);
+});
+
+test("parseFtmsRowingData omits stroke rate/count when More Data is set", () => {
+  const flags = (1 << FTMS_FLAG.moreData) | (1 << FTMS_FLAG.instantaneousPowerPresent);
+  const obj = parseFtmsRowingData(
+    new DataView(new Uint8Array([...u16le(flags), ...i16le(150)]).buffer),
+  );
+  expect(obj.moreData).toBe(true);
+  expect(obj.strokeRateSpm).toBeUndefined();
+  expect(obj.strokeCount).toBeUndefined();
+  expect(obj.instantaneousPowerWatts).toBe(150);
+});
+
+test("parseFtmsRowingData tolerates truncated packets", () => {
+  const full = "7C092A0E004400001D0124010F000F0001003400002E00";
+  for (let len = 0; len < full.length; len += 2) {
+    const dv = new DataView(
+      new Uint8Array(
+        full
+          .slice(0, len)
+          .match(/../g)
+          ?.map((b) => parseInt(b, 16)) ?? [],
+      ).buffer,
+    );
+    expect(() => parseFtmsRowingData(dv)).not.toThrow();
+  }
+  const obj = parseFtmsRowingData(hex("7C092A0E00440000"));
+  expect(obj.totalDistanceMeters).toBe(68);
+  expect(obj.instantaneousPaceSecondsPer500m).toBeUndefined();
 });

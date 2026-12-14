@@ -1,21 +1,46 @@
 /**
- * This file is the entry point for the React app, it sets up the root
- * element and renders the appropriate component based on the current route.
- *
- * It is included in `src/index.html` and `src/full.html`.
+ * Entry point: applies the saved theme, loads the bundled fonts and renders the app.
+ * In dev builds `?sim[=speed]` replays a recording instead of real hardware.
  */
-
-import { createRoot } from "react-dom/client";
+import "@fontsource/barlow/latin-500.css";
+import "@fontsource/barlow/latin-600.css";
+import "@fontsource/barlow/latin-700.css";
+import "@fontsource/barlow-semi-condensed/latin-500.css";
+import "@fontsource/barlow-semi-condensed/latin-600.css";
+import "@fontsource/barlow-semi-condensed/latin-700.css";
+import { render } from "preact";
 
 import { App } from "./App";
 
-function start() {
-  const root = createRoot(document.getElementById("root")!);
-  root.render(<App />);
+function applySavedTheme() {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem("theme");
+  } catch {
+    // storage blocked: fall back to the system preference
+  }
+  if (saved === "solarized-dark" || saved === "solarized-light") {
+    document.documentElement.setAttribute("data-theme", saved);
+  } else if (window.matchMedia?.("(prefers-color-scheme: light)").matches) {
+    document.documentElement.setAttribute("data-theme", "solarized-light");
+  }
+}
+
+async function start() {
+  applySavedTheme();
+  let simNote: string | null = null;
+  if (import.meta.env.DEV) {
+    const params = new URLSearchParams(location.search);
+    if (params.has("sim")) {
+      const { installSimulation } = await import("./frontend/sim/sim");
+      simNote = await installSimulation(params);
+    }
+  }
+  render(<App simNote={simNote} />, document.getElementById("root")!);
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", start);
+  document.addEventListener("DOMContentLoaded", () => void start());
 } else {
-  start();
+  void start();
 }

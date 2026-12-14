@@ -9,7 +9,7 @@ import { NodeUsbAdapter } from "./node-usb-adapter";
 import type { AntMessage } from "./types";
 import { AntUsbDevice } from "./usb";
 import type { IUsbDevice } from "./usb-abstraction";
-import { WebUsbAdapter } from "./webusb-adapter";
+import { WebUsbAdapter, findPermittedAntDevice } from "./webusb-adapter";
 
 // Mock USB device for testing
 class MockUsbDevice implements IUsbDevice {
@@ -173,6 +173,163 @@ describe("WebUsbAdapter", () => {
       expect(error).toBeInstanceOf(Error);
       expect((error as Error).message).toContain("No device selected");
     }
+  });
+});
+
+function fakeAntUsbDevice(vendorId = 0x0fcf, productId = 0x1008) {
+  const calls: string[] = [];
+  let pendingRead: { reject: (e: unknown) => void } | null = null;
+  const device: any = {
+    vendorId,
+    productId,
+    opened: false,
+    configuration: null,
+    open: async () => {
+      calls.push("open");
+      device.opened = true;
+    },
+    close: async () => {
+      calls.push("close");
+      device.opened = false;
+    },
+    selectConfiguration: async () => {
+      device.configuration = {
+        configurationValue: 1,
+        interfaces: [
+          {
+            interfaceNumber: 0,
+            alternates: [
+              {
+                alternateSetting: 0,
+                endpoints: [
+                  { direction: "in", type: "bulk", endpointNumber: 1 },
+                  { direction: "out", type: "bulk", endpointNumber: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+    },
+    claimInterface: async () => calls.push("claim"),
+    releaseInterface: async () => calls.push("release"),
+    transferIn: () =>
+      new Promise((_resolve, reject) => {
+        pendingRead = { reject };
+      }),
+  };
+  return {
+    device,
+    calls,
+    failPendingRead: (e: unknown) => pendingRead?.reject(e),
+  };
+}
+
+function installFakeWebUsb(opts: { permitted: any[]; requestDevice?: () => Promise<any> }) {
+  const listeners = new Map<string, Set<(e: any) => void>>();
+  let requestCalls = 0;
+  const usb = {
+    getDevices: async () => opts.permitted,
+    requestDevice: async () => {
+      requestCalls++;
+      return opts.requestDevice ? opts.requestDevice() : null;
+    },
+    addEventListener: (type: string, fn: (e: any) => void) => {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type)!.add(fn);
+    },
+    removeEventListener: (type: string, fn: (e: any) => void) => listeners.get(type)?.delete(fn),
+  };
+  Object.defineProperty(globalThis, "navigator", {
+    value: { usb },
+    configurable: true,
+    writable: false,
+  });
+  return {
+    getRequestCalls: () => requestCalls,
+    listenerCount: (type: string) => listeners.get(type)?.size ?? 0,
+    emit: (type: string, event: any) => listeners.get(type)?.forEach((fn) => fn(event)),
+  };
+}
+
+describe("WebUsbAdapter permitted device reuse and lifecycle", () => {
+  test("findPermittedAntDevice returns a permitted ANT dongle or null", async () => {
+    const other = fakeAntUsbDevice(0x1234, 0x5678).device;
+    const ant = fakeAntUsbDevice().device;
+    installFakeWebUsb({ permitted: [other, ant] });
+    expect(await findPermittedAntDevice()).toBe(ant);
+
+    installFakeWebUsb({ permitted: [other] });
+    expect(await findPermittedAntDevice()).toBeNull();
+
+    Object.defineProperty(globalThis, "navigator", { value: {}, configurable: true });
+    expect(await findPermittedAntDevice()).toBeNull();
+  });
+
+  test("connect reuses a permitted dongle without requestDevice; disconnect closes it", async () => {
+    const { device, calls } = fakeAntUsbDevice();
+    const usb = installFakeWebUsb({ permitted: [device] });
+    const adapter = new WebUsbAdapter();
+
+    await adapter.connect();
+    expect(usb.getRequestCalls()).toBe(0);
+    expect(usb.listenerCount("disconnect")).toBe(1);
+
+    await adapter.disconnect();
+    expect(calls).toEqual(["open", "claim", "release", "close"]);
+    expect(device.opened).toBe(false);
+    expect(usb.listenerCount("disconnect")).toBe(0);
+    expect(adapter.getDeviceInfo()).toBeNull();
+  });
+
+  test("falls back to requestDevice when nothing is permitted", async () => {
+    const { device } = fakeAntUsbDevice();
+    const usb = installFakeWebUsb({ permitted: [], requestDevice: async () => device });
+    const adapter = new WebUsbAdapter();
+    await adapter.connect();
+    expect(usb.getRequestCalls()).toBe(1);
+    await adapter.disconnect();
+  });
+
+  test("unplug event notifies onDisconnect and stops the read loop", async () => {
+    const { device, failPendingRead } = fakeAntUsbDevice();
+    const usb = installFakeWebUsb({ permitted: [device] });
+    const adapter = new WebUsbAdapter();
+    let lost = 0;
+    adapter.onDisconnect(() => lost++);
+    await adapter.connect();
+
+    usb.emit("disconnect", { device: fakeAntUsbDevice().device }); // some other device
+    expect(lost).toBe(0);
+
+    usb.emit("disconnect", { device });
+    expect(lost).toBe(1);
+    expect(adapter.getDeviceInfo()).toBeNull();
+    expect(usb.listenerCount("disconnect")).toBe(0);
+
+    // the pending transfer now fails; the loop must not retry or re-notify
+    const err = new Error("The device was disconnected.");
+    err.name = "NotFoundError";
+    failPendingRead(err);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(lost).toBe(1);
+    expect((adapter as any).isReading).toBe(false);
+  });
+
+  test("read error NotFoundError is treated as unplug", async () => {
+    const { device, failPendingRead } = fakeAntUsbDevice();
+    installFakeWebUsb({ permitted: [device] });
+    const adapter = new WebUsbAdapter();
+    let lost = 0;
+    adapter.onDisconnect(() => lost++);
+    await adapter.connect();
+
+    const err = new Error("The device was disconnected.");
+    err.name = "NotFoundError";
+    failPendingRead(err);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(lost).toBe(1);
+    expect(adapter.getDeviceInfo()).toBeNull();
   });
 });
 

@@ -36,10 +36,16 @@ function createFakeBle(firstConnectFails: boolean) {
     connected: false,
   } as any;
 
+  const disconnectListeners = new Set<any>();
   const fakeDevice: any = {
     name: "SmartRow-123",
     gatt: fakeGatt,
-    addEventListener: (_: string, _unused: any) => {},
+    addEventListener: (type: string, fn: any) => {
+      if (type === "gattserverdisconnected") disconnectListeners.add(fn);
+    },
+    removeEventListener: (type: string, fn: any) => {
+      if (type === "gattserverdisconnected") disconnectListeners.delete(fn);
+    },
   };
 
   const fakeBluetooth = {
@@ -54,7 +60,10 @@ function createFakeBle(firstConnectFails: boolean) {
     writable: false,
   });
 
-  return { getConnectCalls: () => connectCalls };
+  return {
+    getConnectCalls: () => connectCalls,
+    getDisconnectListenerCount: () => disconnectListeners.size,
+  };
 }
 
 describe("SmartRowClient.connect reliability", () => {
@@ -106,6 +115,23 @@ describe("SmartRowClient.connect reliability", () => {
     await firstConnect;
 
     expect(getConnectCalls()).toBe(1);
+  });
+});
+
+describe("SmartRowClient disconnect listener", () => {
+  test("registers gattserverdisconnected once across reconnects and removes it on disconnect", async () => {
+    const { getDisconnectListenerCount } = createFakeBle(false);
+    const client = new SmartRowClient();
+
+    await client.connect();
+    expect(getDisconnectListenerCount()).toBe(1);
+
+    await client.disconnect();
+    expect(getDisconnectListenerCount()).toBe(0);
+
+    await client.connect();
+    await client.connect();
+    expect(getDisconnectListenerCount()).toBe(1);
   });
 });
 
@@ -186,5 +212,29 @@ describe("SmartRowClient reset functionality", () => {
 
     // Reset should throw error
     await expect(client.reset()).rejects.toThrow("Device not connected");
+  });
+});
+
+describe("SmartRowClient async event errors", () => {
+  test("write failures while handling a notification are reported via onError", async () => {
+    const errors: unknown[] = [];
+    const client = new SmartRowClient({ onError: (e) => errors.push(e) }) as any;
+    client.characteristics = new Map([
+      [
+        "write",
+        {
+          writeValue: async () => {
+            throw new Error("GATT write failed");
+          },
+        },
+      ],
+    ]);
+
+    const bytes = new TextEncoder().encode("KEYLOCK");
+    client.onNotify({ target: { value: new DataView(bytes.buffer) } });
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(errors.length).toBe(1);
+    expect((errors[0] as Error).message).toBe("GATT write failed");
   });
 });
