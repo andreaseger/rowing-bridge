@@ -117,71 +117,30 @@ test("buildPage17 - General Settings", () => {
   expect(page[7]).toBe(0xb0);
 });
 
-test("buildPage80 - Manufacturer's Identification", () => {
+test("buildPage80 - Manufacturer's Information (Common Pages Table 6-11)", () => {
   const model = createTestFeModel();
-  const page = buildPage80(model);
+  // [0x50][0xFF][0xFF][HW rev][Mfg LSB][Mfg MSB][Model LSB][Model MSB]
+  expect(Array.from(buildPage80(model))).toEqual([0x50, 0xff, 0xff, 2, 0x76, 0x00, 0x05, 0x00]);
 
-  expect(page.length).toBe(8);
-  expect(page[0]).toBe(DATA_PAGES.MANUFACTURER_ID); // Page number
-
-  // HW revision
-  expect(page[1]).toBe(2);
-
-  // Manufacturer ID: 118 = 0x0076
-  expect(page[2]).toBe(0x76); // Low byte
-  expect(page[3]).toBe(0x00); // High byte
-
-  // Product ID: 5 = 0x0005
-  expect(page[4]).toBe(0x05); // Low byte
-  expect(page[5]).toBe(0x00); // High byte
-
-  // Reserved
-  expect(page[6]).toBe(0xff);
-
-  // FE state nibble (0xB0)
-  expect(page[7]).toBe(0xb0);
+  // Spec example (Figure 6-4): HW rev 10, manufacturer 2, model 292
+  model.hwRevision = 10;
+  model.manufacturerId = 2;
+  model.productId = 292;
+  expect(Array.from(buildPage80(model))).toEqual([0x50, 0xff, 0xff, 0x0a, 0x02, 0x00, 0x24, 0x01]);
 });
 
-test("buildPage81 - Product Information", () => {
+test("buildPage81 - Product Information (Common Pages Table 6-12)", () => {
   const model = createTestFeModel();
-  const page = buildPage81(model);
-
-  expect(page.length).toBe(8);
-  expect(page[0]).toBe(DATA_PAGES.PRODUCT_INFO); // Page number
-
-  // SW revisions
-  expect(page[1]).toBe(1); // Supplemental
-  expect(page[2]).toBe(3); // Main
-
-  // Serial number: 0x12345678
-  expect(page[3]).toBe(0x78); // Byte 0
-  expect(page[4]).toBe(0x56); // Byte 1
-  expect(page[5]).toBe(0x34); // Byte 2
-  expect(page[6]).toBe(0x12); // Byte 3
-
-  // FE state nibble (0xB0)
-  expect(page[7]).toBe(0xb0);
+  // [0x51][0xFF][SW supplemental][SW main][serial LSB..MSB]
+  expect(Array.from(buildPage81(model))).toEqual([0x51, 0xff, 1, 3, 0x78, 0x56, 0x34, 0x12]);
 });
 
 test("buildPage54 - FE Capabilities", () => {
   const model = createTestFeModel();
-  const page = buildPage54(model);
-
-  expect(page.length).toBe(8);
-  expect(page[0]).toBe(DATA_PAGES.FE_CAPABILITIES); // Page number
-
-  // Reserved bytes
-  expect(page[1]).toBe(0xff);
-  expect(page[2]).toBe(0xff);
-  expect(page[3]).toBe(0xff);
-  expect(page[4]).toBe(0xff);
-
-  // Maximum resistance (not supported)
-  expect(page[5]).toBe(0xff);
-  expect(page[6]).toBe(0xff);
-
-  // Capabilities: no control modes (0x00) + FE state nibble (0xB0)
-  expect(page[7]).toBe(0xb0);
+  // Reserved 0xFF x4, max resistance invalid, no training modes, bits 3-7 reserved 0
+  expect(Array.from(buildPage54(model))).toEqual([0x36, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00]);
+  model.feState = FE_STATE.FINISHED;
+  expect(buildPage54(model)[7]).toBe(0x00);
 });
 
 test("FE state nibble encoding", () => {
@@ -229,18 +188,13 @@ test("Page data consistency across different states", () => {
   const page16 = buildPage16(model);
   const page17 = buildPage17(model);
   const page22 = buildPage22(model);
-  const page80 = buildPage80(model);
-  const page81 = buildPage81(model);
-  const page54 = buildPage54(model);
 
-  // All pages should have the same high nibble (FE state)
+  // All FE-specific pages should have the same high nibble (FE state);
+  // common pages 80/81 and page 54 carry no FE state.
   const expectedHighNibble = 0x20; // READY state << 4
   expect(page16[7]! & 0xf0).toBe(expectedHighNibble);
   expect(page17[7]! & 0xf0).toBe(expectedHighNibble);
   expect(page22[7]! & 0xf0).toBe(expectedHighNibble);
-  expect(page80[7]! & 0xf0).toBe(expectedHighNibble);
-  expect(page81[7]! & 0xf0).toBe(expectedHighNibble);
-  expect(page54[7]! & 0xf0).toBe(expectedHighNibble);
 });
 
 test("Edge cases and boundary values", () => {

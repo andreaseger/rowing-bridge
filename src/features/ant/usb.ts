@@ -120,6 +120,13 @@ export class AntUsbDevice {
   }
 
   /**
+   * Registers a handler for the dongle being unplugged (if the adapter supports it)
+   */
+  onDisconnect(handler: () => void): void {
+    this.usbDevice.onDisconnect?.(handler);
+  }
+
+  /**
    * Gets device information
    */
   getDeviceInfo(): { vendorId: string; productId: string } | null {

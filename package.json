@@ -1,6 +1,6 @@
 {
   "name": "rowing-bridge",
-  "version": "1.0.0",
+  "version": "2026.12.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -16,16 +16,16 @@
     "pre-commit": "bun format:fix && bun lint:fix && bun type-check && bun test --dots"
   },
   "dependencies": {
-    "denque": "^2.1.0",
-    "preact": "^10.27.2",
-    "recharts": "^3.3.0",
-    "tailwindcss": "^4.1.15",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@preact/preset-vite": "^2.10.2",
     "@tailwindcss/vite": "^4.1.15",
-    "vite": "^7.1.11",
-    "vite-plugin-pwa": "^1.1.0",
-    "@vitejs/plugin-react": "^5.0.4",
     "@vite-pwa/assets-generator": "^1.0.2",
-    "@preact/preset-vite": "^2.10.2"
+    "@vitejs/plugin-react": "^5.0.4",
+    "preact": "^10.27.2",
+    "tailwindcss": "^4.1.15",
+    "vite": "^7.1.11",
+    "vite-plugin-pwa": "^1.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.38.0",

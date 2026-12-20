@@ -55,6 +55,11 @@ export interface IUsbDevice {
    * Get device information
    */
   getDeviceInfo(): UsbDeviceInfo | null;
+
+  /**
+   * Optional: register a handler for the device being unplugged/lost
+   */
+  onDisconnect?(handler: () => void): void;
 }
 
 /**

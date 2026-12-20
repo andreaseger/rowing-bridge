@@ -34,3 +34,13 @@ test("mapFtmsToTelemetry maps basic FTMS fields to unified telemetry", () => {
   expect(out.energyPerMinuteKcal).toBe(10);
   expect(out.elapsedTimeSeconds).toBe(90);
 });
+
+test("mapFtmsToTelemetry keeps previous stroke rate/count for split records", () => {
+  const out = mapFtmsToTelemetry({ flags: 1, moreData: true, instantaneousPowerWatts: 150 }, 1, {
+    strokeRateSpm: 24,
+    strokeCount: 42,
+  });
+  expect(out.strokeRateSpm).toBe(24);
+  expect(out.strokeCount).toBe(42);
+  expect(out.powerWatts).toBe(150);
+});

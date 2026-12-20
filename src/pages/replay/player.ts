@@ -26,6 +26,7 @@ export class ReplayPlayer {
   private callbacks: ReplayPlayerCallbacks;
   private timer: any = null;
   private skipInitialDelay: boolean = true;
+  private speed: number = 1;
 
   constructor(callbacks: ReplayPlayerCallbacks = {}) {
     this.callbacks = callbacks;
@@ -34,6 +35,11 @@ export class ReplayPlayer {
   load(rec: Recording): void {
     this.recording = rec;
     this.reset();
+  }
+
+  /** Playback speed factor (1 = real time) */
+  setSpeed(speed: number): void {
+    this.speed = Math.max(0.1, speed);
   }
 
   getPositionMs(): number {
@@ -110,7 +116,7 @@ export class ReplayPlayer {
     this.timer = setTimeout(() => {
       this.processOne();
       this.scheduleNext();
-    }, delay);
+    }, delay / this.speed);
   }
 
   private processOne() {
@@ -129,7 +135,11 @@ export class ReplayPlayer {
         const startMs = 0;
         const nowMs = this.positionMs;
         this.values = parseSmartRowEvent(d, this.values, { halted: this.halted, startMs, nowMs });
-        const telemetry = mapSmartRowToTelemetry(this.values, Date.now());
+        // timestamps follow the recording so consumers see the original timing
+        const telemetry = mapSmartRowToTelemetry(
+          this.values,
+          (this.recording.started_ms || 0) + this.positionMs,
+        );
         // Derive elapsed time from playback position (ms -> s)
         telemetry.elapsedTimeSeconds = Math.floor(this.positionMs / 1000);
         this.callbacks.onTelemetry?.({ ...telemetry, source: "smartrow" });

@@ -120,92 +120,50 @@ export function buildPage17(model: AntFeModel): Uint8Array {
 }
 
 /**
- * Page 80: Manufacturer's Identification (Common page)
- * Contains hardware revision, manufacturer ID, and model number
+ * Common Page 80: Manufacturer's Information (Common Data Pages Rev 3.1, Table 6-11)
+ * [0x50][0xFF][0xFF][HW rev][Mfg LSB][Mfg MSB][Model LSB][Model MSB]
  */
 export function buildPage80(model: AntFeModel): Uint8Array {
-  const data = new Uint8Array(8);
-
-  // Byte 0: Data Page Number
-  data[0] = DATA_PAGES.MANUFACTURER_ID;
-
-  // Byte 1: HW Revision
-  data[1] = model.hwRevision & 0xff;
-
-  // Bytes 2-3: Manufacturer ID (little-endian)
   const [manufLow, manufHigh] = AntUtils.u16le(model.manufacturerId);
-  data[2] = manufLow;
-  data[3] = manufHigh;
-
-  // Bytes 4-5: Model Number (Product ID, little-endian)
-  const [prodLow, prodHigh] = AntUtils.u16le(model.productId);
-  data[4] = prodLow;
-  data[5] = prodHigh;
-
-  // Byte 6: Reserved
-  data[6] = 0xff;
-
-  // Byte 7: FE State nibble in high nibble
-  data[7] = feStateNibble(model) << 4;
-
-  return data;
+  const [modelLow, modelHigh] = AntUtils.u16le(model.productId);
+  return new Uint8Array([
+    DATA_PAGES.MANUFACTURER_ID,
+    0xff,
+    0xff,
+    model.hwRevision & 0xff,
+    manufLow,
+    manufHigh,
+    modelLow,
+    modelHigh,
+  ]);
 }
 
 /**
- * Page 81: Product Information (Common page)
- * Contains software revision and 32-bit serial number
+ * Common Page 81: Product Information (Common Data Pages Rev 3.1, Table 6-12)
+ * [0x51][0xFF][SW rev supplemental, 0xFF = invalid][SW rev main][Serial bits 0-31, LSB first]
  */
 export function buildPage81(model: AntFeModel): Uint8Array {
-  const data = new Uint8Array(8);
-
-  // Byte 0: Data Page Number
-  data[0] = DATA_PAGES.PRODUCT_INFO;
-
-  // Byte 1: SW Revision Supplemental
-  data[1] = model.swSupplemental & 0xff;
-
-  // Byte 2: SW Revision Main
-  data[2] = model.swMain & 0xff;
-
-  // Bytes 3-6: 32-bit Serial Number (little-endian)
-  const serial = model.serial32 >>> 0; // Ensure unsigned 32-bit
-  data[3] = serial & 0xff;
-  data[4] = (serial >>> 8) & 0xff;
-  data[5] = (serial >>> 16) & 0xff;
-  data[6] = (serial >>> 24) & 0xff;
-
-  // Byte 7: FE State nibble in high nibble
-  data[7] = feStateNibble(model) << 4;
-
-  return data;
+  const serial = model.serial32 >>> 0;
+  return new Uint8Array([
+    DATA_PAGES.PRODUCT_INFO,
+    0xff,
+    model.swSupplemental & 0xff,
+    model.swMain & 0xff,
+    serial & 0xff,
+    (serial >>> 8) & 0xff,
+    (serial >>> 16) & 0xff,
+    (serial >>> 24) & 0xff,
+  ]);
 }
 
 /**
- * Page 54: FE Capabilities (Table 8-25)
- * Sent on request - indicates non-controllable rower
+ * Page 54: FE Capabilities (FE profile Rev 5.0, Tables 8-45/8-46). Sent on request.
+ * Bytes 1-4 reserved 0xFF, bytes 5-6 max resistance (0xFFFF = invalid),
+ * byte 7 capabilities: bits 0-2 training modes (none for a non-controllable rower),
+ * bits 3-7 reserved 0. This page carries no FE state.
  */
-export function buildPage54(model: AntFeModel): Uint8Array {
-  const data = new Uint8Array(8);
-
-  // Byte 0: Data Page Number
-  data[0] = DATA_PAGES.FE_CAPABILITIES;
-
-  // Bytes 1-4: Reserved
-  data[1] = 0xff;
-  data[2] = 0xff;
-  data[3] = 0xff;
-  data[4] = 0xff;
-
-  // Bytes 5-6: Maximum Resistance (0xFFFF = not supported/invalid)
-  data[5] = 0xff;
-  data[6] = 0xff;
-
-  // Byte 7: Capabilities Bit Field + FE State
-  // No control modes supported (bits 0-2 all 0)
-  // bit 0: Basic Resistance, bit 1: Target Power, bit 2: Simulation
-  data[7] = feStateNibble(model) << 4;
-
-  return data;
+export function buildPage54(_model: AntFeModel): Uint8Array {
+  return new Uint8Array([DATA_PAGES.FE_CAPABILITIES, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00]);
 }
 
 /**
