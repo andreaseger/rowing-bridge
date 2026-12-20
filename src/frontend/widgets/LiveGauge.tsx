@@ -56,7 +56,7 @@ function spmZone(spm: number, targets: Targets) {
 /**
  * The live gauge: 100 outer ticks = metres in the current 100 m, the lap ring =
  * progress through the lap distance, a stroke rate dial (with the target band)
- * on top and pace / elapsed time / distance in the centre.
+ * on top and distance / pace / elapsed time in the centre.
  */
 function LiveGaugeImpl({
   elapsedSec,
@@ -84,8 +84,8 @@ function LiveGaugeImpl({
   const dialTicks: number[] = [];
   for (let v = Math.ceil(range.lo / 2) * 2; v <= range.hi; v += 2) dialTicks.push(v);
 
-  const elapsed = formatElapsedCompact(elapsedSec);
-  const elapsedSize = elapsed.length > 5 ? 76 : 92;
+  const distance = formatDistance(dist);
+  const distanceSize = distance.length > 5 ? 80 : 92;
 
   return (
     <svg
@@ -235,10 +235,24 @@ function LiveGaugeImpl({
         SPM
       </text>
       <text
-        y={-14}
+        y={30}
+        text-anchor="middle"
+        fill="var(--gold)"
+        font-size={distanceSize}
+        font-weight={700}
+        letter-spacing={-1}
+        data-testid="gauge-distance"
+      >
+        {distance}
+        <tspan font-size={30} font-weight={600} dx={4}>
+          m
+        </tspan>
+      </text>
+      <text
+        y={82}
         text-anchor="middle"
         fill={paceColor(paceSec, targets)}
-        font-size={36}
+        font-size={42}
         font-weight={600}
         data-testid="gauge-pace"
       >
@@ -248,28 +262,14 @@ function LiveGaugeImpl({
         </tspan>
       </text>
       <text
-        y={66}
+        y={130}
         text-anchor="middle"
         fill="var(--ink)"
-        font-size={elapsedSize}
-        font-weight={700}
-        letter-spacing={-1}
-        data-testid="gauge-elapsed"
-      >
-        {elapsed}
-      </text>
-      <text
-        y={122}
-        text-anchor="middle"
-        fill="var(--gold)"
         font-size={42}
         font-weight={600}
-        data-testid="gauge-distance"
+        data-testid="gauge-elapsed"
       >
-        {formatDistance(dist)}
-        <tspan font-size={21} dx={4}>
-          m
-        </tspan>
+        {formatElapsedCompact(elapsedSec)}
       </text>
     </svg>
   );

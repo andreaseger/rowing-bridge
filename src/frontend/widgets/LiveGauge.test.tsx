@@ -45,6 +45,15 @@ describe("LiveGauge", () => {
     expect(testIdText(html, "gauge-spm")).toContain("21");
   });
 
+  test("centre order below the stroke rate: distance, pace, then time", () => {
+    const html = render();
+    const pos = ["gauge-spm", "gauge-distance", "gauge-pace", "gauge-elapsed"].map((id) =>
+      html.indexOf(`data-testid="${id}"`),
+    );
+    expect(pos.every((p) => p >= 0)).toBe(true);
+    expect([...pos].sort((a, b) => a - b)).toEqual(pos);
+  });
+
   test("hides the target band when the stroke rate target is off", () => {
     expect(render()).toContain('data-testid="spm-zone"');
     const off = { ...targets, spm: { ...targets.spm, enabled: false } };

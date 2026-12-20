@@ -27,10 +27,10 @@ export type LiveWidgetId = "strokes" | "power" | "pace" | "force" | "tiles" | "t
  * Change these lists to pick different widgets per screen size.
  */
 export const LAYOUT_WIDGETS: Record<LiveLayout, LiveWidgetId[]> = {
-  compact: ["strokes", "power", "pace"],
-  portrait: ["strokes", "power", "pace", "force"],
-  large: ["strokes", "power", "pace", "force", "tiles", "timeline", "splits"],
-  portraitLarge: ["strokes", "power", "pace", "force", "tiles", "timeline", "splits"],
+  compact: ["strokes", "force", "pace"],
+  portrait: ["strokes", "force", "pace"],
+  large: ["strokes", "force", "pace", "tiles", "timeline", "splits"],
+  portraitLarge: ["strokes", "force", "pace", "tiles", "timeline", "splits"],
 };
 
 export function useLiveLayout(): LiveLayout {
@@ -93,6 +93,7 @@ export function LiveScreen(props: Props) {
         area="strokes"
         strokes={v.recentStrokes}
         avgWatts={v.avgWatts}
+        watts={v.watts}
         targets={props.targets}
       />
     ),

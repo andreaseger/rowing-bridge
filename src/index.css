@@ -204,11 +204,11 @@
 
 /* phone landscape */
 .live[data-layout="compact"] .live-widgets {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1.08fr) minmax(0, 1fr);
   grid-template-areas:
-    "strokes strokes"
-    "power pace";
+    "strokes strokes strokes"
+    "force force pace";
 }
 
 /* portrait: gauge on top, widgets below */
@@ -221,12 +221,11 @@
 }
 .live[data-layout="portrait"] .live-widgets {
   padding: 4px 8px 8px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
   grid-template-areas:
-    "strokes strokes"
-    "power pace"
-    "force force";
+    "strokes strokes strokes"
+    "force force pace";
 }
 
 /* big landscape screens (tablets, desktop) */
@@ -239,8 +238,8 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 0.5fr) minmax(0, 1.4fr);
   grid-template-areas:
-    "strokes strokes strokes force"
-    "power power pace pace"
+    "strokes strokes strokes strokes"
+    "force force force pace"
     "tiles tiles tiles tiles"
     "timeline timeline timeline splits";
 }
@@ -259,8 +258,8 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 0.5fr) minmax(0, 1.3fr);
   grid-template-areas:
-    "strokes strokes strokes force"
-    "power power pace pace"
+    "strokes strokes strokes strokes"
+    "force force force pace"
     "tiles tiles tiles tiles"
     "timeline timeline timeline splits";
 }

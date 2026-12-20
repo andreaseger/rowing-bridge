@@ -10,6 +10,7 @@ import {
   FinishGauge,
   ForceCurveWidget,
   HighlightCards,
+  PowerWidget,
   SplitsTable,
   StatTiles,
   TimelineChart,
@@ -101,7 +102,7 @@ export function WidgetShowcase() {
 
       <Section
         title="On the live screen now"
-        note="Phone landscape (compact layout): LiveGauge, StatusLights and HoldToStop on the left; StrokesWidget, PowerWidget and PaceWidget on the right."
+        note="Phone landscape (compact layout): LiveGauge, StatusLights and HoldToStop on the left; StrokesWidget (with current and average power) on top, ForceCurveWidget and PaceWidget below."
       >
         <Card title="Live screen, 915×412 (compact layout)" width={915} height={412}>
           <div className="showcase-live">
@@ -121,10 +122,10 @@ export function WidgetShowcase() {
 
       <Section
         title="Available, not shown"
-        note="Not on the phone live screen. ForceCurve also appears in portrait; StatTiles, TimelineChart and SplitsTable only on large tablet/desktop layouts."
+        note="Not on the phone live screen. StatTiles, TimelineChart and SplitsTable appear on large tablet/desktop layouts."
       >
-        <Card title="ForceCurveWidget" note="Current stroke vs previous stroke." height={HALF}>
-          <ForceCurveWidget current={v.forceCurve} previous={v.previousForceCurve} />
+        <Card title="PowerWidget" note="Standalone current and average power." height={HALF}>
+          <PowerWidget watts={v.watts} avgWatts={v.avgWatts} />
         </Card>
         <Card
           title="ForceCurveWidget + reference"

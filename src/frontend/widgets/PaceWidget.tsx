@@ -19,7 +19,7 @@ function PaceWidgetImpl({ lastSplit, currentSplit, avgPaceSec, targets, area }: 
   const splitNote = lastSplit ? `#${lastSplit.index}` : "running";
   const target = targets.pace.enabled ? targets.pace.seconds : null;
   const delta = target != null && avgPaceSec > 0 ? avgPaceSec - target : null;
-  const valueStyle = { fontSize: "min(25cqh, 21cqw)" };
+  const valueStyle = { fontSize: "min(25cqh, 34cqw)" };
   const noteStyle = { fontSize: "clamp(11px, min(8cqh, 6.5cqw), 22px)" };
 
   return (
@@ -50,12 +50,12 @@ function PaceWidgetImpl({ lastSplit, currentSplit, avgPaceSec, targets, area }: 
         </div>
         <div className="num text-ink leading-none" style={valueStyle} data-testid="pace-avg">
           {formatPace(avgPaceSec)}
-          {target != null && (
-            <span className="unit" style={{ fontSize: "0.36em" }}>
-              vs {formatPace(target, 0)}
-            </span>
-          )}
         </div>
+        {target != null && (
+          <div className="text-muted" style={noteStyle}>
+            target <span className="num">{formatPace(target, 0)}</span>
+          </div>
+        )}
       </div>
     </Panel>
   );

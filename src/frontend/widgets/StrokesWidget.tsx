@@ -6,17 +6,20 @@ import { Label, Panel } from "./Panel";
 import { useElementSize } from "../hooks";
 import type { StrokeRecord } from "../session/types";
 import { classifySpm, type Targets } from "../settings";
+import { formatInt } from "../utils/format";
 
 type Props = {
   strokes: StrokeRecord[];
   avgWatts: number;
+  /** current power; when given, current and average power are shown beside the bars */
+  watts?: number;
   targets: Targets;
   count?: number;
   area?: string;
 };
 
 /** Last N strokes: bar height = power, colour = stroke rate vs the target range */
-function StrokesWidgetImpl({ strokes, avgWatts, targets, count = 30, area }: Props) {
+function StrokesWidgetImpl({ strokes, avgWatts, watts, targets, count = 30, area }: Props) {
   const [ref, size] = useElementSize<HTMLDivElement>();
   const recent = strokes.slice(-count);
   const maxW = Math.max(avgWatts, ...recent.map((s) => s.watts), 50);
@@ -48,49 +51,77 @@ function StrokesWidgetImpl({ strokes, avgWatts, targets, count = 30, area }: Pro
           <span className="num text-muted text-[clamp(11px,6cqh,15px)]">{yMax} W</span>
         )}
       </div>
-      <div ref={ref} className="relative min-h-0 flex-1">
-        {w > 0 && h > 0 && (
-          <svg width={w} height={h} className="absolute inset-0 overflow-visible">
-            {recent.map((s, i) => {
-              const x = (offset + i) * slot + (slot - barW) / 2;
-              const top = y(s.watts);
-              const last = i === recent.length - 1;
-              const color = zoneOn ? zoneColor(classifySpm(s.spm, targets)) : "var(--teal)";
-              return (
-                <rect
-                  key={s.n}
-                  x={x}
-                  y={top}
-                  width={barW}
-                  height={Math.max(1, h - top)}
-                  rx={Math.min(3, barW / 4)}
-                  fill={color}
-                  opacity={last ? 1 : 0.85}
-                  stroke={last ? "var(--ink)" : undefined}
-                  stroke-width={last ? 2 : undefined}
-                  data-testid="stroke-bar"
-                  data-zone={classifySpm(s.spm, targets)}
+      <div className="flex min-h-0 flex-1 flex-col gap-1">
+        <div ref={ref} className="relative min-h-0 flex-1">
+          {w > 0 && h > 0 && (
+            <svg width={w} height={h} className="absolute inset-0 overflow-visible">
+              {recent.map((s, i) => {
+                const x = (offset + i) * slot + (slot - barW) / 2;
+                const top = y(s.watts);
+                const last = i === recent.length - 1;
+                const color = zoneOn ? zoneColor(classifySpm(s.spm, targets)) : "var(--teal)";
+                return (
+                  <rect
+                    key={s.n}
+                    x={x}
+                    y={top}
+                    width={barW}
+                    height={Math.max(1, h - top)}
+                    rx={Math.min(3, barW / 4)}
+                    fill={color}
+                    opacity={last ? 1 : 0.85}
+                    stroke={last ? "var(--ink)" : undefined}
+                    stroke-width={last ? 2 : undefined}
+                    data-testid="stroke-bar"
+                    data-zone={classifySpm(s.spm, targets)}
+                  />
+                );
+              })}
+              {avgWatts > 0 && (
+                <line
+                  x1={0}
+                  x2={w}
+                  y1={y(avgWatts)}
+                  y2={y(avgWatts)}
+                  stroke="var(--ink)"
+                  stroke-width={2}
+                  stroke-dasharray="6 5"
+                  opacity={0.75}
                 />
-              );
-            })}
-            {avgWatts > 0 && (
-              <line
-                x1={0}
-                x2={w}
-                y1={y(avgWatts)}
-                y2={y(avgWatts)}
-                stroke="var(--ink)"
-                stroke-width={2}
-                stroke-dasharray="6 5"
-                opacity={0.75}
-              />
-            )}
-            {recent.length === 0 && (
-              <text x={w / 2} y={h / 2} text-anchor="middle" fill="var(--muted)" font-size={16}>
-                waiting for the first stroke…
-              </text>
-            )}
-          </svg>
+              )}
+              {recent.length === 0 && (
+                <text x={w / 2} y={h / 2} text-anchor="middle" fill="var(--muted)" font-size={16}>
+                  waiting for the first stroke…
+                </text>
+              )}
+            </svg>
+          )}
+        </div>
+        {watts != null && (
+          <div
+            className="flex items-baseline justify-between gap-3 leading-none"
+            data-testid="strokes-power"
+          >
+            <div
+              className="num text-green font-bold"
+              style={{ fontSize: "min(26cqh, 12cqw)" }}
+              data-testid="power-now"
+            >
+              {formatInt(watts)}
+              <span className="unit">W</span>
+            </div>
+            <div
+              className="text-muted flex items-center gap-2"
+              style={{ fontSize: "min(14cqh, 7cqw)" }}
+            >
+              <i className="border-ink inline-block w-6 border-t-2 border-dashed opacity-80" />
+              <span>avg</span>
+              <span className="num text-ink font-semibold" data-testid="power-avg">
+                {formatInt(avgWatts)}
+              </span>
+              <span>W</span>
+            </div>
+          </div>
         )}
       </div>
     </Panel>
