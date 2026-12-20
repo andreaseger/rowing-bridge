@@ -4,7 +4,7 @@
 
 Bridge BLE rowing machine data to ANT+ Fitness Equipment for Garmin watch compatibility. Supports SmartRow and FTMS rowing machines with live telemetry and ANT+ broadcasting.
 
-Current version: **2.0.0-beta.1** (shown on the setup screen).
+Current version: **2026.12.0** (shown on the setup screen). Versions use CalVer, `YYYY.MM.PATCH`: the year and month of the release, then a counter for further releases in the same month starting at 0. Release tags look like `v2026.12.0`.
 
 Note: Currently using a old OnePlus 7T running LineageOS + Garmin Ant+ dongle with Chrome to run the PWA - might switch to a cheap Android tablet to have a bigger screen.
 
