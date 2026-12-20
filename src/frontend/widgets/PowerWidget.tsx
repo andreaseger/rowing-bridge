@@ -22,7 +22,6 @@ function PowerWidgetImpl({ watts, avgWatts, area }: Props) {
         className="text-muted flex items-center gap-2"
         style={{ fontSize: "clamp(13px, min(13cqh, 9cqw), 30px)" }}
       >
-        <i className="border-ink inline-block w-5 border-t-2 border-dashed opacity-80" />
         <span>avg</span>
         <span className="num text-ink" data-testid="power-avg">
           {formatInt(avgWatts)}

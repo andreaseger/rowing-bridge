@@ -114,7 +114,6 @@ function StrokesWidgetImpl({ strokes, avgWatts, watts, targets, count = 30, area
               className="text-muted flex items-center gap-2"
               style={{ fontSize: "min(14cqh, 7cqw)" }}
             >
-              <i className="border-ink inline-block w-6 border-t-2 border-dashed opacity-80" />
               <span>avg</span>
               <span className="num text-ink font-semibold" data-testid="power-avg">
                 {formatInt(avgWatts)}
