@@ -4,9 +4,12 @@
 
 Bridge BLE rowing machine data to ANT+ Fitness Equipment for Garmin watch compatibility. Supports SmartRow and FTMS rowing machines with live telemetry and ANT+ broadcasting.
 
+> [!NOTE]
+> There's now also a fully native Android app: [rowing-bridge-android](https://github.com/andreaseger/rowing-bridge-android). It needs no browser and keeps the session running with the screen off.
+
 Current version: **2026.12.0** (shown on the setup screen). Versions use CalVer, `YYYY.MM.PATCH`: the year and month of the release, then a counter for further releases in the same month starting at 0. Release tags look like `v2026.12.0`.
 
-Note: Currently using a old OnePlus 7T running LineageOS + Garmin Ant+ dongle with Chrome to run the PWA - might switch to a cheap Android tablet to have a bigger screen.
+Note: The web PWA was tested in Chrome on an old OnePlus 7T running LineageOS with a Garmin ANT+ dongle. I'm now using the native Android app myself.
 
 | Setup                                | Live                               |
 | ------------------------------------ | ---------------------------------- |
@@ -56,8 +59,8 @@ as a 3rd party dongle from COOSPO.
 
 Both of my Garmin Sportwatches were able to connect and use to the exposed ANT rowing machine (you probably want on that support indoor rowing).
 
-Finally aside from my dev machine I'm also using a old Oneplus 7T Andoird phone running LineageOS, Chrome & one of the dongles to
-access and use the webapp directly from that phone while rowing. (I might get some cheap android tablet to have a bigger screen)
+Aside from my dev machine, I tested the web app in Chrome on an old OnePlus 7T Android phone running LineageOS, with one of the
+dongles plugged directly into the phone while rowing.
 
 ## Known Issues
 
