@@ -1,11 +1,11 @@
 # Rowing Bridge
 
+> [!IMPORTANT]
+> **This repository is archived and no longer maintained.** All future development happens in the native Android app: [rowing-bridge-android](https://github.com/andreaseger/rowing-bridge-android). It is completely self-contained: no browser, and no web app to host anywhere. It also keeps the session running with the screen off.
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 Bridge BLE rowing machine data to ANT+ Fitness Equipment for Garmin watch compatibility. Supports SmartRow and FTMS rowing machines with live telemetry and ANT+ broadcasting.
-
-> [!NOTE]
-> There's now also a fully native Android app: [rowing-bridge-android](https://github.com/andreaseger/rowing-bridge-android). It is completely self-contained: no browser, and no web app to host anywhere. It also keeps the session running with the screen off.
 
 Current version: **2026.12.0** (shown on the setup screen). Versions use CalVer, `YYYY.MM.PATCH`: the year and month of the release, then a counter for further releases in the same month starting at 0. Release tags look like `v2026.12.0`.
 
